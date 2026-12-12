@@ -71,6 +71,7 @@ svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .tlt .sl.off em{opacity:.45}
 .tlt .sl span{position:relative;font:800 15px Sora,system-ui,sans-serif;color:#15122c;background:var(--sleep);padding:3px 7px;border-radius:9px;white-space:nowrap}
 .tlt u{position:absolute;left:6px;right:6px;height:3px;border-radius:2px;background:var(--use);text-decoration:none}
+.tlt s{position:absolute;left:10px;right:10px;border-radius:6px;background:rgba(255,179,140,.32);text-decoration:none}
 .tlt .apw{position:absolute;left:50%;transform:translateX(-50%);z-index:2;line-height:0}
 .ap{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-family:Sora,system-ui,sans-serif;font-weight:800;box-shadow:0 0 0 2px #15122c;vertical-align:-4px;line-height:1}
 .tla{position:absolute;font-size:15px;line-height:1.45;padding:6px 11px;border-radius:12px;background:var(--panel);border:1.5px solid var(--line);color:var(--mute)}
@@ -88,6 +89,25 @@ svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .apps .it{display:inline-flex;align-items:center;gap:7px}
 .apps .it b{color:var(--ink);font-weight:600}
 .dd{margin-top:22px}
+.apl{max-width:760px;margin-top:10px}
+.dayh{font:700 21px Sora,system-ui,sans-serif;color:var(--sleep2);margin:24px 0 6px}
+.ar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:13px 10px;border-top:1px solid var(--line);align-items:baseline}
+.ar .at{font:700 19px Sora,system-ui,sans-serif;white-space:nowrap}
+.ar .at i{font-style:normal;color:var(--mute);font-weight:500;margin:0 4px}
+.ar .du{font:600 16px Sora,system-ui,sans-serif;color:var(--use);white-space:nowrap;text-align:right}
+.ar .an{grid-column:1/-1;color:var(--mute);font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ar .an b{color:var(--ink);font-weight:700}
+.ar.sl{background:linear-gradient(90deg,rgba(157,148,255,.16),transparent);border-radius:12px;border-top-color:transparent}
+.ar.sl .at{color:var(--sleep)}
+.ar.sl .du{color:var(--sleep)}
+.wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:16px 0 34px}
+.wc{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.wc.now{border-style:dashed}
+.wc .wr{color:var(--sleep2);font-weight:700;font-size:16px}
+.wc .wn{font:700 38px/1.1 Sora,system-ui,sans-serif;letter-spacing:-.02em;margin-top:6px}
+.wc .wm{color:var(--mute);font-size:14px;margin-top:2px}
+.wc .wb{height:8px;border-radius:4px;background:var(--sky);margin-top:12px;overflow:hidden}
+.wc .wb i{display:block;height:100%;background:var(--sleep);border-radius:4px}
 .scs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:18px}
 .sc{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px 22px 20px}
 .sc.off{border-style:dashed}
@@ -153,6 +173,9 @@ svg [data-b]{cursor:pointer}
 <div class="wrap">
   <h2>Cuándo dejaste y retomaste el celular</h2>
   <div class="scs" id="events"></div>
+  <h2 style="margin-top:34px">Qué apps usaste</h2>
+  <p class="mute" style="margin:6px 0 0">De qué hora a qué hora usaste cada app y a qué hora la cerraste.</p>
+  <div class="apl" id="applist"></div>
   <details class="dd"><summary>Ver hora por hora</summary>
   <div id="hours" style="max-width:680px;margin-top:12px"></div>
   </details>
@@ -181,7 +204,10 @@ svg [data-b]{cursor:pointer}
 </style>
 <section class="band">
 <div class="wrap">
-  <h2>Últimas noches</h2>
+  <h2>Promedio por semana</h2>
+  <p class="mute" style="margin:6px 0 0">De lunes a domingo, según el día en que despiertas. Al terminar cada semana se guarda su promedio.</p>
+  <div class="wk" id="weeks"></div>
+  <h2>Últimas 2 semanas</h2>
   <p class="mute" style="margin:6px 0 0">Cada fila va de las 11 pm a las 12 pm. Toca una noche para verla arriba.</p>
   <div class="list">
     <div class="axis"><span></span><div class="ticks" id="axis"></div><span></span></div>
@@ -369,10 +395,10 @@ const dKey = t => new Date(t).toDateString();
 const nextDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
 
 const KEY = 'mi-sueno-v1';
-let st = { ev: [], app: {}, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
+let st = { ev: [], app: {}, weeks: {}, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
 try {
   const j = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: (j.app && typeof j.app === 'object') ? j.app : {}, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
+  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: (j.app && typeof j.app === 'object') ? j.app : {}, weeks: (j.weeks && typeof j.weeks === 'object') ? j.weeks : {}, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
@@ -385,6 +411,14 @@ const tl = $('tl');
 const APAL = ['#7c6cf0', '#e0735a', '#2fa58f', '#d4589a', '#3f8fd9', '#c4902a', '#7d8a2a', '#b0623c'];
 const apCol = nm => { let h = 0; for (const c of nm) h = (h * 31 + c.charCodeAt(0)) >>> 0; return APAL[h % APAL.length]; };
 const badge = (nm, sz) => `<span class="ap" title="${esc(nm)}" style="background:${apCol(nm)};width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .5)}px">${esc((nm.trim()[0] || '?').toUpperCase())}</span>`;
+function runsOf(n) {
+  const out = [];
+  for (const t of n.uses) {
+    const nm = rawName(t), l = out[out.length - 1];
+    if (l && l.nm === nm && t - l.e <= (nm ? 30 : 10) * 60000) { l.e = t; l.c++; } else out.push({ nm, s: t, e: t, c: 1 });
+  }
+  return out;
+}
 const plain = html => html.replace(/<span class="ap"[^>]*>.*?<\/span>/g, 'XX').replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, 'x');
 function draw() {
   const n = cur, W = tl.clientWidth;
@@ -407,6 +441,7 @@ function draw() {
     const y1 = ty(b.s), hh = Math.max(5, ty(b.e) - y1), wh = Math.min(hh, ty(b.s + thr) - y1);
     h += `<b class="sl${b.on ? '' : ' off'}" style="top:${y1}px;height:${hh}px"><em style="height:${wh}px"></em>${hh > 40 ? `<span>${durC(b.e - b.s)}</span>` : ''}</b>`;
   }
+  for (const r of runsOf(n)) if (r.e - r.s >= 120000) h += `<s style="top:${ty(r.s)}px;height:${ty(r.e) - ty(r.s)}px"></s>`;
   for (const u of n.uses) h += `<u style="top:${ty(u) - 1.5}px"></u>`;
   let lastY = -99, lastN = '';
   for (const u of n.uses) {
@@ -503,6 +538,8 @@ function render() {
   if (!cur || cur.start !== curKey) { curKey = cur ? cur.start : null; selB = -1; }
   if (cur && (selB < 0 || selB >= cur.blocks.length)) { selB = cur.blocks.reduce((bi, b, i, a) => (bi < 0 || b.e - b.s > a[bi].e - a[bi].s ? i : bi), -1); }
   detail(cur);
+  appList(cur);
+  weeksView(ns, cover, sample);
   const done = ns.filter(n => !n.open && !n.partial && n.total > 0).slice(-7);
   const avgOf = f => done.reduce((t, n) => t + f(n), 0) / done.length;
   const clk = off => { const t = (hm(st.cfg.ini) + Math.round(off / 60000)) % 1440; return clock(Math.floor(t / 60), t % 60); };
@@ -532,6 +569,56 @@ function render() {
   }
   $('sIni').value = st.cfg.ini; $('sFin').value = st.cfg.fin; $('sMin').value = st.cfg.min; $('sMode').value = st.cfg.mode;
   draw();
+}
+
+function appList(n) {
+  const el = $('applist');
+  if (!n || !n.uses.length) { el.innerHTML = '<p class="empty">No hay registros en esta noche.</p>'; return; }
+  const items = runsOf(n).map(r => ({ k: 'app', ...r }));
+  for (const b of n.blocks) items.push({ k: 'sleep', s: b.s, e: b.e, on: b.on });
+  items.sort((p, q) => p.s - q.s || (p.k === 'sleep') - (q.k === 'sleep'));
+  let day = '', h = '';
+  for (const it of items) {
+    if (dKey(it.s) !== day) { day = dKey(it.s); const d = dayLong(it.s); h += `<div class="dayh">${d.charAt(0).toUpperCase() + d.slice(1)}</div>`; }
+    const dur = it.e - it.s, dv = mins(dur) < 60 ? durN(Math.max(1, mins(dur))) : durC(dur);
+    if (it.k === 'sleep') {
+      const endNow = it.e === n.b && n.open;
+      h += `<div class="ar sl"><div class="at">${ft(it.s)}<i>→</i>${endNow ? 'ahora' : ft(it.e)}</div><div class="du">${durC(dur)}</div><div class="an">Dormiste${it.on ? '' : ' (no se sumó)'}: el celular estuvo sin usarse</div></div>`;
+      continue;
+    }
+    const app = it.nm ? `${badge(it.nm, 24)} <b>${esc(it.nm)}</b>` : '<b>el celular</b>';
+    if (it.c === 1 || dur < 60000) h += `<div class="ar"><div class="at">${ft(it.s)}</div><div class="du">un momento</div><div class="an">Usaste ${app}</div></div>`;
+    else h += `<div class="ar"><div class="at">${ft(it.s)}<i>→</i>${ft(it.e)}</div><div class="du">${dv}</div><div class="an">Usaste ${app} · la cerraste a las <b>${ft(it.e)}</b></div></div>`;
+  }
+  el.innerHTML = h;
+}
+
+function weeksView(ns, cover, sample) {
+  const fin = hm(st.cfg.fin), cur = {};
+  for (const n of ns) {
+    if (n.open || n.partial) continue;
+    const w = nextDay(n.day), mon = new Date(w.getFullYear(), w.getMonth(), w.getDate() - ((w.getDay() + 6) % 7));
+    const k = `${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`;
+    const o = cur[k] || (cur[k] = { mon: mon.getTime(), tot: 0, c: 0 });
+    o.tot += n.total; o.c++;
+  }
+  const doneAt = mon => { const d = new Date(mon); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 6, 0, fin).getTime(); };
+  const saved = sample ? {} : (st.weeks || (st.weeks = {}));
+  let ch = false;
+  const all = Object.assign({}, saved);
+  for (const [k, o] of Object.entries(cur)) {
+    const done = doneAt(o.mon) <= cover, avg = o.tot / o.c;
+    if (done) { all[k] = { mon: o.mon, avg, c: o.c }; if (!sample && (!saved[k] || saved[k].c !== o.c || Math.abs(saved[k].avg - avg) > 1000)) { saved[k] = all[k]; ch = true; } }
+    else all[k] = { mon: o.mon, avg, c: o.c, now: true };
+  }
+  if (ch) save();
+  const list = Object.values(all).sort((p, q) => q.mon - p.mon).slice(0, 8);
+  const sd = t => { const d = new Date(t); return `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
+  const maxA = Math.max(9 * 3600000, ...list.map(w => w.avg));
+  $('weeks').innerHTML = list.length ? list.map(w => {
+    const end = new Date(w.mon); end.setDate(end.getDate() + 6);
+    return `<div class="wc${w.now ? ' now' : ''}"><div class="wr">${w.now ? 'Esta semana, va en curso' : `${sd(w.mon)} – ${sd(end.getTime())}`}</div><div class="wn">${durC(w.avg)}</div><div class="wm">promedio por noche · ${w.c} ${w.c === 1 ? 'noche' : 'noches'}${w.now ? ` de 7 · ${sd(w.mon)} – ${sd(end.getTime())}` : ''}</div><div class="wb"><i style="width:${(w.avg / maxA * 100).toFixed(1)}%"></i></div></div>`;
+  }).join('') : '<p class="empty">Cuando termine tu primera semana completa, aquí sale su promedio.</p>';
 }
 
 function detail(n) {
@@ -581,6 +668,10 @@ function ingest(txt) {
   arr.forEach(v => set.add(v));
   st.ev = [...set].sort((a, b) => a - b);
   st.loadedAt = Date.now();
+  try { const all = nights(st.ev.map(v => v * 1000), st.cfg, st.loadedAt); rawName = t => (st.app && st.app[Math.round(t / 1000)]) || ''; weeksView(all, st.loadedAt, false); } catch (e) {}
+  const cut = Math.floor(Date.now() / 1000) - 21 * 86400;
+  st.ev = st.ev.filter(v => v >= cut);
+  for (const k of Object.keys(st.app)) if (+k < cut) delete st.app[k];
   sel = null; confirmClear = false;
   save(); render();
   $('status').textContent = `Listo: leí ${arr.length} registros. Tienes ${st.ev.length} en total, del ${dShort(new Date(st.ev[0] * 1000))} al ${dShort(new Date(st.ev[st.ev.length - 1] * 1000))}.`;
@@ -596,7 +687,7 @@ $('usePaste').addEventListener('click', () => { ingest($('paste').value); });
 $('clear').addEventListener('click', () => {
   if (!confirmClear) { confirmClear = true; $('clear').textContent = 'Toca otra vez para borrar'; $('status').textContent = 'Se borrarán los registros guardados en esta página (tu sueno.txt no se toca).'; return; }
   confirmClear = false; $('clear').textContent = 'Borrar datos';
-  st.ev = []; st.app = {}; st.loadedAt = 0; sel = null; save(); render();
+  st.ev = []; st.app = {}; st.weeks = {}; st.loadedAt = 0; sel = null; save(); render();
 });
 for (const id of ['sIni', 'sFin', 'sMin', 'sMode']) $(id).addEventListener('change', () => {
   const ini = $('sIni').value || '23:00', fin = $('sFin').value || '12:00';
