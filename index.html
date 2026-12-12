@@ -335,7 +335,9 @@ function parseText(txt, names, steps) {
     const pm = ln.match(/pasos?\b\s*[:=\-]?\s*(\d[\d.,\s]*)/i);
     if (pm) {
       const dm = ln.match(/(\d{4})-(\d{1,2})-(\d{1,2})/), n = stepNum(pm[1].trim().split(/\s+(?=\D)/)[0]);
-      if (dm && n != null && steps) { const k = `${dm[1]}-${pad(dm[2])}-${pad(dm[3])}`; steps[k] = Math.max(steps[k] || 0, n); }
+      let k = dm ? `${dm[1]}-${pad(dm[2])}-${pad(dm[3])}` : null;
+      if (!k) { const t2 = parseLine(ln.replace(pm[0], ' ')); if (t2 != null) { const d2 = new Date(t2); k = `${d2.getFullYear()}-${pad(d2.getMonth() + 1)}-${pad(d2.getDate())}`; } }
+      if (k && n != null && steps) steps[k] = Math.max(steps[k] || 0, n);
       continue;
     }
     const t = parseLine(ln); if (t == null) continue;
