@@ -53,7 +53,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,
 .stats{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px}
 .stats .num{font-size:26px;font-weight:600;white-space:nowrap}
 .stats span{font-size:14px;color:var(--mute)}
-.fig{position:relative;height:270px;margin-top:20px}
+.fig{position:relative;height:300px;margin-top:16px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin-top:8px}
@@ -62,7 +62,7 @@ svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .exp{margin-top:12px;font-size:16px;line-height:1.5;color:var(--mute);max-width:72ch}
 .exp b{color:var(--ink)}
 svg [data-b]{cursor:pointer}
-@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}.fig{height:252px}}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}.fig{height:284px}}
 </style>
 <header class="band hero">
 <div class="wrap">
@@ -210,7 +210,7 @@ code{font:15px ui-monospace,Menlo,monospace;background:var(--panel);border:1px s
     <li><div>Abre <b>Atajos</b>, ve a la pestaña <b>Automatización</b>, toca <b>+</b> y elige <b>App</b>.</div></li>
     <li><div>En <b>Elegir</b> marca las apps que usas de noche y en la mañana (WhatsApp, TikTok, Instagram, YouTube, Safari, Claude…). Activa <b>Se abre</b> y <b>Se cierra</b>, elige <b>Ejecutar de inmediato</b> y apaga la notificación.</div></li>
     <li><div>Toca <b>Siguiente</b>, luego <b>Nuevo atajo en blanco</b>, y agrega la acción <b>Añadir al archivo de texto</b> (búscala escribiendo "archivo de texto").</div></li>
-    <li><div>En el texto pon la variable <b>Fecha actual</b>. Tócala y en el formato elige <b>Personalizado</b> con <code id="fmt">yyyy-MM-dd HH:mm:ss</code><button id="copyFmt" type="button">Copiar</button></div></li>
+    <li><div>En el texto pon la variable <b>Fecha actual</b>. Tócala y en el formato elige <b>Personalizado</b> con <code id="fmt">yyyy-MM-dd HH:mm:ss</code><button id="copyFmt" type="button">Copiar</button>. Después deja un espacio y agrega la variable <b>Entrada de atajo</b>, para que también se anote el nombre de la app.</div></li>
     <li><div>En el archivo deja la carpeta <b>Atajos</b>, escribe <b>sueno.txt</b> y deja activada la opción de nueva línea.</div></li>
     <li><div>Recomendado: crea dos automatizaciones más con la misma acción, una con <b>Cargador › Se desconecta</b> y otra con <b>Alarma › Se detiene</b>. Desbloquear el iPhone no siempre cuenta como abrir una app, y estas marcan mejor la hora en que te levantas.</div></li>
     <li><div>Cuando quieras ver tu sueño, abre esta página y toca <b>Cargar sueno.txt</b>.</div></li>
@@ -252,9 +252,14 @@ function parseLine(raw) {
   const t = new Date(y, mo, d, h, mi, se).getTime();
   return isNaN(t) ? null : t;
 }
-function parseText(txt) {
+const ISO_RE = /^\s*\d{4}-\d{1,2}-\d{1,2}[T ,]+\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\s*(?:Z|[+-]\d{2}:?\d{2})?/i;
+function parseText(txt, names) {
   const out = [];
-  for (const ln of String(txt).split(/[\r\n]+/)) { const t = parseLine(ln); if (t != null) out.push(Math.round(t / 1000)); }
+  for (const ln of String(txt).split(/[\r\n]+/)) {
+    const t = parseLine(ln); if (t == null) continue;
+    const sec = Math.round(t / 1000); out.push(sec);
+    if (names) { const m = ln.match(ISO_RE); if (m) { const nm = ln.slice(m[0].length).replace(/^[\s|,;·-]+|[\s|,;·-]+$/g, '').slice(0, 40); if (nm) names[sec] = nm; } }
+  }
   return out;
 }
 const hm = str => { const [a, b] = String(str || '0:0').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
@@ -324,20 +329,23 @@ const dKey = t => new Date(t).toDateString();
 const nextDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
 
 const KEY = 'mi-sueno-v1';
-let st = { ev: [], loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
+let st = { ev: [], app: {}, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
 try {
   const j = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
+  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: (j.app && typeof j.app === 'object') ? j.app : {}, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
+const SAMPLE_APPS = ['WhatsApp', 'TikTok', 'Instagram', 'YouTube', 'Safari', 'X', 'Spotify'];
+let nameOf = () => '';
+const short14 = v => v.length > 14 ? v.slice(0, 13) + '…' : v;
 let sel = null, cur = null, confirmClear = false, selB = -1, curKey = null;
 const svg = $('strip');
 
 function draw() {
   const n = cur, W = svg.clientWidth, H = svg.clientHeight;
   if (!n || W < 10) { svg.innerHTML = ''; return; }
-  const L = W < 520 ? 12 : 2, R = L, T = 74, B = 50, iw = W - L - R, ih = H - T - B, sp = n.end - n.start, thr = st.cfg.min * 60000;
+  const L = W < 520 ? 12 : 2, R = L, T = 104, B = 50, iw = W - L - R, ih = H - T - B, sp = n.end - n.start, thr = st.cfg.min * 60000;
   const x = t => L + (t - n.start) / sp * iw;
   const short = t => { const h = new Date(t).getHours(); return W >= 760 ? hl(t) : String(h % 12 || 12); };
   let g = `<defs><linearGradient id="sky" x1="0" x2="1"><stop offset="0" stop-color="#201b47"/><stop offset=".62" stop-color="#2a2253"/><stop offset="1" stop-color="#4a3461"/></linearGradient>`
@@ -369,12 +377,13 @@ function draw() {
   const b = n.blocks[selB];
   if (b) {
     const endNow = b.e === n.b && n.open;
+    const a1 = b.s === n.a ? '' : nameOf(b.s), a2 = endNow || b.e === n.end ? '' : nameOf(b.e);
     const fl = [
-      { t: b.s, txt: b.s === n.a ? `Sin usar desde ${ft(b.s)}` : `Se apagó ${ft(b.s)}`, col: C.sleep2 },
-      { t: Math.min(b.s + thr, b.e), txt: `+${durN(st.cfg.min)}: ${ft(b.s + thr)} ✓ cuenta`, col: '#ffcf3f' },
-      { t: b.e, txt: endNow ? 'Sigue apagado' : b.e === n.end ? `Fin ${ft(b.e)}` : `Prendió ${ft(b.e)}`, col: C.use }
+      { t: b.s, txt: b.s === n.a ? `Sin usar desde ${ft(b.s)}` : `${ft(b.s)} · última: ${a1 ? short14(a1) : 'se apagó'}`, col: C.sleep2 },
+      { t: Math.min(b.s + thr, b.e), txt: `${ft(b.s + thr)} · ya pasó ${durN(st.cfg.min)} ✓ suma`, col: '#ffcf3f' },
+      { t: b.e, txt: endNow ? 'Sigue apagado' : b.e === n.end ? `${ft(b.e)} · fin` : `${ft(b.e)} · primera: ${a2 ? short14(a2) : 'prendió'} · fin`, col: C.use }
     ];
-    const fs = W < 520 ? 12 : 13, cw = fs * .58, rows = [[], []], ry = [T - 46, T - 18];
+    const fs = W < 520 ? 12 : 13, cw = fs * .58, rows = [[], [], []], ry = [T - 74, T - 46, T - 18];
     for (const f of fl) {
       const px = x(f.t), tw = f.txt.length * cw + 8;
       let lx = Math.min(Math.max(px - tw / 2, L), L + iw - tw);
@@ -407,7 +416,7 @@ function scrub(e) {
   let txt;
   if (t < n.a) txt = 'sin datos';
   else if (t > n.b) txt = n.open ? 'todavía no pasa' : 'sin datos';
-  else if (u != null) txt = 'usaste el celular';
+  else if (u != null) txt = nameOf(u) ? `usaste ${short14(nameOf(u))}` : 'usaste el celular';
   else if (bk >= 0) { const b = n.blocks[bk]; txt = t < b.s + st.cfg.min * 60000 ? `esperando ${durN(st.cfg.min)} · cuenta desde ${ft(b.s)}` : 'dormido'; }
   else txt = 'sin usar, no cuenta';
   const sg = document.getElementById('scrub'); if (!sg) return;
@@ -427,6 +436,7 @@ function render() {
   const ev = sample ? sampleEvents(now) : st.ev.map(v => v * 1000).sort((a, b) => a - b);
   const cover = sample ? now : st.loadedAt || now;
   const ns = nights(ev, st.cfg, cover);
+  nameOf = sample ? (t => SAMPLE_APPS[Math.floor(t / 60000) % 7]) : (t => (st.app && st.app[Math.round(t / 1000)]) || '');
   $('chip').textContent = sample ? 'Datos de ejemplo' : `Cargado ${dShort(new Date(cover))}, ${ft(cover)}`;
   cur = ns.find(n => n.start === sel) || [...ns].reverse().find(n => n.total > 0) || ns[ns.length - 1] || null;
 
@@ -492,7 +502,8 @@ function explain(n) {
   if (!n) { box.innerHTML = ''; return; }
   if (!n.blocks.length) { box.textContent = `Esta noche ningún tramo llegó a ${durN(st.cfg.min)} sin usar el celular, así que no se contó sueño.`; return; }
   const b = n.blocks[selB], endNow = b.e === n.b && n.open;
-  box.innerHTML = `Bloque marcado: pasó <b>${durN(st.cfg.min)}</b> sin usar el celular desde las <b>${ft(b.s)}</b>, así que cuenta desde ahí hasta ${endNow ? 'ahora' : `que lo prendiste a las <b>${ft(b.e)}</b>`} = <b>${durL(b.e - b.s)}</b>.${n.blocks.length > 1 ? ' Toca otro bloque para verlo.' : ''} Desliza el dedo sobre la franja para ver cada momento.`;
+  const la = nameOf(b.s), fa = nameOf(b.e);
+  box.innerHTML = `Bloque marcado: tu última app fue <b>${la || 'el celular'}</b> a las <b>${ft(b.s)}</b>. A las <b>${ft(b.s + st.cfg.min * 60000)}</b> ya habían pasado <b>${durN(st.cfg.min)}</b> sin usarlo, así que empezó a sumar desde las ${ft(b.s)} hasta ${endNow ? 'ahora' : `que abriste <b>${fa || 'el celular'}</b> a las <b>${ft(b.e)}</b>, donde termina el conteo`} = <b>${durL(b.e - b.s)}</b>.${n.blocks.length > 1 ? ' Toca otro bloque para verlo.' : ''} Desliza el dedo sobre la franja para ver cada momento.`;
 }
 
 function detail(n) {
@@ -509,8 +520,9 @@ function detail(n) {
     if (dKey(it.s) !== day) { day = dKey(it.s); h += `<div class="day">${dayLong(it.s)}</div>`; }
     const tail = it.e === n.b && n.open ? 'ahora' : ft(it.e), dur = it.e - it.s;
     let col, k, sub, v;
-    if (it.k === 'use') { col = C.use; k = 'Usaste el celular'; sub = it.c === 1 ? `Se prendió y se apagó a las ${ft(it.s)}` : `Se prendió ${ft(it.s)} · se apagó ${ft(it.e)}`; v = dur < 60000 ? 'un momento' : dv(dur); if (it.c > 2 && dur >= 60000) sub += ' (con pausas cortas)'; }
-    else if (it.k === 'sleep') { col = C.sleep; k = 'Sueño · toca para ver cómo se contó'; sub = `Apagado de ${ft(it.s)} a ${tail}`; v = dv(dur); }
+    if (it.k === 'use') { col = C.use; k = 'Usaste el celular'; const ap = t => nameOf(t) ? ` (${nameOf(t)})` : '';
+      sub = it.c === 1 ? `Lo usaste a las ${ft(it.s)}${ap(it.s)}` : `Se prendió ${ft(it.s)}${ap(it.s)} · se apagó ${ft(it.e)}${ap(it.e)}`; v = dur < 60000 ? 'un momento' : dv(dur); if (it.c > 2 && dur >= 60000) sub += ' (con pausas cortas)'; }
+    else if (it.k === 'sleep') { col = C.sleep; k = 'Sueño · toca para verlo en la franja'; sub = `Apagado de ${ft(it.s)}${nameOf(it.s) && it.s !== n.a ? ` (última: ${nameOf(it.s)})` : ''} a ${tail}${nameOf(it.e) && !(it.e === n.b && n.open) && it.e !== n.end ? ` (primera: ${nameOf(it.e)})` : ''} · empezó a sumar a las ${ft(it.s + st.cfg.min * 60000)}`; v = dv(dur); }
     else if (it.k === 'off') { col = 'transparent;border:2px dashed ' + C.sleep; k = 'Sueño (no se sumó)'; sub = `Apagado de ${ft(it.s)} a ${tail}`; v = dv(dur); }
     else { col = '#3a3566'; k = 'Sin usar, no cuenta'; sub = `De ${ft(it.s)} a ${tail}, menos de ${durN(st.cfg.min)}`; v = durN(mins(dur)); }
     if (it.s === n.start && it.k !== 'use') sub = sub.replace(/^(Apagado de|De) [^ ]+ [^ ]+/, `$1 ${ft(it.s)} (inicio)`);
@@ -541,7 +553,8 @@ function detail(n) {
 }
 
 function ingest(txt) {
-  const arr = parseText(txt);
+  const nm = {}, arr = parseText(txt, nm);
+  st.app = Object.assign(st.app || {}, nm);
   if (!arr.length) { $('status').textContent = 'No encontré fechas en eso. Cada línea debe verse como 2026-12-11 01:05:00.'; return; }
   const set = new Set(st.ev);
   arr.forEach(v => set.add(v));
@@ -562,7 +575,7 @@ $('usePaste').addEventListener('click', () => { ingest($('paste').value); });
 $('clear').addEventListener('click', () => {
   if (!confirmClear) { confirmClear = true; $('clear').textContent = 'Toca otra vez para borrar'; $('status').textContent = 'Se borrarán los registros guardados en esta página (tu sueno.txt no se toca).'; return; }
   confirmClear = false; $('clear').textContent = 'Borrar datos';
-  st.ev = []; st.loadedAt = 0; sel = null; save(); render();
+  st.ev = []; st.app = {}; st.loadedAt = 0; sel = null; save(); render();
 });
 for (const id of ['sIni', 'sFin', 'sMin', 'sMode']) $(id).addEventListener('change', () => {
   const ini = $('sIni').value || '23:00', fin = $('sFin').value || '12:00';
