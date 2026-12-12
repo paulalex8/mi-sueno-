@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi sueño">
+<meta name="theme-color" content="#0f0c24">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<title>Mi sueño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a quiet night tool
+   IDEA the night as a strip of sky from 11 pm to noon, like a bedside sleep log
+   PICTURE last night's strip: lilac sleep blocks, peach flecks where the phone lit up
+   COLOUR one fixed night palette: indigo ground, lilac sleep, peach phone light
+   TYPE Sora for figures and titles + Nunito Sans for text
+   LAYOUT laptop: result left, averages right, strip full width; phone: title, result, strip, list */
+:root{color-scheme:dark;--bg:#15122c;--deep:#0f0c24;--panel:#1f1b40;--line:#332e5e;--ink:#f2eeff;--mute:#aaa3d2;--sleep:#9d94ff;--sleep2:#c9c3ff;--use:#ffb38c;--sky:#26214f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Sora,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h2{font-size:26px;font-weight:600}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+.mute{color:var(--mute)}
+button,.btn{font:600 16px/1.2 "Nunito Sans",system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;position:relative}
+button:hover,.btn:hover{border-color:var(--sleep)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--sleep2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(180deg,var(--deep),var(--bg));padding-top:max(clamp(24px,4vw,56px),calc(env(safe-area-inset-top,0px) + 12px))}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
+.top h1{font-size:clamp(30px,5vw,40px);font-weight:700}
+.chip{font-size:14px;padding:5px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end;margin-top:24px}
+.lbl{font-size:17px;color:var(--mute)}
+.big{font-size:clamp(60px,14vw,104px);font-weight:700;margin-top:6px;white-space:nowrap}
+.big small{font-size:.4em;font-weight:600;color:var(--mute);margin:0 .3em 0 .12em}
+.when{font-size:17px;margin-top:10px}
+.when b{color:var(--sleep2);white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px}
+.stats .num{font-size:26px;font-weight:600;white-space:nowrap}
+.stats span{font-size:14px;color:var(--mute)}
+.fig{position:relative;height:200px;margin-top:26px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:7px;vertical-align:middle}
+.note{margin:14px 0 0;font-size:15px;color:var(--mute);max-width:70ch}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}.fig{height:170px}}
+</style>
+<header class="band hero">
+<div class="wrap">
+  <div class="top"><h1>Mi sueño</h1><span class="chip" id="chip">Datos de ejemplo</span></div>
+  <div class="res">
+    <div>
+      <div class="lbl" id="nightLbl">Noche</div>
+      <div class="big num" id="total">–</div>
+      <div class="when" id="when"></div>
+    </div>
+    <div class="stats">
+      <div><div class="num" id="avg">–</div><span>Promedio 7 noches</span></div>
+      <div><div class="num" id="avgIn">–</div><span>Te duermes</span></div>
+      <div><div class="num" id="avgOut">–</div><span>Despiertas</span></div>
+    </div>
+  </div>
+  <div class="fig"><svg id="strip" role="img" aria-label="Franja de la noche con los bloques de sueño"></svg></div>
+  <div class="legend"><span><i style="background:var(--sleep)"></i>Sueño: más de 1 h 30 min sin usar el celular</span><span><i style="background:var(--use);width:3px"></i>Usaste el celular</span></div>
+  <p class="note" id="note"></p>
+</div>
+</header>
+
+<style>
+.list{margin-top:18px}
+.axis,.row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 5.4em;gap:14px;align-items:center}
+.axis{font-size:13px;color:var(--mute);height:22px}
+.ticks{position:relative;height:100%}
+.ticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}
+.row{width:100%;min-height:48px;padding:6px 8px;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-weight:400;text-align:left}
+.row:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+.row.on{background:var(--panel);border-radius:10px}
+.row .d{font-size:16px;font-weight:600;white-space:nowrap}
+.row .d small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.track{position:relative;height:20px;border-radius:6px;background:var(--sky);overflow:hidden}
+.track b{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--sleep)}
+.track b.off{background:none;border:2px dashed var(--sleep)}
+.track i{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.08) 4px 8px)}
+.row .t{font:600 17px Sora,system-ui,sans-serif;text-align:right;white-space:nowrap}
+.empty{padding:18px 0;color:var(--mute)}
+@media(max-width:600px){.ticks .alt{display:none}.axis,.row{grid-template-columns:4.4em minmax(0,1fr) 4.4em;gap:8px}.row{padding:6px 4px}.row .t{font-size:15px}}
+</style>
+<section class="band">
+<div class="wrap">
+  <h2>Últimas noches</h2>
+  <p class="mute" style="margin:6px 0 0">Cada fila va de las 11 pm a las 12 pm. Toca una noche para verla arriba.</p>
+  <div class="list">
+    <div class="axis"><span></span><div class="ticks" id="axis"></div><span></span></div>
+    <div id="rows"></div>
+  </div>
+</div>
+</section>
+
+<style>
+.data{background:var(--deep)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.panel h3{margin:0 0 8px;font:600 19px Sora,system-ui,sans-serif}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.primary{background:var(--sleep);color:#15122c;border-color:var(--sleep)}
+.btn input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+textarea,input,select{font:16px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:90px;resize:vertical;margin-top:14px}
+.status{margin:14px 0 0;font-size:15px}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.set label{display:grid;gap:6px;font-size:15px;color:var(--mute)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band data">
+<div class="wrap">
+  <h2>Tu registro</h2>
+  <div class="cols">
+    <div class="panel">
+      <h3>Cargar datos</h3>
+      <p class="mute" style="margin:0">Abre el archivo <b>sueno.txt</b> que va llenando tu automatización (iCloud Drive › Atajos), o pega su contenido.</p>
+      <div class="btns"><label class="btn primary" for="file">Cargar sueno.txt<input type="file" id="file" accept=".txt,text/plain"></label></div>
+      <textarea id="paste" placeholder="O pega aquí el registro"></textarea>
+      <div class="btns"><button id="usePaste">Calcular con lo pegado</button><button id="clear">Borrar datos</button></div>
+      <p class="status" id="status"></p>
+    </div>
+    <div class="panel">
+      <h3>Ajustes</h3>
+      <div class="set">
+        <label for="sIni">Empieza a medir<input type="time" id="sIni" value="23:00"></label>
+        <label for="sFin">Termina<input type="time" id="sFin" value="12:00"></label>
+        <label for="sMin">Mínimo sin usarlo (min)<input type="number" id="sMin" value="90" min="10" max="600" step="5" inputmode="numeric"></label>
+        <label for="sMode">Si hay varios bloques<select id="sMode"><option value="sum">Sumarlos</option><option value="max">Solo el más largo</option></select></label>
+      </div>
+      <p class="mute" style="font-size:15px;margin:14px 0 0">Así cuenta: de 11 pm a 12 am sin usarlo es 1 h, no llega a 1 h 30 min y no cuenta. Si lo dejas a la 1 am y lo vuelves a usar a las 10 am, cuenta 9 h.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<style>
+.how .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 48px;align-items:start}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:16px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start}
+.steps li::before{content:counter(s);font:700 16px/1 Sora,system-ui,sans-serif;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);color:var(--sleep2)}
+code{font:15px ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--line);padding:2px 7px;border-radius:6px;overflow-wrap:anywhere;white-space:nowrap}
+#copyFmt{min-height:36px;padding:0 12px;font-size:14px;margin-left:6px;vertical-align:middle}
+@media(max-width:760px){.how .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band how">
+<div class="wrap">
+  <div>
+    <h2>Déjalo automático en tu iPhone</h2>
+    <p class="mute" style="margin:10px 0 0">El iPhone no deja que ninguna app vea cuándo prendes o apagas la pantalla. Por eso una automatización de Atajos anota la hora cada vez que abres o cierras una app, y bloquear el iPhone cuenta como cerrarla. Esta página lee esas horas y busca los tramos de más de 1 h 30 min sin uso.</p>
+  </div>
+  <ol class="steps">
+    <li><div>Abre <b>Atajos</b>, ve a la pestaña <b>Automatización</b>, toca <b>+</b> y elige <b>App</b>.</div></li>
+    <li><div>En <b>Elegir</b> marca las apps que usas de noche y en la mañana (WhatsApp, TikTok, Instagram, YouTube, Safari, Claude…). Activa <b>Se abre</b> y <b>Se cierra</b>, elige <b>Ejecutar de inmediato</b> y apaga la notificación.</div></li>
+    <li><div>Toca <b>Siguiente</b>, luego <b>Nuevo atajo en blanco</b>, y agrega la acción <b>Añadir al archivo de texto</b> (búscala escribiendo "archivo de texto").</div></li>
+    <li><div>En el texto pon la variable <b>Fecha actual</b>. Tócala y en el formato elige <b>Personalizado</b> con <code id="fmt">yyyy-MM-dd HH:mm:ss</code><button id="copyFmt" type="button">Copiar</button></div></li>
+    <li><div>En el archivo deja la carpeta <b>Atajos</b>, escribe <b>sueno.txt</b> y deja activada la opción de nueva línea.</div></li>
+    <li><div>Recomendado: crea dos automatizaciones más con la misma acción, una con <b>Cargador › Se desconecta</b> y otra con <b>Alarma › Se detiene</b>. Desbloquear el iPhone no siempre cuenta como abrir una app, y estas marcan mejor la hora en que te levantas.</div></li>
+    <li><div>Cuando quieras ver tu sueño, abre esta página y toca <b>Cargar sueno.txt</b>.</div></li>
+  </ol>
+</div>
+</section>
+
+<script>
+{
+/*CORE*/
+const pad = v => String(v).padStart(2, '0');
+const MES = {ene:0,jan:0,feb:1,mar:2,abr:3,apr:3,may:4,jun:5,jul:6,ago:7,aug:7,sep:8,set:8,oct:9,nov:10,dic:11,dec:11};
+function parseLine(raw) {
+  const s = raw.trim();
+  if (!s) return null;
+  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})[T ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?/i);
+  if (m) {
+    if (m[7]) {
+      const off = m[7].toUpperCase() === 'Z' ? 'Z' : (m[7].includes(':') ? m[7] : m[7].slice(0, 3) + ':' + m[7].slice(3));
+      const t = Date.parse(`${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${m[5]}:${m[6] || '00'}${off}`);
+      return isNaN(t) ? null : t;
+    }
+    return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
+  }
+  const low = s.toLowerCase();
+  const ap = /\bp\.?\s?m\b\.?/.test(low) ? 'p' : /\ba\.?\s?m\b\.?/.test(low) ? 'a' : '';
+  let y, mo, d, h, mi, se;
+  m = low.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) { d = +m[1]; mo = m[2] - 1; y = +m[3]; if (y < 100) y += 2000; h = +m[4]; mi = +m[5]; se = +(m[6] || 0); }
+  else {
+    m = low.match(/(\d{1,2})\s+(?:de\s+)?([a-zé]{3,})\.?\s+(?:de\s+)?(\d{4}),?\s*(?:a las\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) return null;
+    const k = m[2].slice(0, 3);
+    if (!(k in MES)) return null;
+    d = +m[1]; mo = MES[k]; y = +m[3]; h = +m[4]; mi = +m[5]; se = +(m[6] || 0);
+  }
+  if (ap === 'p' && h < 12) h += 12;
+  if (ap === 'a' && h === 12) h = 0;
+  const t = new Date(y, mo, d, h, mi, se).getTime();
+  return isNaN(t) ? null : t;
+}
+function parseText(txt) {
+  const out = [];
+  for (const ln of String(txt).split(/[\r\n]+/)) { const t = parseLine(ln); if (t != null) out.push(Math.round(t / 1000)); }
+  return out;
+}
+const hm = str => { const [a, b] = String(str || '0:0').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
+// ev: ms timestamps sorted ascending; coverEnd: ms up to which the log is known (phone in use then)
+function nights(ev, cfg, coverEnd) {
+  if (!ev.length) return [];
+  const ini = hm(cfg.ini), fin = hm(cfg.fin), thr = cfg.min * 60000, span = fin > ini ? 0 : 1;
+  const first = ev[0], f = new Date(first), res = [];
+  let D = new Date(f.getFullYear(), f.getMonth(), f.getDate() - 1), i = 0;
+  for (let guard = 0; guard < 5000; guard++) {
+    const start = new Date(D.getFullYear(), D.getMonth(), D.getDate(), 0, ini).getTime();
+    const end = new Date(D.getFullYear(), D.getMonth(), D.getDate() + span, 0, fin).getTime();
+    if (start >= coverEnd) break;
+    const a = Math.max(start, first), b = Math.min(end, coverEnd);
+    if (b > a) {
+      while (i < ev.length && ev[i] <= start) i++;
+      const pts = [a], uses = [];
+      for (let j = i; j < ev.length && ev[j] < b; j++) if (ev[j] >= a) { uses.push(ev[j]); if (ev[j] > a) pts.push(ev[j]); }
+      pts.push(b);
+      const blocks = [];
+      for (let k = 0; k + 1 < pts.length; k++) if (pts[k + 1] - pts[k] > thr) blocks.push({ s: pts[k], e: pts[k + 1], on: true });
+      if (cfg.mode === 'max' && blocks.length > 1) {
+        const best = blocks.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p));
+        blocks.forEach(x => { x.on = x === best; });
+      }
+      const on = blocks.filter(x => x.on);
+      res.push({ day: new Date(D), start, end, a, b, uses, blocks,
+        total: on.reduce((t, x) => t + x.e - x.s, 0),
+        sleepAt: on.length ? on[0].s : null, wakeAt: on.length ? on[on.length - 1].e : null,
+        partial: a > start, open: end > coverEnd });
+    }
+    D = new Date(D.getFullYear(), D.getMonth(), D.getDate() + 1);
+  }
+  return res;
+}
+function sampleEvents(now) {
+  let s = 20261211;
+  const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, ev = [], t0 = new Date(now);
+  for (let k = 13; k >= 1; k--) {
+    const D = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - k);
+    const at = (h, m) => new Date(D.getFullYear(), D.getMonth(), D.getDate(), h, m).getTime();
+    const bed = at(23, 5 + Math.floor(rnd() * 150));
+    for (let t = at(20, 30); t < bed; t += (4 + rnd() * 22) * 60000) ev.push(t);
+    ev.push(bed);
+    if (rnd() < 0.3) { const mid = bed + (2.4 + rnd() * 2) * 3600000; ev.push(mid, mid + (3 + rnd() * 8) * 60000); }
+    const wake = bed + (6.3 + rnd() * 2.4) * 3600000;
+    for (let t = wake; t < at(38, 0); t += (4 + rnd() * 24) * 60000) ev.push(t);
+  }
+  return ev.filter(t => t <= now).sort((a, b) => a - b);
+}
+/*END*/
+
+const $ = id => document.getElementById(id);
+const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const C = { sleep: '#9d94ff', sleep2: '#c9c3ff', use: '#ffb38c', mute: '#aaa3d2' };
+const clock = (h, m) => `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`;
+const ft = t => { const d = new Date(t); return clock(d.getHours(), d.getMinutes()); };
+const hl = t => { const h = new Date(t).getHours(); return `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`; };
+const mins = ms => Math.round(ms / 60000);
+const durL = ms => { const m = mins(ms); return `${Math.floor(m / 60)} h ${pad(m % 60)} min`; };
+const durN = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`; };
+const durC = ms => { const m = mins(ms); return `${Math.floor(m / 60)} h ${pad(m % 60)}`; };
+const dShort = d => `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`;
+const nextDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+
+const KEY = 'mi-sueno-v1';
+let st = { ev: [], loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
+try {
+  const j = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
+} catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+let sel = null, cur = null, confirmClear = false;
+const svg = $('strip');
+
+function draw() {
+  const n = cur, W = svg.clientWidth, H = svg.clientHeight;
+  if (!n || W < 10) { svg.innerHTML = ''; return; }
+  const L = 2, R = 2, T = 30, B = 26, iw = W - L - R, ih = H - T - B, sp = n.end - n.start;
+  const x = t => L + (t - n.start) / sp * iw;
+  const step = W < 520 ? 3 : W < 860 ? 2 : 1;
+  let g = `<defs><linearGradient id="sky" x1="0" x2="1"><stop offset="0" stop-color="#201b47"/><stop offset=".62" stop-color="#2a2253"/><stop offset="1" stop-color="#4a3461"/></linearGradient>`
+    + `<clipPath id="cp"><rect x="${L}" y="${T}" width="${iw}" height="${ih}" rx="14"/></clipPath>`
+    + `<pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#ffffff" fill-opacity=".07"/></pattern></defs>`
+    + `<rect x="${L}" y="${T}" width="${iw}" height="${ih}" rx="14" fill="url(#sky)"/><g clip-path="url(#cp)">`;
+  const s0 = new Date(n.start), labels = [];
+  let k = 0;
+  for (let t = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate(), s0.getHours() + (s0.getMinutes() ? 1 : 0)).getTime(); t <= n.end; t += 3600000, k++) {
+    g += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T + ih}" stroke="#ffffff" stroke-opacity=".06"/>`;
+    if (k % step === 0) labels.push(t);
+  }
+  if (n.a > n.start) g += `<rect x="${L}" y="${T}" width="${x(n.a) - L}" height="${ih}" fill="url(#hat)"/>`;
+  if (n.b < n.end) g += `<rect x="${x(n.b)}" y="${T}" width="${L + iw - x(n.b)}" height="${ih}" fill="url(#hat)"/>`;
+  for (const b of n.blocks) {
+    const x1 = x(b.s), w = Math.max(3, x(b.e) - x1);
+    g += b.on
+      ? `<rect x="${x1}" y="${T + 9}" width="${w}" height="${ih - 18}" rx="10" fill="${C.sleep}"/><rect x="${x1}" y="${T + 9}" width="${w}" height="6" rx="3" fill="#ffffff" fill-opacity=".18"/>`
+      : `<rect x="${x1 + 1}" y="${T + 10}" width="${w - 2}" height="${ih - 20}" rx="10" fill="none" stroke="${C.sleep}" stroke-width="2" stroke-dasharray="6 5"/>`;
+  }
+  for (const u of n.uses) g += `<line x1="${x(u)}" x2="${x(u)}" y1="${T + 5}" y2="${T + ih - 5}" stroke="${C.use}" stroke-width="2" stroke-linecap="round"/>`;
+  g += '</g>';
+  for (const b of n.blocks) {
+    const w = x(b.e) - x(b.s);
+    if (w > 66) g += `<text x="${(x(b.s) + x(b.e)) / 2}" y="${T - 10}" text-anchor="middle" style="fill:${b.on ? C.sleep2 : C.mute};font-weight:700">${durC(b.e - b.s)}</text>`;
+  }
+  for (const t of labels) {
+    const px = x(t), an = px < L + 18 ? 'start' : px > L + iw - 18 ? 'end' : 'middle';
+    g += `<text x="${px}" y="${H - 6}" text-anchor="${an}">${hl(t)}</text>`;
+  }
+  svg.innerHTML = g;
+}
+const ro = new ResizeObserver(draw);
+ro.observe(svg);
+
+function render() {
+  const now = Date.now(), sample = !st.ev.length;
+  const ev = sample ? sampleEvents(now) : st.ev.map(v => v * 1000).sort((a, b) => a - b);
+  const cover = sample ? now : st.loadedAt || now;
+  const ns = nights(ev, st.cfg, cover);
+  $('chip').textContent = sample ? 'Datos de ejemplo' : `Cargado ${dShort(new Date(cover))}, ${ft(cover)}`;
+  cur = ns.find(n => n.start === sel) || [...ns].reverse().find(n => n.total > 0) || ns[ns.length - 1] || null;
+
+  if (cur) {
+    const d1 = cur.day, d2 = nextDay(d1);
+    $('nightLbl').textContent = `Noche del ${DIAS[d1.getDay()]} ${d1.getDate()} al ${DIAS[d2.getDay()]} ${d2.getDate()} de ${MESES[d2.getMonth()]}${cur.open ? ' · en curso' : ''}`;
+    const m = mins(cur.total);
+    $('total').innerHTML = `${Math.floor(m / 60)}<small>h</small>${pad(m % 60)}<small>min</small>`;
+    const on = cur.blocks.filter(b => b.on), off = cur.blocks.filter(b => !b.on);
+    $('when').innerHTML = on.length
+      ? `Dormiste de <b>${ft(cur.sleepAt)}</b> a <b>${ft(cur.wakeAt)}</b>${on.length > 1 ? ` en ${on.length} bloques` : ''}`
+      : `Sin tramos de más de ${durN(st.cfg.min)} sin usar el celular`;
+    const notes = [];
+    if (sample) notes.push('Esto es un ejemplo. Carga tu sueno.txt abajo para ver tus noches.');
+    if (cur.open) notes.push(sample ? '' : `Esta noche aún no termina en tus datos: carga el archivo otra vez para ver lo más nuevo.`);
+    if (cur.partial) notes.push(`Tu registro empieza a las ${ft(cur.a)}; antes de eso no hay datos.`);
+    if (off.length) notes.push(`Hubo ${off.length === 1 ? 'otro bloque' : 'otros bloques'} de ${off.map(b => durC(b.e - b.s)).join(', ')} que no se ${off.length === 1 ? 'sumó' : 'sumaron'} (en Ajustes elegiste solo el más largo).`);
+    $('note').textContent = notes.filter(Boolean).join(' ');
+  } else {
+    $('nightLbl').textContent = 'Sin noches todavía';
+    $('total').textContent = '–';
+    $('when').textContent = 'Tu registro aún no cubre ninguna noche entre las ' + hl(new Date(2000, 0, 1, 0, hm(st.cfg.ini))) + ' y las ' + hl(new Date(2000, 0, 1, 0, hm(st.cfg.fin))) + '.';
+    $('note').textContent = '';
+  }
+
+  const done = ns.filter(n => !n.open && !n.partial && n.total > 0).slice(-7);
+  const avgOf = f => done.reduce((t, n) => t + f(n), 0) / done.length;
+  const clk = off => { const t = (hm(st.cfg.ini) + Math.round(off / 60000)) % 1440; return clock(Math.floor(t / 60), t % 60); };
+  $('avg').textContent = done.length ? durC(avgOf(n => n.total)) : '–';
+  $('avgIn').textContent = done.length ? clk(avgOf(n => n.sleepAt - n.start)) : '–';
+  $('avgOut').textContent = done.length ? clk(avgOf(n => n.wakeAt - n.start)) : '–';
+
+  const ini = hm(st.cfg.ini), fin = hm(st.cfg.fin), len = (fin > ini ? fin - ini : fin + 1440 - ini);
+  let ax = '';
+  for (let o = (60 - ini % 60) % 60, k = 0; o <= len; o += 180, k++) ax += `<span class="${k % 2 ? 'alt' : ''}" style="left:${o / len * 100}%">${hl(new Date(2000, 0, 1, 0, ini + o))}</span>`;
+  $('axis').innerHTML = ax;
+
+  const list = ns.slice(-14).reverse();
+  $('rows').innerHTML = list.length ? list.map(n => {
+    const sp = n.end - n.start, pc = t => ((t - n.start) / sp * 100).toFixed(2) + '%';
+    const bl = n.blocks.map(b => `<b class="${b.on ? '' : 'off'}" style="left:${pc(b.s)};width:${pc(n.start + b.e - b.s)}"></b>`).join('');
+    const na = (n.a > n.start ? `<i style="left:0;width:${pc(n.a)}"></i>` : '') + (n.b < n.end ? `<i style="left:${pc(n.b)};right:0"></i>` : '');
+    const d2 = nextDay(n.day);
+    return `<button class="row${n === cur ? ' on' : ''}" type="button" data-k="${n.start}" aria-label="Noche al ${DIAS[d2.getDay()]} ${d2.getDate()}: ${n.total ? durL(n.total) : 'sin sueño'}">`
+      + `<span class="d">${DIAS[d2.getDay()].slice(0, 3)} ${d2.getDate()}<small>${n.open ? 'en curso' : MESES[d2.getMonth()].slice(0, 3)}</small></span>`
+      + `<span class="track">${na}${bl}</span><span class="t">${n.total ? durC(n.total) : '–'}</span></button>`;
+  }).join('') : '<p class="empty">Aquí aparecerán tus noches cuando cargues tu registro.</p>';
+
+  if (!confirmClear) {
+    if (sample) $('status').textContent = 'Todavía no cargas tu registro; arriba ves un ejemplo.';
+    else $('status').textContent = `${st.ev.length} registros guardados, del ${dShort(new Date(st.ev[0] * 1000))} al ${dShort(new Date(st.ev[st.ev.length - 1] * 1000))}.`;
+  }
+  $('sIni').value = st.cfg.ini; $('sFin').value = st.cfg.fin; $('sMin').value = st.cfg.min; $('sMode').value = st.cfg.mode;
+  draw();
+}
+
+function ingest(txt) {
+  const arr = parseText(txt);
+  if (!arr.length) { $('status').textContent = 'No encontré fechas en eso. Cada línea debe verse como 2026-12-11 01:05:00.'; return; }
+  const set = new Set(st.ev);
+  arr.forEach(v => set.add(v));
+  st.ev = [...set].sort((a, b) => a - b);
+  st.loadedAt = Date.now();
+  sel = null; confirmClear = false;
+  save(); render();
+  $('status').textContent = `Listo: leí ${arr.length} registros. Tienes ${st.ev.length} en total, del ${dShort(new Date(st.ev[0] * 1000))} al ${dShort(new Date(st.ev[st.ev.length - 1] * 1000))}.`;
+}
+
+$('file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  f.text().then(ingest).catch(() => { $('status').textContent = 'No pude leer ese archivo. Prueba pegando su contenido.'; });
+  e.target.value = '';
+});
+$('usePaste').addEventListener('click', () => { ingest($('paste').value); });
+$('clear').addEventListener('click', () => {
+  if (!confirmClear) { confirmClear = true; $('clear').textContent = 'Toca otra vez para borrar'; $('status').textContent = 'Se borrarán los registros guardados en esta página (tu sueno.txt no se toca).'; return; }
+  confirmClear = false; $('clear').textContent = 'Borrar datos';
+  st.ev = []; st.loadedAt = 0; sel = null; save(); render();
+});
+for (const id of ['sIni', 'sFin', 'sMin', 'sMode']) $(id).addEventListener('change', () => {
+  const ini = $('sIni').value || '23:00', fin = $('sFin').value || '12:00';
+  const mn = Math.min(600, Math.max(10, Math.round(+$('sMin').value) || 90));
+  st.cfg = { ini, fin: ini === fin ? st.cfg.fin : fin, min: mn, mode: $('sMode').value === 'max' ? 'max' : 'sum' };
+  sel = null; save(); render();
+});
+$('rows').addEventListener('click', e => {
+  const r = e.target.closest('.row');
+  if (!r) return;
+  sel = +r.dataset.k; render();
+  if (window.innerWidth < 760) $('strip').scrollIntoView({ block: 'center' });
+});
+$('copyFmt').addEventListener('click', () => {
+  const b = $('copyFmt');
+  navigator.clipboard.writeText('yyyy-MM-dd HH:mm:ss').then(() => { b.textContent = 'Copiado'; }, () => { b.textContent = 'Mantén presionado el texto'; });
+  setTimeout(() => { b.textContent = 'Copiar'; }, 2500);
+});
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+render();
+}
+</script>
+</body>
+</html>
