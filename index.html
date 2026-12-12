@@ -50,7 +50,7 @@ button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,
 .big small{font-size:.4em;font-weight:600;color:var(--mute);margin:0 .3em 0 .12em}
 .when{font-size:17px;margin-top:10px}
 .when b{color:var(--sleep2);white-space:nowrap}
-.stats{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:4px 28px}
 .stats .num{font-size:26px;font-weight:600;white-space:nowrap}
 .stats span{font-size:14px;color:var(--mute)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -121,7 +121,7 @@ svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .dd summary::-webkit-details-marker{display:none}
 .dd[open] summary{border-color:var(--sleep)}
 svg [data-b]{cursor:pointer}
-@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.stats .num{font-size:20px}}
 </style>
 <header class="band hero">
 <div class="wrap">
@@ -136,6 +136,7 @@ svg [data-b]{cursor:pointer}
       <div><div class="num" id="avg">–</div><span>Promedio 7 noches</span></div>
       <div><div class="num" id="avgIn">–</div><span>Te duermes</span></div>
       <div><div class="num" id="avgOut">–</div><span>Despiertas</span></div>
+      <div><div class="num" id="stepsDay" style="color:var(--use)">–</div><span id="stepsLbl">Pasos ese día</span></div>
     </div>
   </div>
   <div class="btns" style="margin-top:20px"><label class="btn primary" for="file" style="min-height:52px;font-size:18px;padding:0 24px">Cargar mi noche</label></div>
@@ -200,8 +201,9 @@ svg [data-b]{cursor:pointer}
 .track b.off{background:none;border:2px dashed var(--sleep)}
 .track i{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.08) 4px 8px)}
 .row .t{font:600 17px Sora,system-ui,sans-serif;text-align:right;white-space:nowrap}
+.row .t small{display:block;font:600 12px "Nunito Sans",system-ui,sans-serif;color:var(--use);margin-top:2px}
 .empty{padding:18px 0;color:var(--mute)}
-@media(max-width:600px){.ticks .alt{display:none}.axis,.row{grid-template-columns:4.4em minmax(0,1fr) 4.4em;gap:8px}.row{padding:6px 4px}.row .t{font-size:15px}}
+@media(max-width:600px){.ticks .alt{display:none}.axis,.row{grid-template-columns:4.4em minmax(0,1fr) 5.4em;gap:8px}.row{padding:6px 4px}.row .t{font-size:15px}}
 </style>
 <section class="band">
 <div class="wrap">
@@ -280,6 +282,7 @@ code{font:15px ui-monospace,Menlo,monospace;background:var(--panel);border:1px s
     <li><div>En el texto pon la variable <b>Fecha actual</b>. Tócala y en el formato elige <b>Personalizado</b> con <code id="fmt">yyyy-MM-dd HH:mm:ss</code><button id="copyFmt" type="button">Copiar</button>. Después deja un espacio y agrega la variable <b>Entrada de atajo</b>, para que también se anote el nombre de la app.</div></li>
     <li><div>En el archivo deja la carpeta <b>Atajos</b>, escribe <b>sueno.txt</b> y deja activada la opción de nueva línea.</div></li>
     <li><div>Recomendado: crea dos automatizaciones más con la misma acción, una con <b>Cargador › Se desconecta</b> y otra con <b>Alarma › Se detiene</b>. Desbloquear el iPhone no siempre cuenta como abrir una app, y estas marcan mejor la hora en que te levantas.</div></li>
+    <li><div>Pasos (opcional): crea otra automatización con <b>Hora del día › 11:30 p. m. › Diariamente</b> y <b>Ejecutar de inmediato</b>. Agrega <b>Buscar muestras de salud</b> (Tipo: Pasos, Fecha de inicio: hoy), <b>Calcular estadísticas</b> (Suma), <b>Fecha</b> y <b>Anexar al final del archivo de texto</b> con: Fecha (formato <code>yyyy-MM-dd HH:mm:ss</code>), un espacio, la palabra <b>PASOS</b>, un espacio y <b>Estadísticas</b>; mismo archivo <b>sueno.txt</b>.</div></li>
     <li><div>Cuando quieras ver tu sueño, abre esta página y toca <b>Cargar sueno.txt</b>.</div></li>
   </ol>
 </div>
@@ -320,9 +323,21 @@ function parseLine(raw) {
   return isNaN(t) ? null : t;
 }
 const ISO_RE = /^\s*\d{4}-\d{1,2}-\d{1,2}[T ,]+\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?\s*(?:Z|[+-]\d{2}:?\d{2})?/i;
-function parseText(txt, names) {
+function stepNum(v) {
+  let x = String(v).replace(/\s/g, '');
+  if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ''); else x = x.replace(/,/g, '');
+  const n = Math.round(parseFloat(x));
+  return Number.isFinite(n) && n >= 0 && n < 500000 ? n : null;
+}
+function parseText(txt, names, steps) {
   const out = [];
   for (const ln of String(txt).split(/[\r\n]+/)) {
+    const pm = ln.match(/pasos?\b\s*[:=\-]?\s*(\d[\d.,\s]*)/i);
+    if (pm) {
+      const dm = ln.match(/(\d{4})-(\d{1,2})-(\d{1,2})/), n = stepNum(pm[1].trim().split(/\s+(?=\D)/)[0]);
+      if (dm && n != null && steps) { const k = `${dm[1]}-${pad(dm[2])}-${pad(dm[3])}`; steps[k] = Math.max(steps[k] || 0, n); }
+      continue;
+    }
     const t = parseLine(ln); if (t == null) continue;
     const sec = Math.round(t / 1000); out.push(sec);
     if (names) { const m = ln.match(ISO_RE); if (m) { const nm = ln.slice(m[0].length).replace(/^[\s|,;·-]+|[\s|,;·-]+$/g, '').slice(0, 40); if (nm) names[sec] = nm; } }
@@ -397,14 +412,17 @@ const nextDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
 
 const KEY = 'mi-sueno-v2';
 try { localStorage.removeItem('mi-sueno-v1'); } catch (e) {}
-let st = { ev: [], app: {}, weeks: {}, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
+let st = { ev: [], app: {}, weeks: {}, steps: {}, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
 try {
   const j = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: (j.app && typeof j.app === 'object') ? j.app : {}, weeks: (j.weeks && typeof j.weeks === 'object') ? j.weeks : {}, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
+  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: (j.app && typeof j.app === 'object') ? j.app : {}, weeks: (j.weeks && typeof j.weeks === 'object') ? j.weeks : {}, steps: (j.steps && typeof j.steps === 'object') ? j.steps : {}, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 const SAMPLE_APPS = ['WhatsApp', 'TikTok', 'Instagram', 'YouTube', 'Safari', 'X', 'Spotify'];
+const dk = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const stepsOf = n => (st.steps && n) ? st.steps[dk(n.day)] : undefined;
+const fmtN = v => Number(v).toLocaleString('es-MX');
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let rawName = () => '', nameOf = () => '';
 const short14 = v => v.length > 14 ? v.slice(0, 13) + '…' : v;
@@ -540,6 +558,7 @@ function render() {
   }
 
   document.querySelector('.det').hidden = !cur;
+  { const sv = stepsOf(cur); $('stepsDay').textContent = sv != null ? fmtN(sv) : '–'; $('stepsLbl').textContent = cur ? `Pasos del ${DIAS[cur.day.getDay()]} ${cur.day.getDate()}` : 'Pasos ese día'; }
   for (const q of ['.stats', '.legend', '#total']) document.querySelector(q).style.display = cur ? '' : 'none';
   if (!cur || cur.start !== curKey) { curKey = cur ? cur.start : null; selB = -1; }
   if (cur && (selB < 0 || selB >= cur.blocks.length)) { selB = cur.blocks.reduce((bi, b, i, a) => (bi < 0 || b.e - b.s > a[bi].e - a[bi].s ? i : bi), -1); }
@@ -566,7 +585,7 @@ function render() {
     const d2 = nextDay(n.day);
     return `<button class="row${n === cur ? ' on' : ''}" type="button" data-k="${n.start}" aria-label="Noche al ${DIAS[d2.getDay()]} ${d2.getDate()}: ${n.total ? durL(n.total) : 'sin sueño'}">`
       + `<span class="d">${DIAS[d2.getDay()].slice(0, 3)} ${d2.getDate()}<small>${n.open ? 'en curso' : MESES[d2.getMonth()].slice(0, 3)}</small></span>`
-      + `<span class="track">${na}${bl}</span><span class="t">${n.total ? durC(n.total) : '–'}</span></button>`;
+      + `<span class="track">${na}${bl}</span><span class="t">${n.total ? durC(n.total) : '–'}${stepsOf(n) != null ? `<small>${fmtN(stepsOf(n))} pasos</small>` : ''}</span></button>`;
   }).join('') : '<p class="empty">Aquí aparecerán tus noches cuando cargues tu registro.</p>';
 
   if (!confirmClear) {
@@ -605,17 +624,18 @@ function weeksView(ns, cover, sample) {
     if (n.open || n.partial) continue;
     const w = nextDay(n.day), mon = new Date(w.getFullYear(), w.getMonth(), w.getDate() - ((w.getDay() + 6) % 7));
     const k = `${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`;
-    const o = cur[k] || (cur[k] = { mon: mon.getTime(), tot: 0, c: 0 });
+    const o = cur[k] || (cur[k] = { mon: mon.getTime(), tot: 0, c: 0, st: 0, sc: 0 });
     o.tot += n.total; o.c++;
+    const sv = stepsOf(n); if (sv != null) { o.st += sv; o.sc++; }
   }
   const doneAt = mon => { const d = new Date(mon); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 6, 0, fin).getTime(); };
   const saved = sample ? {} : (st.weeks || (st.weeks = {}));
   let ch = false;
   const all = Object.assign({}, saved);
   for (const [k, o] of Object.entries(cur)) {
-    const done = doneAt(o.mon) <= cover, avg = o.tot / o.c;
-    if (done) { all[k] = { mon: o.mon, avg, c: o.c }; if (!sample && (!saved[k] || saved[k].c !== o.c || Math.abs(saved[k].avg - avg) > 1000)) { saved[k] = all[k]; ch = true; } }
-    else all[k] = { mon: o.mon, avg, c: o.c, now: true };
+    const done = doneAt(o.mon) <= cover, avg = o.tot / o.c, sa = o.sc ? Math.round(o.st / o.sc) : null;
+    if (done) { all[k] = { mon: o.mon, avg, c: o.c, sa }; if (!sample && (!saved[k] || saved[k].c !== o.c || saved[k].sa !== sa || Math.abs(saved[k].avg - avg) > 1000)) { saved[k] = all[k]; ch = true; } }
+    else all[k] = { mon: o.mon, avg, c: o.c, sa, now: true };
   }
   if (ch) save();
   const list = Object.values(all).sort((p, q) => q.mon - p.mon).slice(0, 8);
@@ -623,7 +643,7 @@ function weeksView(ns, cover, sample) {
   const maxA = Math.max(9 * 3600000, ...list.map(w => w.avg));
   $('weeks').innerHTML = list.length ? list.map(w => {
     const end = new Date(w.mon); end.setDate(end.getDate() + 6);
-    return `<div class="wc${w.now ? ' now' : ''}"><div class="wr">${w.now ? 'Esta semana, va en curso' : `${sd(w.mon)} – ${sd(end.getTime())}`}</div><div class="wn">${durC(w.avg)}</div><div class="wm">promedio por noche · ${w.c} ${w.c === 1 ? 'noche' : 'noches'}${w.now ? ` de 7 · ${sd(w.mon)} – ${sd(end.getTime())}` : ''}</div><div class="wb"><i style="width:${(w.avg / maxA * 100).toFixed(1)}%"></i></div></div>`;
+    return `<div class="wc${w.now ? ' now' : ''}"><div class="wr">${w.now ? 'Esta semana, va en curso' : `${sd(w.mon)} – ${sd(end.getTime())}`}</div><div class="wn">${durC(w.avg)}</div><div class="wm">promedio por noche · ${w.c} ${w.c === 1 ? 'noche' : 'noches'}${w.now ? ` de 7 · ${sd(w.mon)} – ${sd(end.getTime())}` : ''}</div>${w.sa != null ? `<div class="wm" style="color:var(--use);font-weight:600">${fmtN(w.sa)} pasos al día en promedio</div>` : ''}<div class="wb"><i style="width:${(w.avg / maxA * 100).toFixed(1)}%"></i></div></div>`;
   }).join('') : '<p class="empty">Cuando termine tu primera semana completa, aquí sale su promedio.</p>';
 }
 
@@ -667,8 +687,11 @@ function detail(n) {
 }
 
 function ingest(txt) {
-  const nm = {}, arr = parseText(txt, nm);
+  const nm = {}, sp = {}, arr = parseText(txt, nm, sp);
+  st.steps = st.steps || {};
+  for (const [k, v] of Object.entries(sp)) st.steps[k] = Math.max(st.steps[k] || 0, v);
   st.app = Object.assign(st.app || {}, nm);
+  if (!arr.length && Object.keys(sp).length) { save(); render(); $('status').textContent = `Listo: guardé los pasos de ${Object.keys(sp).length} día(s).`; return; }
   if (!arr.length) { $('status').textContent = 'No encontré fechas en eso. Cada línea debe verse como 2026-12-11 01:05:00.'; return; }
   const set = new Set(st.ev);
   arr.forEach(v => set.add(v));
@@ -678,6 +701,7 @@ function ingest(txt) {
   const cut = Math.floor(Date.now() / 1000) - 21 * 86400;
   st.ev = st.ev.filter(v => v >= cut);
   for (const k of Object.keys(st.app)) if (+k < cut) delete st.app[k];
+  { const keep = Object.keys(st.steps).sort().slice(-60); for (const k of Object.keys(st.steps)) if (!keep.includes(k)) delete st.steps[k]; }
   sel = null; confirmClear = false;
   save(); render();
   $('status').textContent = `Listo: leí ${arr.length} registros. Tienes ${st.ev.length} en total, del ${dShort(new Date(st.ev[0] * 1000))} al ${dShort(new Date(st.ev[st.ev.length - 1] * 1000))}.`;
@@ -693,7 +717,7 @@ $('usePaste').addEventListener('click', () => { ingest($('paste').value); });
 $('clear').addEventListener('click', () => {
   if (!confirmClear) { confirmClear = true; $('clear').textContent = 'Toca otra vez para borrar'; $('status').textContent = 'Se borrarán los registros guardados en esta página (tu sueno.txt no se toca).'; return; }
   confirmClear = false; $('clear').textContent = 'Borrar datos';
-  st.ev = []; st.app = {}; st.weeks = {}; st.loadedAt = 0; sel = null; save(); render();
+  st.ev = []; st.app = {}; st.weeks = {}; st.steps = {}; st.loadedAt = 0; sel = null; save(); render();
 });
 for (const id of ['sIni', 'sFin', 'sMin', 'sMode']) $(id).addEventListener('change', () => {
   const ini = $('sIni').value || '23:00', fin = $('sFin').value || '12:00';
