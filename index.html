@@ -125,7 +125,7 @@ svg [data-b]{cursor:pointer}
 </style>
 <header class="band hero">
 <div class="wrap">
-  <div class="top"><h1>Mi sueño</h1><span class="chip" id="chip">Datos de ejemplo</span></div>
+  <div class="top"><h1>Mi sueño</h1><span class="chip" id="chip">Lista para esta noche</span></div>
   <div class="res">
     <div>
       <div class="lbl" id="nightLbl">Noche</div>
@@ -138,6 +138,7 @@ svg [data-b]{cursor:pointer}
       <div><div class="num" id="avgOut">–</div><span>Despiertas</span></div>
     </div>
   </div>
+  <div class="btns" style="margin-top:20px"><label class="btn primary" for="file" style="min-height:52px;font-size:18px;padding:0 24px">Cargar mi noche</label></div>
   <div class="legend"><span><i style="background:var(--sleep)"></i>Sueño</span><span><i style="background:repeating-linear-gradient(135deg,var(--sleep) 0 4px,#6f66d8 4px 8px)"></i>Primera 1 h 30 sin usarlo (ya cuenta)</span><span><i style="background:var(--use);height:3px"></i>Usaste el celular</span></div>
   <div class="tlday" id="tlTop"></div>
   <div class="tl" id="tl" aria-label="Línea de la noche, de arriba hacia abajo"></div>
@@ -394,7 +395,8 @@ const dayLong = t => { const d = new Date(t); return `${DIAS[d.getDay()]} ${d.ge
 const dKey = t => new Date(t).toDateString();
 const nextDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
 
-const KEY = 'mi-sueno-v1';
+const KEY = 'mi-sueno-v2';
+try { localStorage.removeItem('mi-sueno-v1'); } catch (e) {}
 let st = { ev: [], app: {}, weeks: {}, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
 try {
   const j = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -422,7 +424,7 @@ function runsOf(n) {
 const plain = html => html.replace(/<span class="ap"[^>]*>.*?<\/span>/g, 'XX').replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, 'x');
 function draw() {
   const n = cur, W = tl.clientWidth;
-  if (!n || W < 10) { tl.innerHTML = ''; tl.style.height = '0px'; return; }
+  if (!n || W < 10) { tl.innerHTML = ''; tl.style.height = '0px'; $('tlTop').textContent = ''; $('apps').innerHTML = ''; return; }
   const narrow = W < 520, HH = narrow ? 82 : 66, top = 16, thr = st.cfg.min * 60000;
   const hoursW = narrow ? 52 : 66, trW = narrow ? 70 : 90, trX = hoursW, labX = trX + trW + (narrow ? 26 : 34), labW = Math.min(W - labX, 420);
   const y = t => top + (t - n.start) / 3600000 * HH, ty = t => (t - n.start) / 3600000 * HH;
@@ -504,13 +506,13 @@ const ro = new ResizeObserver(() => draw());
 ro.observe(tl);
 
 function render() {
-  const now = Date.now(), sample = !st.ev.length;
-  const ev = sample ? sampleEvents(now) : st.ev.map(v => v * 1000).sort((a, b) => a - b);
-  const cover = sample ? now : st.loadedAt || now;
+  const now = Date.now(), sample = false, empty = !st.ev.length;
+  const ev = st.ev.map(v => v * 1000).sort((a, b) => a - b);
+  const cover = st.loadedAt || now;
   const ns = nights(ev, st.cfg, cover);
-  rawName = sample ? (t => SAMPLE_APPS[Math.floor(t / 60000) % 7]) : (t => (st.app && st.app[Math.round(t / 1000)]) || '');
+  rawName = t => (st.app && st.app[Math.round(t / 1000)]) || '';
   nameOf = t => esc(rawName(t));
-  $('chip').textContent = sample ? 'Datos de ejemplo' : `Cargado ${dShort(new Date(cover))}, ${ft(cover)}`;
+  $('chip').textContent = empty ? 'Lista para esta noche' : `Cargado ${dShort(new Date(cover))}, ${ft(cover)}`;
   cur = ns.find(n => n.start === sel) || [...ns].reverse().find(n => n.total > 0) || ns[ns.length - 1] || null;
 
   if (cur) {
@@ -523,18 +525,22 @@ function render() {
       ? `Dormiste de <b>${ft(cur.sleepAt)}</b> a <b>${ft(cur.wakeAt)}</b>${on.length > 1 ? ` en ${on.length} bloques` : ''}`
       : `Sin tramos de más de ${durN(st.cfg.min)} sin usar el celular`;
     const notes = [];
-    if (sample) notes.push('Esto es un ejemplo. Carga tu sueno.txt abajo para ver tus noches.');
-    if (cur.open) notes.push(sample ? '' : `Esta noche aún no termina en tus datos: carga el archivo otra vez para ver lo más nuevo.`);
+    if (cur.open) notes.push(`Esta noche todavía no termina (se mide hasta las ${hl(new Date(2000, 0, 1, 0, hm(st.cfg.fin)))}). Vuelve a cargar tu sueno.txt después para verla completa.`);
     if (cur.partial) notes.push(`Tu registro empieza a las ${ft(cur.a)}; antes de eso no hay datos.`);
     if (off.length) notes.push(`Hubo ${off.length === 1 ? 'otro bloque' : 'otros bloques'} de ${off.map(b => durC(b.e - b.s)).join(', ')} que no se ${off.length === 1 ? 'sumó' : 'sumaron'} (en Ajustes elegiste solo el más largo).`);
     $('note').textContent = notes.filter(Boolean).join(' ');
   } else {
-    $('nightLbl').textContent = 'Sin noches todavía';
+    const hi = hl(new Date(2000, 0, 1, 0, hm(st.cfg.ini))), hf = hl(new Date(2000, 0, 1, 0, hm(st.cfg.fin)));
+    $('nightLbl').textContent = empty ? 'Todo listo' : 'Sin noches todavía';
     $('total').textContent = '–';
-    $('when').textContent = 'Tu registro aún no cubre ninguna noche entre las ' + hl(new Date(2000, 0, 1, 0, hm(st.cfg.ini))) + ' y las ' + hl(new Date(2000, 0, 1, 0, hm(st.cfg.fin))) + '.';
-    $('note').textContent = '';
+    $('when').textContent = empty
+      ? `Esta noche tu iPhone anota solo cada vez que abres o cierras una app. Se mide de las ${hi} a las ${hf}.`
+      : `Tu registro todavía no cubre una noche completa (de las ${hi} a las ${hf}).`;
+    $('note').textContent = `Mañana después de las ${hf} toca "Cargar mi noche" y elige el archivo sueno (iCloud Drive › Shortcuts).`;
   }
 
+  document.querySelector('.det').hidden = !cur;
+  for (const q of ['.stats', '.legend', '#total']) document.querySelector(q).style.display = cur ? '' : 'none';
   if (!cur || cur.start !== curKey) { curKey = cur ? cur.start : null; selB = -1; }
   if (cur && (selB < 0 || selB >= cur.blocks.length)) { selB = cur.blocks.reduce((bi, b, i, a) => (bi < 0 || b.e - b.s > a[bi].e - a[bi].s ? i : bi), -1); }
   detail(cur);
@@ -564,7 +570,7 @@ function render() {
   }).join('') : '<p class="empty">Aquí aparecerán tus noches cuando cargues tu registro.</p>';
 
   if (!confirmClear) {
-    if (sample) $('status').textContent = 'Todavía no cargas tu registro; arriba ves un ejemplo.';
+    if (empty) $('status').textContent = 'Todavía no cargas tu registro.';
     else $('status').textContent = `${st.ev.length} registros guardados, del ${dShort(new Date(st.ev[0] * 1000))} al ${dShort(new Date(st.ev[st.ev.length - 1] * 1000))}.`;
   }
   $('sIni').value = st.cfg.ini; $('sFin').value = st.cfg.fin; $('sMin').value = st.cfg.min; $('sMode').value = st.cfg.mode;
