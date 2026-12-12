@@ -87,7 +87,16 @@ svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .apps{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:15px;color:var(--mute)}
 .apps .it{display:inline-flex;align-items:center;gap:7px}
 .apps .it b{color:var(--ink);font-weight:600}
-.dd{margin-top:16px}
+.dd{margin-top:22px}
+.scs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:18px}
+.sc{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px 22px 20px}
+.sc.off{border-style:dashed}
+.sc .lbl{font-size:16px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.sc .lbl b{color:var(--ink);font-weight:700;display:inline-flex;align-items:center;gap:7px}
+.sc .big{font:700 clamp(42px,12vw,56px)/1.02 Sora,system-ui,sans-serif;letter-spacing:-.02em;margin-top:8px;white-space:nowrap}
+.sc .dt{font:600 22px/1.2 Sora,system-ui,sans-serif;color:var(--sleep2);margin-top:4px}
+.sc .mid{margin:18px 0;padding:14px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);font-size:17px;color:var(--mute)}
+.sc .mid b{color:var(--sleep);font:700 26px Sora,system-ui,sans-serif;margin-left:4px}
 .dd summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;list-style:none}
 .dd summary::-webkit-details-marker{display:none}
 .dd[open] summary{border-color:var(--sleep)}
@@ -142,12 +151,10 @@ svg [data-b]{cursor:pointer}
 </style>
 <section class="band det">
 <div class="wrap">
-  <h2>Detalle de la noche</h2>
-  <details class="dd"><summary>Ver paso a paso y hora por hora</summary>
-  <div class="two">
-    <div><h3>Paso a paso</h3><div id="events"></div></div>
-    <div><h3>Hora por hora</h3><div id="hours"></div></div>
-  </div>
+  <h2>Cuándo dejaste y retomaste el celular</h2>
+  <div class="scs" id="events"></div>
+  <details class="dd"><summary>Ver hora por hora</summary>
+  <div id="hours" style="max-width:680px;margin-top:12px"></div>
   </details>
 </div>
 </section>
@@ -530,28 +537,21 @@ function render() {
 function detail(n) {
   const ev = $('events'), hr = $('hours');
   if (!n) { ev.innerHTML = hr.innerHTML = '<p class="empty">Sin datos.</p>'; return; }
-  const SPLIT = st.cfg.min * 60000, ses = [], items = [], dv = ms => mins(ms) < 60 ? durN(mins(ms)) : durC(ms);
-  for (const t of n.uses) { const l = ses[ses.length - 1]; if (l && t - l.e <= SPLIT) { l.e = t; l.c++; } else ses.push({ s: t, e: t, c: 1 }); }
-  const gap = (s, e) => { if (e <= s) return; const b = n.blocks.find(x => x.s === s && x.e === e); items.push({ k: b ? (b.on ? 'sleep' : 'off') : 'idle', s, e }); };
-  let prev = n.a;
-  for (const x of ses) { gap(prev, x.s); items.push({ k: 'use', s: x.s, e: x.e, c: x.c }); prev = x.e; }
-  gap(prev, n.b);
-  let day = '', h = '';
-  for (const it of items) {
-    if (dKey(it.s) !== day) { day = dKey(it.s); h += `<div class="day">${dayLong(it.s)}</div>`; }
-    const tail = it.e === n.b && n.open ? 'ahora' : ft(it.e), dur = it.e - it.s;
-    let col, k, sub, v;
-    if (it.k === 'use') { col = C.use; k = 'Usaste el celular'; const ap = t => nameOf(t) ? ` (${nameOf(t)})` : '';
-      sub = it.c === 1 ? `Lo usaste a las ${ft(it.s)}${ap(it.s)}` : `Se prendió ${ft(it.s)}${ap(it.s)} · se apagó ${ft(it.e)}${ap(it.e)}`; v = dur < 60000 ? 'un momento' : dv(dur); if (it.c > 2 && dur >= 60000) sub += ' (con pausas cortas)'; }
-    else if (it.k === 'sleep') { col = C.sleep; k = 'Sueño'; sub = `Apagado de ${ft(it.s)}${nameOf(it.s) && it.s !== n.a ? ` (última: ${nameOf(it.s)})` : ''} a ${tail}${nameOf(it.e) && !(it.e === n.b && n.open) && it.e !== n.end ? ` (primera: ${nameOf(it.e)})` : ''} · empezó a sumar a las ${ft(it.s + st.cfg.min * 60000)}`; v = dv(dur); }
-    else if (it.k === 'off') { col = 'transparent;border:2px dashed ' + C.sleep; k = 'Sueño (no se sumó)'; sub = `Apagado de ${ft(it.s)} a ${tail}`; v = dv(dur); }
-    else { col = '#3a3566'; k = 'Sin usar, no cuenta'; sub = `De ${ft(it.s)} a ${tail}, menos de ${durN(st.cfg.min)}`; v = durN(mins(dur)); }
-    if (it.s === n.start && it.k !== 'use') sub = sub.replace(/^(Apagado de|De) [^ ]+ [^ ]+/, `$1 ${ft(it.s)} (inicio)`);
-    const bi = (it.k === 'sleep' || it.k === 'off') ? n.blocks.findIndex(x => x.s === it.s) : -1;
-    h += `<div class="ev"${bi >= 0 ? ` data-b="${bi}" style="cursor:pointer" title="Ver cómo se contó"` : ''}><i style="background:${col}"></i><div><div class="k">${k}</div><div class="s">${sub}</div></div><div class="v">${v}</div></div>`;
-  }
-  ev.innerHTML = h || '<p class="empty">No hay registros en esta noche.</p>';
-  let r = ''; day = '';
+  const cap = v => v.charAt(0).toUpperCase() + v.slice(1);
+  ev.innerHTML = n.blocks.length ? n.blocks.map(b => {
+    const endNow = b.e === n.b && n.open, la = rawName(b.s), fa = rawName(b.e);
+    const top = b.s === n.a
+      ? `<div class="lbl">No usabas el celular desde que empezó a medir</div>`
+      : `<div class="lbl">Última vez que usaste el celular${la ? ` <b>en ${badge(la, 24)} ${esc(la)}</b>` : ''}</div>`;
+    const bot = endNow
+      ? `<div class="lbl">Todavía no lo vuelves a prender</div><div class="big">Ahora</div>`
+      : b.e === n.end
+        ? `<div class="lbl">Seguía apagado al terminar la medición</div><div class="big">${ft(b.e)}</div><div class="dt">${cap(dayLong(b.e))}</div>`
+        : `<div class="lbl">Lo prendiste${fa ? ` <b>en ${badge(fa, 24)} ${esc(fa)}</b>` : ''}</div><div class="big">${ft(b.e)}</div><div class="dt">${cap(dayLong(b.e))}</div>`;
+    return `<div class="sc${b.on ? '' : ' off'}">${top}<div class="big">${ft(b.s)}</div><div class="dt">${cap(dayLong(b.s))}</div>`
+      + `<div class="mid">Dormiste <b>${durL(b.e - b.s)}</b>${b.on ? '' : ' (no se sumó)'}</div>${bot}</div>`;
+  }).join('') : `<p class="empty">Esta noche no hubo ningún tramo de más de ${durN(st.cfg.min)} sin usar el celular.</p>`;
+  let r = '', day = '';
   for (let hs = n.start; hs < n.end; hs += 3600000) {
     const he = Math.min(hs + 3600000, n.end), span = he - hs, pc = t => ((t - hs) / span * 100).toFixed(2) + '%';
     if (dKey(hs) !== day) { day = dKey(hs); r += `<div class="day">${dayLong(hs)}</div>`; }
