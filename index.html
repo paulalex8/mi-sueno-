@@ -53,13 +53,28 @@ button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,
 .stats{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px}
 .stats .num{font-size:26px;font-weight:600;white-space:nowrap}
 .stats span{font-size:14px;color:var(--mute)}
-.fig{position:relative;height:200px;margin-top:26px}
+.fig{position:relative;height:226px;margin-top:26px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:7px;vertical-align:middle}
 .note{margin:14px 0 0;font-size:15px;color:var(--mute);max-width:70ch}
-@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}.fig{height:170px}}
+.exp{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.exp h3{margin:0 0 4px;font:600 19px Sora,system-ui,sans-serif}
+.exp .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.exp .tabs button{min-height:40px;font-size:15px;padding:0 14px}
+.exp .tabs button.on{background:var(--sleep);color:#15122c;border-color:var(--sleep)}
+.exp ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.exp li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start}
+.exp li b.n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 14px Sora,system-ui,sans-serif;background:var(--bg);border:1px solid var(--line);color:var(--sleep2)}
+.exp li strong{color:var(--sleep2);white-space:nowrap}
+.exp .mbar{position:relative;height:30px;border-radius:8px;background:var(--sky);margin:16px 0 6px;overflow:hidden}
+.exp .mbar span{position:absolute;top:0;bottom:0}
+.exp .mlab{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.exp .res{margin-top:12px;font-size:17px}
+.exp .res b{font:700 20px Sora,system-ui,sans-serif;color:var(--ink)}
+svg [data-b]{cursor:pointer}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}.fig{height:200px}}
 </style>
 <header class="band hero">
 <div class="wrap">
@@ -79,8 +94,42 @@ svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
   <div class="fig"><svg id="strip" role="img" aria-label="Franja de la noche con los bloques de sueño"></svg></div>
   <div class="legend"><span><i style="background:var(--sleep)"></i>Sueño: más de 1 h 30 min sin usar el celular</span><span><i style="background:var(--use);width:3px"></i>Usaste el celular</span></div>
   <p class="note" id="note"></p>
+  <div class="exp" id="exp"></div>
 </div>
 </header>
+
+<style>
+.det{padding-top:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 40px;margin-top:16px;align-items:start}
+.two h3{margin:0 0 4px;font:600 19px Sora,system-ui,sans-serif}
+.day{margin:18px 0 2px;font:600 15px Sora,system-ui,sans-serif;color:var(--sleep2)}
+.day:first-of-type{margin-top:8px}
+.ev{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.ev i{width:12px;height:12px;border-radius:4px;margin-top:6px}
+.ev .k{font-weight:600}
+.ev .s{color:var(--mute);font-size:15px}
+.ev .v{font:600 16px Sora,system-ui,sans-serif;white-space:nowrap;text-align:right}
+.hr{display:grid;grid-template-columns:4.4em minmax(0,1fr) 8.6em;gap:10px;align-items:center;min-height:36px;border-top:1px solid var(--line)}
+.hr .h{font-weight:600;white-space:nowrap}
+.hr .bar{position:relative;height:14px;border-radius:4px;background:var(--sky);overflow:hidden}
+.hr .bar b{position:absolute;top:0;bottom:0;background:var(--sleep)}
+.hr .bar b.off{background:none;border:1.5px dashed var(--sleep)}
+.hr .bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--use)}
+.hr .bar em{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.08) 4px 8px)}
+.hr .t{text-align:right;font-size:14px;color:var(--mute);line-height:1.25;padding:4px 0}
+.hr .t strong{color:var(--ink);font-weight:600}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hr{grid-template-columns:3.6em minmax(0,1fr) 7.6em;gap:8px}.hr .t{font-size:13px}}
+</style>
+<section class="band det">
+<div class="wrap">
+  <h2>Detalle de la noche</h2>
+  <div class="two">
+    <div><h3>Paso a paso</h3><div id="events"></div></div>
+    <div><h3>Hora por hora</h3><div id="hours"></div></div>
+  </div>
+</div>
+</section>
 
 <style>
 .list{margin-top:18px}
@@ -282,6 +331,8 @@ const durL = ms => { const m = mins(ms); return `${Math.floor(m / 60)} h ${pad(m
 const durN = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`; };
 const durC = ms => { const m = mins(ms); return `${Math.floor(m / 60)} h ${pad(m % 60)}`; };
 const dShort = d => `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`;
+const dayLong = t => { const d = new Date(t); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
+const dKey = t => new Date(t).toDateString();
 const nextDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
 
 const KEY = 'mi-sueno-v1';
@@ -292,15 +343,15 @@ try {
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
-let sel = null, cur = null, confirmClear = false;
+let sel = null, cur = null, confirmClear = false, selB = -1, curKey = null;
 const svg = $('strip');
 
 function draw() {
   const n = cur, W = svg.clientWidth, H = svg.clientHeight;
   if (!n || W < 10) { svg.innerHTML = ''; return; }
-  const L = 2, R = 2, T = 30, B = 26, iw = W - L - R, ih = H - T - B, sp = n.end - n.start;
+  const L = W < 520 ? 12 : 2, R = L, T = 30, B = 50, iw = W - L - R, ih = H - T - B, sp = n.end - n.start;
   const x = t => L + (t - n.start) / sp * iw;
-  const step = W < 520 ? 3 : W < 860 ? 2 : 1;
+  const short = t => { const h = new Date(t).getHours(); return W >= 760 ? hl(t) : String(h % 12 || 12); };
   let g = `<defs><linearGradient id="sky" x1="0" x2="1"><stop offset="0" stop-color="#201b47"/><stop offset=".62" stop-color="#2a2253"/><stop offset="1" stop-color="#4a3461"/></linearGradient>`
     + `<clipPath id="cp"><rect x="${L}" y="${T}" width="${iw}" height="${ih}" rx="14"/></clipPath>`
     + `<pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#ffffff" fill-opacity=".07"/></pattern></defs>`
@@ -309,16 +360,18 @@ function draw() {
   let k = 0;
   for (let t = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate(), s0.getHours() + (s0.getMinutes() ? 1 : 0)).getTime(); t <= n.end; t += 3600000, k++) {
     g += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T + ih}" stroke="#ffffff" stroke-opacity=".06"/>`;
-    if (k % step === 0) labels.push(t);
+    labels.push(t);
   }
   if (n.a > n.start) g += `<rect x="${L}" y="${T}" width="${x(n.a) - L}" height="${ih}" fill="url(#hat)"/>`;
   if (n.b < n.end) g += `<rect x="${x(n.b)}" y="${T}" width="${L + iw - x(n.b)}" height="${ih}" fill="url(#hat)"/>`;
   for (const b of n.blocks) {
     const x1 = x(b.s), w = Math.max(3, x(b.e) - x1);
     g += b.on
-      ? `<rect x="${x1}" y="${T + 9}" width="${w}" height="${ih - 18}" rx="10" fill="${C.sleep}"/><rect x="${x1}" y="${T + 9}" width="${w}" height="6" rx="3" fill="#ffffff" fill-opacity=".18"/>`
-      : `<rect x="${x1 + 1}" y="${T + 10}" width="${w - 2}" height="${ih - 20}" rx="10" fill="none" stroke="${C.sleep}" stroke-width="2" stroke-dasharray="6 5"/>`;
+      ? `<rect data-b="${n.blocks.indexOf(b)}" x="${x1}" y="${T + 9}" width="${w}" height="${ih - 18}" rx="10" fill="${C.sleep}"${n.blocks.indexOf(b) === selB ? ' stroke="#ffffff" stroke-width="3"' : ''}/><rect x="${x1}" y="${T + 9}" width="${w}" height="6" rx="3" fill="#ffffff" fill-opacity=".18"/>`
+      : `<rect data-b="${n.blocks.indexOf(b)}" x="${x1 + 1}" y="${T + 10}" width="${w - 2}" height="${ih - 20}" rx="10" fill="none" stroke="${C.sleep}" stroke-width="2" stroke-dasharray="6 5"/>`;
   }
+  const mid = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() + 1).getTime();
+  if (mid > n.start && mid < n.end) g += `<line x1="${x(mid)}" x2="${x(mid)}" y1="${T}" y2="${T + ih}" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>`;
   for (const u of n.uses) g += `<line x1="${x(u)}" x2="${x(u)}" y1="${T + 5}" y2="${T + ih - 5}" stroke="${C.use}" stroke-width="2" stroke-linecap="round"/>`;
   g += '</g>';
   for (const b of n.blocks) {
@@ -327,8 +380,11 @@ function draw() {
   }
   for (const t of labels) {
     const px = x(t), an = px < L + 18 ? 'start' : px > L + iw - 18 ? 'end' : 'middle';
-    g += `<text x="${px}" y="${H - 6}" text-anchor="${an}">${hl(t)}</text>`;
+    g += `<text x="${px}" y="${H - 28}" text-anchor="${an}" style="font-size:${W < 520 ? 12 : 13}px">${short(t)}</text>`;
   }
+  const dl = t => { const d = new Date(t); return `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
+  if (!(mid > n.start && mid < n.end) || x(mid) - L > 120) g += `<text x="${L}" y="${H - 4}" style="fill:${C.sleep2};font-weight:700">${dl(n.start)}</text>`;
+  if (mid > n.start && mid < n.end) g += `<text x="${x(mid) - 2}" y="${H - 4}" style="fill:${C.sleep2};font-weight:700">┊ cambio de día: ${dl(mid)}</text>`;
   svg.innerHTML = g;
 }
 const ro = new ResizeObserver(draw);
@@ -364,6 +420,10 @@ function render() {
     $('note').textContent = '';
   }
 
+  if (!cur || cur.start !== curKey) { curKey = cur ? cur.start : null; selB = -1; }
+  if (cur && (selB < 0 || selB >= cur.blocks.length)) { selB = cur.blocks.reduce((bi, b, i, a) => (bi < 0 || b.e - b.s > a[bi].e - a[bi].s ? i : bi), -1); }
+  explain(cur);
+  detail(cur);
   const done = ns.filter(n => !n.open && !n.partial && n.total > 0).slice(-7);
   const avgOf = f => done.reduce((t, n) => t + f(n), 0) / done.length;
   const clk = off => { const t = (hm(st.cfg.ini) + Math.round(off / 60000)) % 1440; return clock(Math.floor(t / 60), t % 60); };
@@ -393,6 +453,70 @@ function render() {
   }
   $('sIni').value = st.cfg.ini; $('sFin').value = st.cfg.fin; $('sMin').value = st.cfg.min; $('sMode').value = st.cfg.mode;
   draw();
+}
+
+function explain(n) {
+  const box = $('exp');
+  if (!n) { box.innerHTML = ''; return; }
+  const thr = st.cfg.min * 60000;
+  if (!n.blocks.length) { box.innerHTML = `<h3>¿Por qué no contó?</h3><p class="mute" style="margin:6px 0 0">Esta noche ningún tramo llegó a ${durN(st.cfg.min)} sin usar el celular, así que no se contó sueño.</p>`; return; }
+  const b = n.blocks[selB], i = selB;
+  const tabs = n.blocks.length > 1 ? `<div class="tabs">${n.blocks.map((x, k) => `<button type="button" data-b="${k}" class="${k === i ? 'on' : ''}">Bloque ${k + 1} · ${durC(x.e - x.s)}</button>`).join('')}</div>` : '';
+  const atStart = b.s === n.start || b.s === n.a, endNow = b.e === n.b && n.open, endWin = b.e === n.end;
+  const p1 = atStart ? `A las <strong>${ft(b.s)}</strong> empezó a medir y no estabas usando el celular.` : `A las <strong>${ft(b.s)}</strong> usaste el celular por última vez y se apagó.`;
+  const p2 = `A las <strong>${ft(b.s + thr)}</strong> ya llevaba <strong>${durN(st.cfg.min)}</strong> sin usarse. Como pasó ese tiempo, el tramo cuenta como sueño <em>desde las ${ft(b.s)}</em>, no desde las ${ft(b.s + thr)}.`;
+  const p3 = endNow ? `Sigue sin usarse hasta <strong>ahora</strong>.` : endWin ? `No lo volviste a prender antes de las <strong>${ft(b.e)}</strong>, cuando termina la medición.` : `A las <strong>${ft(b.e)}</strong> prendiste el celular por primera vez y ahí se dejó de contar.`;
+  const w = b.e - b.s, pct = Math.min(100, thr / w * 100).toFixed(1);
+  box.innerHTML = `<h3>Cómo se contó tu sueño</h3><div class="mute" style="font-size:15px">Toca un bloque lila de la franja para ver cada uno.</div>${tabs}
+    <ol><li><b class="n">1</b><div>${p1}</div></li><li><b class="n">2</b><div>${p2}</div></li><li><b class="n">3</b><div>${p3}</div></li></ol>
+    <div class="mbar"><span style="left:0;width:${pct}%;background:repeating-linear-gradient(135deg,${C.sleep} 0 6px,#7d74e6 6px 12px)"></span><span style="left:${pct}%;right:0;background:${C.sleep}"></span></div>
+    <div class="mlab"><span>${ft(b.s)}</span><span>+${durN(st.cfg.min)}: ${ft(b.s + thr)}</span><span>${endNow ? 'ahora' : ft(b.e)}</span></div>
+    <div class="res">Se cuenta de ${ft(b.s)} a ${endNow ? 'ahora' : ft(b.e)} = <b>${durL(w)}</b>${b.on ? '' : ' <span class="mute">(no se sumó: en Ajustes elegiste solo el más largo)</span>'}</div>`;
+}
+
+function detail(n) {
+  const ev = $('events'), hr = $('hours');
+  if (!n) { ev.innerHTML = hr.innerHTML = '<p class="empty">Sin datos.</p>'; return; }
+  const SPLIT = st.cfg.min * 60000, ses = [], items = [], dv = ms => mins(ms) < 60 ? durN(mins(ms)) : durC(ms);
+  for (const t of n.uses) { const l = ses[ses.length - 1]; if (l && t - l.e <= SPLIT) { l.e = t; l.c++; } else ses.push({ s: t, e: t, c: 1 }); }
+  const gap = (s, e) => { if (e <= s) return; const b = n.blocks.find(x => x.s === s && x.e === e); items.push({ k: b ? (b.on ? 'sleep' : 'off') : 'idle', s, e }); };
+  let prev = n.a;
+  for (const x of ses) { gap(prev, x.s); items.push({ k: 'use', s: x.s, e: x.e, c: x.c }); prev = x.e; }
+  gap(prev, n.b);
+  let day = '', h = '';
+  for (const it of items) {
+    if (dKey(it.s) !== day) { day = dKey(it.s); h += `<div class="day">${dayLong(it.s)}</div>`; }
+    const tail = it.e === n.b && n.open ? 'ahora' : ft(it.e), dur = it.e - it.s;
+    let col, k, sub, v;
+    if (it.k === 'use') { col = C.use; k = 'Usaste el celular'; sub = it.c === 1 ? `Se prendió y se apagó a las ${ft(it.s)}` : `Se prendió ${ft(it.s)} · se apagó ${ft(it.e)}`; v = dur < 60000 ? 'un momento' : dv(dur); if (it.c > 2 && dur >= 60000) sub += ' (con pausas cortas)'; }
+    else if (it.k === 'sleep') { col = C.sleep; k = 'Sueño · toca para ver cómo se contó'; sub = `Apagado de ${ft(it.s)} a ${tail}`; v = dv(dur); }
+    else if (it.k === 'off') { col = 'transparent;border:2px dashed ' + C.sleep; k = 'Sueño (no se sumó)'; sub = `Apagado de ${ft(it.s)} a ${tail}`; v = dv(dur); }
+    else { col = '#3a3566'; k = 'Sin usar, no cuenta'; sub = `De ${ft(it.s)} a ${tail}, menos de ${durN(st.cfg.min)}`; v = durN(mins(dur)); }
+    if (it.s === n.start && it.k !== 'use') sub = sub.replace(/^(Apagado de|De) [^ ]+ [^ ]+/, `$1 ${ft(it.s)} (inicio)`);
+    const bi = (it.k === 'sleep' || it.k === 'off') ? n.blocks.findIndex(x => x.s === it.s) : -1;
+    h += `<div class="ev"${bi >= 0 ? ` data-b="${bi}" style="cursor:pointer" title="Ver cómo se contó"` : ''}><i style="background:${col}"></i><div><div class="k">${k}</div><div class="s">${sub}</div></div><div class="v">${v}</div></div>`;
+  }
+  ev.innerHTML = h || '<p class="empty">No hay registros en esta noche.</p>';
+  let r = ''; day = '';
+  for (let hs = n.start; hs < n.end; hs += 3600000) {
+    const he = Math.min(hs + 3600000, n.end), span = he - hs, pc = t => ((t - hs) / span * 100).toFixed(2) + '%';
+    if (dKey(hs) !== day) { day = dKey(hs); r += `<div class="day">${dayLong(hs)}</div>`; }
+    let bars = '', on = 0;
+    for (const b of n.blocks) { const s1 = Math.max(b.s, hs), e1 = Math.min(b.e, he); if (e1 > s1) { bars += `<b class="${b.on ? '' : 'off'}" style="left:${pc(s1)};width:${pc(hs + e1 - s1)}"></b>`; if (b.on) on += e1 - s1; } }
+    const us = n.uses.filter(t => t >= hs && t < he);
+    us.forEach(t => { bars += `<u style="left:${pc(t)}"></u>`; });
+    if (n.a > hs) bars += `<em style="left:0;width:${pc(Math.min(n.a, he))}"></em>`;
+    if (n.b < he) bars += `<em style="left:${pc(Math.max(n.b, hs))};right:0"></em>`;
+    const m = mins(on), nu = us.length;
+    let t;
+    if (hs >= n.b) t = 'aún no';
+    else if (he <= n.a) t = 'sin datos';
+    else if (m >= 59) t = '<strong>Dormido 60 min</strong>';
+    else if (m > 0) t = `<strong>Dormido ${m} min</strong>${nu ? ` · ${nu} uso${nu > 1 ? 's' : ''}` : ''}`;
+    else t = nu ? `Despierto · ${nu} uso${nu > 1 ? 's' : ''}` : 'Sin usar';
+    r += `<div class="hr"><span class="h">${hl(hs)}</span><span class="bar">${bars}</span><span class="t">${t}</span></div>`;
+  }
+  hr.innerHTML = r;
 }
 
 function ingest(txt) {
@@ -431,6 +555,10 @@ $('rows').addEventListener('click', e => {
   sel = +r.dataset.k; render();
   if (window.innerWidth < 760) $('strip').scrollIntoView({ block: 'center' });
 });
+const pickB = e => { const t = e.target.closest('[data-b]'); if (!t) return; selB = +t.dataset.b; render(); if (e.currentTarget.id === 'events') $('exp').scrollIntoView({ block: 'center' }); };
+svg.addEventListener('click', pickB);
+$('exp').addEventListener('click', pickB);
+$('events').addEventListener('click', pickB);
 $('copyFmt').addEventListener('click', () => {
   const b = $('copyFmt');
   navigator.clipboard.writeText('yyyy-MM-dd HH:mm:ss').then(() => { b.textContent = 'Copiado'; }, () => { b.textContent = 'Mantén presionado el texto'; });
