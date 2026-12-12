@@ -53,16 +53,46 @@ button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,
 .stats{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px}
 .stats .num{font-size:26px;font-weight:600;white-space:nowrap}
 .stats span{font-size:14px;color:var(--mute)}
-.fig{position:relative;height:300px;margin-top:16px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin-top:8px}
-.legend i{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:7px;vertical-align:middle}
+.legend i{display:inline-block;width:16px;height:12px;border-radius:3px;margin-right:7px;vertical-align:middle}
 .note{margin:14px 0 0;font-size:15px;color:var(--mute);max-width:70ch}
-.exp{margin-top:12px;font-size:16px;line-height:1.5;color:var(--mute);max-width:72ch}
-.exp b{color:var(--ink)}
+.tlday{font:600 15px Sora,system-ui,sans-serif;color:var(--sleep2);margin-top:22px}
+.tl{position:relative;margin-top:8px;max-width:760px}
+.tlh{position:absolute;left:0;transform:translateY(-50%);text-align:right;font-size:14px;color:var(--mute);white-space:nowrap}
+.tlg{position:absolute;height:1px;background:rgba(255,255,255,.08);pointer-events:none;z-index:1}
+.tlmid{position:absolute;left:0;right:0;border-top:2px dashed rgba(201,195,255,.55);pointer-events:none;z-index:1}
+.tlt{position:absolute;border-radius:18px;background:linear-gradient(180deg,#201b47,#2a2253 62%,#4a3461);cursor:pointer;touch-action:manipulation}
+.tlt .nd{position:absolute;left:0;right:0;border-radius:18px;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.08) 5px 10px)}
+.tlt .sl{position:absolute;left:8px;right:8px;border-radius:14px;background:var(--sleep);overflow:hidden;display:grid;place-items:center}
+.tlt .sl.off{background:none;border:2px dashed var(--sleep)}
+.tlt .sl em{position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(135deg,var(--sleep) 0 7px,#6f66d8 7px 14px)}
+.tlt .sl.off em{opacity:.45}
+.tlt .sl span{position:relative;font:800 15px Sora,system-ui,sans-serif;color:#15122c;background:var(--sleep);padding:3px 7px;border-radius:9px;white-space:nowrap}
+.tlt u{position:absolute;left:6px;right:6px;height:3px;border-radius:2px;background:var(--use);text-decoration:none}
+.tlt .apw{position:absolute;left:50%;transform:translateX(-50%);z-index:2;line-height:0}
+.ap{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-family:Sora,system-ui,sans-serif;font-weight:800;box-shadow:0 0 0 2px #15122c;vertical-align:-4px;line-height:1}
+.tla{position:absolute;font-size:15px;line-height:1.45;padding:6px 11px;border-radius:12px;background:var(--panel);border:1.5px solid var(--line);color:var(--mute)}
+.tla b{color:var(--ink)}
+.tla.a1{border-color:var(--sleep2)}
+.tla.a2{border-color:#ffcf3f;color:#ffe08a}
+.tla.a2 b{color:#ffcf3f}
+.tla.a3{border-color:var(--use)}
+.tla.a4{background:none;border:0;color:var(--sleep2);padding-left:2px}
+.tla.a4 b{color:var(--sleep2);font:700 17px Sora,system-ui,sans-serif}
+.tla.day{background:var(--bg);border:0;color:var(--sleep2);font:600 14px Sora,system-ui,sans-serif;padding-left:2px}
+.tll{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.tip{position:absolute;z-index:6;background:#fff;color:#15122c;font-weight:700;font-size:15px;padding:7px 11px;border-radius:11px;white-space:nowrap;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.apps{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:15px;color:var(--mute)}
+.apps .it{display:inline-flex;align-items:center;gap:7px}
+.apps .it b{color:var(--ink);font-weight:600}
+.dd{margin-top:16px}
+.dd summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;list-style:none}
+.dd summary::-webkit-details-marker{display:none}
+.dd[open] summary{border-color:var(--sleep)}
 svg [data-b]{cursor:pointer}
-@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}.fig{height:284px}}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}}
 </style>
 <header class="band hero">
 <div class="wrap">
@@ -79,10 +109,11 @@ svg [data-b]{cursor:pointer}
       <div><div class="num" id="avgOut">–</div><span>Despiertas</span></div>
     </div>
   </div>
-  <div class="fig"><svg id="strip" role="img" aria-label="Franja de la noche con los bloques de sueño"></svg></div>
-  <div class="legend"><span><i style="background:var(--sleep)"></i>Sueño: más de 1 h 30 min sin usar el celular</span><span><i style="background:var(--use);width:3px"></i>Usaste el celular</span></div>
+  <div class="legend"><span><i style="background:var(--sleep)"></i>Sueño</span><span><i style="background:repeating-linear-gradient(135deg,var(--sleep) 0 4px,#6f66d8 4px 8px)"></i>Primera 1 h 30 sin usarlo (ya cuenta)</span><span><i style="background:var(--use);height:3px"></i>Usaste el celular</span></div>
+  <div class="tlday" id="tlTop"></div>
+  <div class="tl" id="tl" aria-label="Línea de la noche, de arriba hacia abajo"></div>
+  <div class="apps" id="apps"></div>
   <p class="note" id="note"></p>
-  <div class="exp" id="exp"></div>
 </div>
 </header>
 
@@ -112,10 +143,12 @@ svg [data-b]{cursor:pointer}
 <section class="band det">
 <div class="wrap">
   <h2>Detalle de la noche</h2>
+  <details class="dd"><summary>Ver paso a paso y hora por hora</summary>
   <div class="two">
     <div><h3>Paso a paso</h3><div id="events"></div></div>
     <div><h3>Hora por hora</h3><div id="hours"></div></div>
   </div>
+  </details>
 </div>
 </section>
 
@@ -337,106 +370,104 @@ try {
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 const SAMPLE_APPS = ['WhatsApp', 'TikTok', 'Instagram', 'YouTube', 'Safari', 'X', 'Spotify'];
-let nameOf = () => '';
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let rawName = () => '', nameOf = () => '';
 const short14 = v => v.length > 14 ? v.slice(0, 13) + '…' : v;
 let sel = null, cur = null, confirmClear = false, selB = -1, curKey = null;
-const svg = $('strip');
-
+const tl = $('tl');
+const APAL = ['#7c6cf0', '#e0735a', '#2fa58f', '#d4589a', '#3f8fd9', '#c4902a', '#7d8a2a', '#b0623c'];
+const apCol = nm => { let h = 0; for (const c of nm) h = (h * 31 + c.charCodeAt(0)) >>> 0; return APAL[h % APAL.length]; };
+const badge = (nm, sz) => `<span class="ap" title="${esc(nm)}" style="background:${apCol(nm)};width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .5)}px">${esc((nm.trim()[0] || '?').toUpperCase())}</span>`;
+const plain = html => html.replace(/<span class="ap"[^>]*>.*?<\/span>/g, 'XX').replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, 'x');
 function draw() {
-  const n = cur, W = svg.clientWidth, H = svg.clientHeight;
-  if (!n || W < 10) { svg.innerHTML = ''; return; }
-  const L = W < 520 ? 12 : 2, R = L, T = 104, B = 50, iw = W - L - R, ih = H - T - B, sp = n.end - n.start, thr = st.cfg.min * 60000;
-  const x = t => L + (t - n.start) / sp * iw;
-  const short = t => { const h = new Date(t).getHours(); return W >= 760 ? hl(t) : String(h % 12 || 12); };
-  let g = `<defs><linearGradient id="sky" x1="0" x2="1"><stop offset="0" stop-color="#201b47"/><stop offset=".62" stop-color="#2a2253"/><stop offset="1" stop-color="#4a3461"/></linearGradient>`
-    + `<clipPath id="cp"><rect x="${L}" y="${T}" width="${iw}" height="${ih}" rx="14"/></clipPath>`
-    + `<pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#ffffff" fill-opacity=".07"/></pattern>`
-    + `<pattern id="wait" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${C.sleep}"/><rect width="5" height="10" fill="#6f66d8"/></pattern></defs>`
-    + `<rect x="${L}" y="${T}" width="${iw}" height="${ih}" rx="14" fill="url(#sky)"/><g clip-path="url(#cp)">`;
-  const s0 = new Date(n.start), labels = [];
+  const n = cur, W = tl.clientWidth;
+  if (!n || W < 10) { tl.innerHTML = ''; tl.style.height = '0px'; return; }
+  const narrow = W < 520, HH = narrow ? 82 : 66, top = 16, thr = st.cfg.min * 60000;
+  const hoursW = narrow ? 52 : 66, trW = narrow ? 70 : 90, trX = hoursW, labX = trX + trW + (narrow ? 26 : 34), labW = Math.min(W - labX, 420);
+  const y = t => top + (t - n.start) / 3600000 * HH, ty = t => (t - n.start) / 3600000 * HH;
+  let h = '', lines = '';
+  const s0 = new Date(n.start);
   for (let t = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate(), s0.getHours() + (s0.getMinutes() ? 1 : 0)).getTime(); t <= n.end; t += 3600000) {
-    g += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T + ih}" stroke="#ffffff" stroke-opacity=".06"/>`;
-    labels.push(t);
+    h += `<div class="tlh" style="top:${y(t)}px;width:${hoursW - 10}px">${hl(t)}</div><div class="tlg" style="top:${y(t)}px;left:${trX}px;width:${trW}px"></div>`;
   }
-  if (n.a > n.start) g += `<rect x="${L}" y="${T}" width="${x(n.a) - L}" height="${ih}" fill="url(#hat)"/>`;
-  if (n.b < n.end) g += `<rect x="${x(n.b)}" y="${T}" width="${L + iw - x(n.b)}" height="${ih}" fill="url(#hat)"/>`;
-  n.blocks.forEach((b, k) => {
-    const x1 = x(b.s), w = Math.max(3, x(b.e) - x1), sel = k === selB, y = T + 9, h = ih - 18;
-    if (b.on) {
-      g += `<rect data-b="${k}" x="${x1}" y="${y}" width="${w}" height="${h}" rx="10" fill="${C.sleep}" fill-opacity="${sel ? 1 : .55}"/>`;
-      if (sel) g += `<rect data-b="${k}" x="${x1}" y="${y}" width="${Math.min(w, x(b.s + thr) - x1)}" height="${h}" rx="10" fill="url(#wait)"/>`;
-    } else g += `<rect data-b="${k}" x="${x1 + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="10" fill="${sel ? 'url(#wait)' : 'none'}" fill-opacity=".5" stroke="${C.sleep}" stroke-width="2" stroke-dasharray="6 5"/>`;
-    if (sel) g += `<rect x="${x1}" y="${y}" width="${w}" height="${h}" rx="10" fill="none" stroke="#ffffff" stroke-width="3" pointer-events="none"/>`;
-    if (w > 54) g += `<text x="${x1 + w / 2}" y="${T + ih / 2 + 6}" text-anchor="middle" pointer-events="none" style="fill:#15122c;font-weight:800;font-size:${W < 520 ? 13 : 15}px;paint-order:stroke;stroke:${C.sleep};stroke-width:5px">${durC(b.e - b.s)}</text>`;
-  });
   const mid = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() + 1).getTime();
-  if (mid > n.start && mid < n.end) g += `<line x1="${x(mid)}" x2="${x(mid)}" y1="${T}" y2="${T + ih}" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4" pointer-events="none"/>`;
-  for (const u of n.uses) g += `<line x1="${x(u)}" x2="${x(u)}" y1="${T + 5}" y2="${T + ih - 5}" stroke="${C.use}" stroke-width="2" stroke-linecap="round" pointer-events="none"/>`;
-  g += '</g>';
-  // flags on the drawing for the selected block
-  const b = n.blocks[selB];
-  if (b) {
-    const endNow = b.e === n.b && n.open;
-    const a1 = b.s === n.a ? '' : nameOf(b.s), a2 = endNow || b.e === n.end ? '' : nameOf(b.e);
-    const fl = [
-      { t: b.s, txt: b.s === n.a ? `Sin usar desde ${ft(b.s)}` : `${ft(b.s)} · última: ${a1 ? short14(a1) : 'se apagó'}`, col: C.sleep2 },
-      { t: Math.min(b.s + thr, b.e), txt: `${ft(b.s + thr)} · ya pasó ${durN(st.cfg.min)} ✓ suma`, col: '#ffcf3f' },
-      { t: b.e, txt: endNow ? 'Sigue apagado' : b.e === n.end ? `${ft(b.e)} · fin` : `${ft(b.e)} · primera: ${a2 ? short14(a2) : 'prendió'} · fin`, col: C.use }
-    ];
-    const fs = W < 520 ? 12 : 13, cw = fs * .58, rows = [[], [], []], ry = [T - 74, T - 46, T - 18];
-    for (const f of fl) {
-      const px = x(f.t), tw = f.txt.length * cw + 8;
-      let lx = Math.min(Math.max(px - tw / 2, L), L + iw - tw);
-      let r = rows.findIndex(row => row.every(([a, z]) => lx + tw < a || lx > z));
-      if (r < 0) r = 0;
-      rows[r].push([lx, lx + tw]);
-      g += `<line x1="${px}" x2="${px}" y1="${ry[r] + 6}" y2="${T + ih}" stroke="${f.col}" stroke-width="2" stroke-dasharray="${f.col === '#ffcf3f' ? '0' : '3 3'}" pointer-events="none"/>`;
-      g += `<rect x="${lx}" y="${ry[r] - fs - 2}" width="${tw}" height="${fs + 9}" rx="6" fill="#0f0c24" stroke="${f.col}" stroke-width="1.5" pointer-events="none"/>`;
-      g += `<text x="${lx + 4}" y="${ry[r] + 1}" pointer-events="none" style="fill:${f.col};font-weight:700;font-size:${fs}px">${f.txt}</text>`;
+  const hasMid = mid > n.start && mid < n.end;
+  if (hasMid) h += `<div class="tlmid" style="top:${y(mid)}px;left:${trX}px"></div>`;
+  h += `<div class="tlt" style="left:${trX}px;width:${trW}px;top:${top}px;height:${ty(n.end)}px">`;
+  if (n.a > n.start) h += `<i class="nd" style="top:0;height:${ty(n.a)}px"></i>`;
+  if (n.b < n.end) h += `<i class="nd" style="top:${ty(n.b)}px;bottom:0"></i>`;
+  for (const b of n.blocks) {
+    const y1 = ty(b.s), hh = Math.max(5, ty(b.e) - y1), wh = Math.min(hh, ty(b.s + thr) - y1);
+    h += `<b class="sl${b.on ? '' : ' off'}" style="top:${y1}px;height:${hh}px"><em style="height:${wh}px"></em>${hh > 40 ? `<span>${durC(b.e - b.s)}</span>` : ''}</b>`;
+  }
+  for (const u of n.uses) h += `<u style="top:${ty(u) - 1.5}px"></u>`;
+  let lastY = -99, lastN = '';
+  for (const u of n.uses) {
+    const nm = rawName(u), yy = ty(u);
+    if (!nm || yy - lastY < 30 || (nm === lastN && yy - lastY < 60)) continue;
+    lastY = yy; lastN = nm;
+    h += `<span class="apw" style="top:${yy - 13}px">${badge(nm, 26)}</span>`;
+  }
+  h += '</div>';
+  const ann = [];
+  if (hasMid) ann.push({ t: mid, cls: 'day', html: `Cambio de día: ${dayLong(mid)}` });
+  for (const b of n.blocks) {
+    const endNow = b.e === n.b && n.open, la = rawName(b.s), fa = rawName(b.e);
+    ann.push({ t: b.s, cls: 'a1', html: b.s === n.a ? `<b>${ft(b.s)}</b> · sin usar desde aquí` : `<b>${ft(b.s)}</b> · última: ${la ? `${badge(la, 20)} <b>${esc(la)}</b>` : 'se apagó'}` });
+    if (b.s + thr < b.e) ann.push({ t: b.s + thr, cls: 'a2', html: `<b>${ft(b.s + thr)}</b> · pasó ${durN(st.cfg.min)} ✓ cuenta desde las ${ft(b.s)}` });
+    ann.push({ t: b.e, cls: 'a3', html: endNow ? `<b>Ahora</b> · sigue sin usarse` : b.e === n.end ? `<b>${ft(b.e)}</b> · termina la medición` : `<b>${ft(b.e)}</b> · primera: ${fa ? `${badge(fa, 20)} <b>${esc(fa)}</b>` : 'se prendió'} · fin` });
+  }
+  ann.sort((p, q) => p.t - q.t);
+  const COL = { a1: '#c9c3ff', a2: '#ffcf3f', a3: '#ffb38c', a4: 'transparent', day: 'transparent' };
+  const cw = 7.6, lh = 22;
+  let prevB = -1e9, labs = '', maxB = 0;
+  for (const a of ann) {
+    const nl = Math.max(1, Math.ceil(plain(a.html).length * cw / (labW - 24))), hh = nl * lh + 14;
+    const want = y(a.t) - hh / 2, tp = Math.max(want, prevB + 10, 0);
+    prevB = tp + hh; maxB = Math.max(maxB, prevB);
+    labs += `<div class="tla ${a.cls}" style="left:${labX}px;top:${tp}px;width:${labW}px">${a.html}</div>`;
+    if (COL[a.cls] !== 'transparent') {
+      const yt = y(a.t), ym = tp + hh / 2;
+      lines += `<circle cx="${trX + trW}" cy="${yt}" r="4" fill="${COL[a.cls]}"/><polyline points="${trX + trW},${yt} ${labX - 12},${ym} ${labX},${ym}" fill="none" stroke="${COL[a.cls]}" stroke-width="1.5"/>`;
     }
   }
-  for (const t of labels) {
-    const px = x(t), an = px < L + 18 ? 'start' : px > L + iw - 18 ? 'end' : 'middle';
-    g += `<text x="${px}" y="${H - 28}" text-anchor="${an}" style="font-size:${W < 520 ? 12 : 13}px">${short(t)}</text>`;
-  }
-  const dl = t => { const d = new Date(t); return `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
-  if (!(mid > n.start && mid < n.end) || x(mid) - L > 120) g += `<text x="${L}" y="${H - 4}" style="fill:${C.sleep2};font-weight:700">${dl(n.start)}</text>`;
-  if (mid > n.start && mid < n.end) g += `<text x="${x(mid) - 2}" y="${H - 4}" style="fill:${C.sleep2};font-weight:700">┊ cambio de día: ${dl(mid)}</text>`;
-  g += `<g id="scrub" pointer-events="none"></g>`;
-  svg.innerHTML = g;
-  svg._x = { L, iw, T, ih, sp };
+  const Ht = Math.max(y(n.end) + 18, maxB + 10);
+  tl.style.height = Ht + 'px';
+  tl.innerHTML = `<svg class="tll" width="${W}" height="${Ht}">${lines}</svg>` + h + labs;
+  tl._m = { HH, top, trX, trW };
+  $('tlTop').textContent = `Empieza: ${dayLong(n.start)}, ${ft(n.start)}`;
+  const cnt = {};
+  for (const u of n.uses) { const nm = rawName(u); if (nm) cnt[nm] = (cnt[nm] || 0) + 1; }
+  const top8 = Object.entries(cnt).sort((p, q) => q[1] - p[1]).slice(0, 10);
+  $('apps').innerHTML = top8.length ? top8.map(([nm, c]) => `<span class="it">${badge(nm, 22)}<b>${esc(nm)}</b> ${c} ${c === 1 ? 'vez' : 'veces'}</span>`).join('') : '';
 }
-// finger scrubbing on the drawing
-function scrub(e) {
-  const n = cur, m = svg._x; if (!n || !m) return;
-  const rect = svg.getBoundingClientRect(), px = Math.min(Math.max(e.clientX - rect.left, m.L), m.L + m.iw);
-  const t = n.start + (px - m.L) / m.iw * m.sp, near = m.sp / m.iw * 6;
-  const bk = n.blocks.findIndex(b => t >= b.s && t <= b.e);
-  const u = n.uses.find(v => Math.abs(v - t) <= near);
+tl.addEventListener('pointerdown', e => {
+  const tr = e.target.closest('.tlt'), n = cur, m = tl._m;
+  if (!tr || !n || !m) return;
+  const r = tr.getBoundingClientRect(), t = n.start + (e.clientY - r.top) / m.HH * 3600000;
+  const near = 3600000 / m.HH * 8, u = n.uses.find(v => Math.abs(v - t) <= near), bk = n.blocks.find(b => t >= b.s && t <= b.e);
   let txt;
-  if (t < n.a) txt = 'sin datos';
-  else if (t > n.b) txt = n.open ? 'todavía no pasa' : 'sin datos';
-  else if (u != null) txt = nameOf(u) ? `usaste ${short14(nameOf(u))}` : 'usaste el celular';
-  else if (bk >= 0) { const b = n.blocks[bk]; txt = t < b.s + st.cfg.min * 60000 ? `esperando ${durN(st.cfg.min)} · cuenta desde ${ft(b.s)}` : 'dormido'; }
+  if (t < n.a || t > n.b) txt = 'sin datos';
+  else if (u != null) txt = rawName(u) ? `usaste ${rawName(u)}` : 'usaste el celular';
+  else if (bk) txt = t < bk.s + st.cfg.min * 60000 ? `sin usarlo, ya cuenta desde ${ft(bk.s)}` : 'dormido';
   else txt = 'sin usar, no cuenta';
-  const sg = document.getElementById('scrub'); if (!sg) return;
-  const lab = `${ft(u != null ? u : t)} · ${txt}`, W = svg.clientWidth, fs = 13, tw = Math.min(W - 4, lab.length * fs * .56 + 14), lx = Math.min(Math.max(px - tw / 2, 2), W - tw - 2);
-  sg.innerHTML = `<line x1="${px}" x2="${px}" y1="${m.T - 4}" y2="${m.T + m.ih + 4}" stroke="#ffffff" stroke-width="2"/><circle cx="${px}" cy="${m.T + m.ih / 2}" r="6" fill="#ffffff"/>`
-    + `<rect x="${lx}" y="${m.T + m.ih + 6}" width="${tw}" height="24" rx="7" fill="#ffffff"/><text x="${lx + 7}" y="${m.T + m.ih + 23}" style="fill:#15122c;font-weight:700;font-size:${fs}px">${lab}</text>`;
-}
-svg.addEventListener('pointermove', scrub);
-svg.addEventListener('pointerdown', scrub);
-svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { const sg = document.getElementById('scrub'); if (sg) sg.innerHTML = ''; } });
-svg.style.touchAction = 'pan-y';
-const ro = new ResizeObserver(draw);
-ro.observe(svg);
+  const old = tl.querySelector('.tip'); if (old) old.remove();
+  const d = document.createElement('div');
+  d.className = 'tip'; d.textContent = `${ft(u != null ? u : t)} · ${txt}`;
+  d.style.left = (m.trX + m.trW + 8) + 'px'; d.style.top = (m.top + (t - n.start) / 3600000 * m.HH - 17) + 'px';
+  tl.appendChild(d);
+  clearTimeout(tl._tt); tl._tt = setTimeout(() => d.remove(), 2600);
+});
+const ro = new ResizeObserver(() => draw());
+ro.observe(tl);
 
 function render() {
   const now = Date.now(), sample = !st.ev.length;
   const ev = sample ? sampleEvents(now) : st.ev.map(v => v * 1000).sort((a, b) => a - b);
   const cover = sample ? now : st.loadedAt || now;
   const ns = nights(ev, st.cfg, cover);
-  nameOf = sample ? (t => SAMPLE_APPS[Math.floor(t / 60000) % 7]) : (t => (st.app && st.app[Math.round(t / 1000)]) || '');
+  rawName = sample ? (t => SAMPLE_APPS[Math.floor(t / 60000) % 7]) : (t => (st.app && st.app[Math.round(t / 1000)]) || '');
+  nameOf = t => esc(rawName(t));
   $('chip').textContent = sample ? 'Datos de ejemplo' : `Cargado ${dShort(new Date(cover))}, ${ft(cover)}`;
   cur = ns.find(n => n.start === sel) || [...ns].reverse().find(n => n.total > 0) || ns[ns.length - 1] || null;
 
@@ -464,7 +495,6 @@ function render() {
 
   if (!cur || cur.start !== curKey) { curKey = cur ? cur.start : null; selB = -1; }
   if (cur && (selB < 0 || selB >= cur.blocks.length)) { selB = cur.blocks.reduce((bi, b, i, a) => (bi < 0 || b.e - b.s > a[bi].e - a[bi].s ? i : bi), -1); }
-  explain(cur);
   detail(cur);
   const done = ns.filter(n => !n.open && !n.partial && n.total > 0).slice(-7);
   const avgOf = f => done.reduce((t, n) => t + f(n), 0) / done.length;
@@ -497,15 +527,6 @@ function render() {
   draw();
 }
 
-function explain(n) {
-  const box = $('exp');
-  if (!n) { box.innerHTML = ''; return; }
-  if (!n.blocks.length) { box.textContent = `Esta noche ningún tramo llegó a ${durN(st.cfg.min)} sin usar el celular, así que no se contó sueño.`; return; }
-  const b = n.blocks[selB], endNow = b.e === n.b && n.open;
-  const la = nameOf(b.s), fa = nameOf(b.e);
-  box.innerHTML = `Bloque marcado: tu última app fue <b>${la || 'el celular'}</b> a las <b>${ft(b.s)}</b>. A las <b>${ft(b.s + st.cfg.min * 60000)}</b> ya habían pasado <b>${durN(st.cfg.min)}</b> sin usarlo, así que empezó a sumar desde las ${ft(b.s)} hasta ${endNow ? 'ahora' : `que abriste <b>${fa || 'el celular'}</b> a las <b>${ft(b.e)}</b>, donde termina el conteo`} = <b>${durL(b.e - b.s)}</b>.${n.blocks.length > 1 ? ' Toca otro bloque para verlo.' : ''} Desliza el dedo sobre la franja para ver cada momento.`;
-}
-
 function detail(n) {
   const ev = $('events'), hr = $('hours');
   if (!n) { ev.innerHTML = hr.innerHTML = '<p class="empty">Sin datos.</p>'; return; }
@@ -522,7 +543,7 @@ function detail(n) {
     let col, k, sub, v;
     if (it.k === 'use') { col = C.use; k = 'Usaste el celular'; const ap = t => nameOf(t) ? ` (${nameOf(t)})` : '';
       sub = it.c === 1 ? `Lo usaste a las ${ft(it.s)}${ap(it.s)}` : `Se prendió ${ft(it.s)}${ap(it.s)} · se apagó ${ft(it.e)}${ap(it.e)}`; v = dur < 60000 ? 'un momento' : dv(dur); if (it.c > 2 && dur >= 60000) sub += ' (con pausas cortas)'; }
-    else if (it.k === 'sleep') { col = C.sleep; k = 'Sueño · toca para verlo en la franja'; sub = `Apagado de ${ft(it.s)}${nameOf(it.s) && it.s !== n.a ? ` (última: ${nameOf(it.s)})` : ''} a ${tail}${nameOf(it.e) && !(it.e === n.b && n.open) && it.e !== n.end ? ` (primera: ${nameOf(it.e)})` : ''} · empezó a sumar a las ${ft(it.s + st.cfg.min * 60000)}`; v = dv(dur); }
+    else if (it.k === 'sleep') { col = C.sleep; k = 'Sueño'; sub = `Apagado de ${ft(it.s)}${nameOf(it.s) && it.s !== n.a ? ` (última: ${nameOf(it.s)})` : ''} a ${tail}${nameOf(it.e) && !(it.e === n.b && n.open) && it.e !== n.end ? ` (primera: ${nameOf(it.e)})` : ''} · empezó a sumar a las ${ft(it.s + st.cfg.min * 60000)}`; v = dv(dur); }
     else if (it.k === 'off') { col = 'transparent;border:2px dashed ' + C.sleep; k = 'Sueño (no se sumó)'; sub = `Apagado de ${ft(it.s)} a ${tail}`; v = dv(dur); }
     else { col = '#3a3566'; k = 'Sin usar, no cuenta'; sub = `De ${ft(it.s)} a ${tail}, menos de ${durN(st.cfg.min)}`; v = durN(mins(dur)); }
     if (it.s === n.start && it.k !== 'use') sub = sub.replace(/^(Apagado de|De) [^ ]+ [^ ]+/, `$1 ${ft(it.s)} (inicio)`);
@@ -589,10 +610,6 @@ $('rows').addEventListener('click', e => {
   sel = +r.dataset.k; render();
   if (window.innerWidth < 760) $('strip').scrollIntoView({ block: 'center' });
 });
-const pickB = e => { const t = e.target.closest('[data-b]'); if (!t) return; selB = +t.dataset.b; render(); if (e.currentTarget.id === 'events') $('exp').scrollIntoView({ block: 'center' }); };
-svg.addEventListener('click', pickB);
-$('exp').addEventListener('click', pickB);
-$('events').addEventListener('click', pickB);
 $('copyFmt').addEventListener('click', () => {
   const b = $('copyFmt');
   navigator.clipboard.writeText('yyyy-MM-dd HH:mm:ss').then(() => { b.textContent = 'Copiado'; }, () => { b.textContent = 'Mantén presionado el texto'; });
