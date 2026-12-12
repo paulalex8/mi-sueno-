@@ -53,28 +53,16 @@ button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,
 .stats{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px}
 .stats .num{font-size:26px;font-weight:600;white-space:nowrap}
 .stats span{font-size:14px;color:var(--mute)}
-.fig{position:relative;height:226px;margin-top:26px}
+.fig{position:relative;height:270px;margin-top:20px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:7px;vertical-align:middle}
 .note{margin:14px 0 0;font-size:15px;color:var(--mute);max-width:70ch}
-.exp{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-.exp h3{margin:0 0 4px;font:600 19px Sora,system-ui,sans-serif}
-.exp .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
-.exp .tabs button{min-height:40px;font-size:15px;padding:0 14px}
-.exp .tabs button.on{background:var(--sleep);color:#15122c;border-color:var(--sleep)}
-.exp ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.exp li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start}
-.exp li b.n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 14px Sora,system-ui,sans-serif;background:var(--bg);border:1px solid var(--line);color:var(--sleep2)}
-.exp li strong{color:var(--sleep2);white-space:nowrap}
-.exp .mbar{position:relative;height:30px;border-radius:8px;background:var(--sky);margin:16px 0 6px;overflow:hidden}
-.exp .mbar span{position:absolute;top:0;bottom:0}
-.exp .mlab{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
-.exp .res{margin-top:12px;font-size:17px}
-.exp .res b{font:700 20px Sora,system-ui,sans-serif;color:var(--ink)}
+.exp{margin-top:12px;font-size:16px;line-height:1.5;color:var(--mute);max-width:72ch}
+.exp b{color:var(--ink)}
 svg [data-b]{cursor:pointer}
-@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}.fig{height:200px}}
+@media(max-width:700px){.res{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}.stats .num{font-size:20px}.fig{height:252px}}
 </style>
 <header class="band hero">
 <div class="wrap">
@@ -349,34 +337,54 @@ const svg = $('strip');
 function draw() {
   const n = cur, W = svg.clientWidth, H = svg.clientHeight;
   if (!n || W < 10) { svg.innerHTML = ''; return; }
-  const L = W < 520 ? 12 : 2, R = L, T = 30, B = 50, iw = W - L - R, ih = H - T - B, sp = n.end - n.start;
+  const L = W < 520 ? 12 : 2, R = L, T = 74, B = 50, iw = W - L - R, ih = H - T - B, sp = n.end - n.start, thr = st.cfg.min * 60000;
   const x = t => L + (t - n.start) / sp * iw;
   const short = t => { const h = new Date(t).getHours(); return W >= 760 ? hl(t) : String(h % 12 || 12); };
   let g = `<defs><linearGradient id="sky" x1="0" x2="1"><stop offset="0" stop-color="#201b47"/><stop offset=".62" stop-color="#2a2253"/><stop offset="1" stop-color="#4a3461"/></linearGradient>`
     + `<clipPath id="cp"><rect x="${L}" y="${T}" width="${iw}" height="${ih}" rx="14"/></clipPath>`
-    + `<pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#ffffff" fill-opacity=".07"/></pattern></defs>`
+    + `<pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#ffffff" fill-opacity=".07"/></pattern>`
+    + `<pattern id="wait" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${C.sleep}"/><rect width="5" height="10" fill="#6f66d8"/></pattern></defs>`
     + `<rect x="${L}" y="${T}" width="${iw}" height="${ih}" rx="14" fill="url(#sky)"/><g clip-path="url(#cp)">`;
   const s0 = new Date(n.start), labels = [];
-  let k = 0;
-  for (let t = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate(), s0.getHours() + (s0.getMinutes() ? 1 : 0)).getTime(); t <= n.end; t += 3600000, k++) {
+  for (let t = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate(), s0.getHours() + (s0.getMinutes() ? 1 : 0)).getTime(); t <= n.end; t += 3600000) {
     g += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${T + ih}" stroke="#ffffff" stroke-opacity=".06"/>`;
     labels.push(t);
   }
   if (n.a > n.start) g += `<rect x="${L}" y="${T}" width="${x(n.a) - L}" height="${ih}" fill="url(#hat)"/>`;
   if (n.b < n.end) g += `<rect x="${x(n.b)}" y="${T}" width="${L + iw - x(n.b)}" height="${ih}" fill="url(#hat)"/>`;
-  for (const b of n.blocks) {
-    const x1 = x(b.s), w = Math.max(3, x(b.e) - x1);
-    g += b.on
-      ? `<rect data-b="${n.blocks.indexOf(b)}" x="${x1}" y="${T + 9}" width="${w}" height="${ih - 18}" rx="10" fill="${C.sleep}"${n.blocks.indexOf(b) === selB ? ' stroke="#ffffff" stroke-width="3"' : ''}/><rect x="${x1}" y="${T + 9}" width="${w}" height="6" rx="3" fill="#ffffff" fill-opacity=".18"/>`
-      : `<rect data-b="${n.blocks.indexOf(b)}" x="${x1 + 1}" y="${T + 10}" width="${w - 2}" height="${ih - 20}" rx="10" fill="none" stroke="${C.sleep}" stroke-width="2" stroke-dasharray="6 5"/>`;
-  }
+  n.blocks.forEach((b, k) => {
+    const x1 = x(b.s), w = Math.max(3, x(b.e) - x1), sel = k === selB, y = T + 9, h = ih - 18;
+    if (b.on) {
+      g += `<rect data-b="${k}" x="${x1}" y="${y}" width="${w}" height="${h}" rx="10" fill="${C.sleep}" fill-opacity="${sel ? 1 : .55}"/>`;
+      if (sel) g += `<rect data-b="${k}" x="${x1}" y="${y}" width="${Math.min(w, x(b.s + thr) - x1)}" height="${h}" rx="10" fill="url(#wait)"/>`;
+    } else g += `<rect data-b="${k}" x="${x1 + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="10" fill="${sel ? 'url(#wait)' : 'none'}" fill-opacity=".5" stroke="${C.sleep}" stroke-width="2" stroke-dasharray="6 5"/>`;
+    if (sel) g += `<rect x="${x1}" y="${y}" width="${w}" height="${h}" rx="10" fill="none" stroke="#ffffff" stroke-width="3" pointer-events="none"/>`;
+    if (w > 54) g += `<text x="${x1 + w / 2}" y="${T + ih / 2 + 6}" text-anchor="middle" pointer-events="none" style="fill:#15122c;font-weight:800;font-size:${W < 520 ? 13 : 15}px;paint-order:stroke;stroke:${C.sleep};stroke-width:5px">${durC(b.e - b.s)}</text>`;
+  });
   const mid = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() + 1).getTime();
-  if (mid > n.start && mid < n.end) g += `<line x1="${x(mid)}" x2="${x(mid)}" y1="${T}" y2="${T + ih}" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4"/>`;
-  for (const u of n.uses) g += `<line x1="${x(u)}" x2="${x(u)}" y1="${T + 5}" y2="${T + ih - 5}" stroke="${C.use}" stroke-width="2" stroke-linecap="round"/>`;
+  if (mid > n.start && mid < n.end) g += `<line x1="${x(mid)}" x2="${x(mid)}" y1="${T}" y2="${T + ih}" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="4 4" pointer-events="none"/>`;
+  for (const u of n.uses) g += `<line x1="${x(u)}" x2="${x(u)}" y1="${T + 5}" y2="${T + ih - 5}" stroke="${C.use}" stroke-width="2" stroke-linecap="round" pointer-events="none"/>`;
   g += '</g>';
-  for (const b of n.blocks) {
-    const w = x(b.e) - x(b.s);
-    if (w > 66) g += `<text x="${(x(b.s) + x(b.e)) / 2}" y="${T - 10}" text-anchor="middle" style="fill:${b.on ? C.sleep2 : C.mute};font-weight:700">${durC(b.e - b.s)}</text>`;
+  // flags on the drawing for the selected block
+  const b = n.blocks[selB];
+  if (b) {
+    const endNow = b.e === n.b && n.open;
+    const fl = [
+      { t: b.s, txt: b.s === n.a ? `Sin usar desde ${ft(b.s)}` : `Se apagó ${ft(b.s)}`, col: C.sleep2 },
+      { t: Math.min(b.s + thr, b.e), txt: `+${durN(st.cfg.min)}: ${ft(b.s + thr)} ✓ cuenta`, col: '#ffcf3f' },
+      { t: b.e, txt: endNow ? 'Sigue apagado' : b.e === n.end ? `Fin ${ft(b.e)}` : `Prendió ${ft(b.e)}`, col: C.use }
+    ];
+    const fs = W < 520 ? 12 : 13, cw = fs * .58, rows = [[], []], ry = [T - 46, T - 18];
+    for (const f of fl) {
+      const px = x(f.t), tw = f.txt.length * cw + 8;
+      let lx = Math.min(Math.max(px - tw / 2, L), L + iw - tw);
+      let r = rows.findIndex(row => row.every(([a, z]) => lx + tw < a || lx > z));
+      if (r < 0) r = 0;
+      rows[r].push([lx, lx + tw]);
+      g += `<line x1="${px}" x2="${px}" y1="${ry[r] + 6}" y2="${T + ih}" stroke="${f.col}" stroke-width="2" stroke-dasharray="${f.col === '#ffcf3f' ? '0' : '3 3'}" pointer-events="none"/>`;
+      g += `<rect x="${lx}" y="${ry[r] - fs - 2}" width="${tw}" height="${fs + 9}" rx="6" fill="#0f0c24" stroke="${f.col}" stroke-width="1.5" pointer-events="none"/>`;
+      g += `<text x="${lx + 4}" y="${ry[r] + 1}" pointer-events="none" style="fill:${f.col};font-weight:700;font-size:${fs}px">${f.txt}</text>`;
+    }
   }
   for (const t of labels) {
     const px = x(t), an = px < L + 18 ? 'start' : px > L + iw - 18 ? 'end' : 'middle';
@@ -385,8 +393,32 @@ function draw() {
   const dl = t => { const d = new Date(t); return `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
   if (!(mid > n.start && mid < n.end) || x(mid) - L > 120) g += `<text x="${L}" y="${H - 4}" style="fill:${C.sleep2};font-weight:700">${dl(n.start)}</text>`;
   if (mid > n.start && mid < n.end) g += `<text x="${x(mid) - 2}" y="${H - 4}" style="fill:${C.sleep2};font-weight:700">┊ cambio de día: ${dl(mid)}</text>`;
+  g += `<g id="scrub" pointer-events="none"></g>`;
   svg.innerHTML = g;
+  svg._x = { L, iw, T, ih, sp };
 }
+// finger scrubbing on the drawing
+function scrub(e) {
+  const n = cur, m = svg._x; if (!n || !m) return;
+  const rect = svg.getBoundingClientRect(), px = Math.min(Math.max(e.clientX - rect.left, m.L), m.L + m.iw);
+  const t = n.start + (px - m.L) / m.iw * m.sp, near = m.sp / m.iw * 6;
+  const bk = n.blocks.findIndex(b => t >= b.s && t <= b.e);
+  const u = n.uses.find(v => Math.abs(v - t) <= near);
+  let txt;
+  if (t < n.a) txt = 'sin datos';
+  else if (t > n.b) txt = n.open ? 'todavía no pasa' : 'sin datos';
+  else if (u != null) txt = 'usaste el celular';
+  else if (bk >= 0) { const b = n.blocks[bk]; txt = t < b.s + st.cfg.min * 60000 ? `esperando ${durN(st.cfg.min)} · cuenta desde ${ft(b.s)}` : 'dormido'; }
+  else txt = 'sin usar, no cuenta';
+  const sg = document.getElementById('scrub'); if (!sg) return;
+  const lab = `${ft(u != null ? u : t)} · ${txt}`, W = svg.clientWidth, fs = 13, tw = Math.min(W - 4, lab.length * fs * .56 + 14), lx = Math.min(Math.max(px - tw / 2, 2), W - tw - 2);
+  sg.innerHTML = `<line x1="${px}" x2="${px}" y1="${m.T - 4}" y2="${m.T + m.ih + 4}" stroke="#ffffff" stroke-width="2"/><circle cx="${px}" cy="${m.T + m.ih / 2}" r="6" fill="#ffffff"/>`
+    + `<rect x="${lx}" y="${m.T + m.ih + 6}" width="${tw}" height="24" rx="7" fill="#ffffff"/><text x="${lx + 7}" y="${m.T + m.ih + 23}" style="fill:#15122c;font-weight:700;font-size:${fs}px">${lab}</text>`;
+}
+svg.addEventListener('pointermove', scrub);
+svg.addEventListener('pointerdown', scrub);
+svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { const sg = document.getElementById('scrub'); if (sg) sg.innerHTML = ''; } });
+svg.style.touchAction = 'pan-y';
 const ro = new ResizeObserver(draw);
 ro.observe(svg);
 
@@ -458,20 +490,9 @@ function render() {
 function explain(n) {
   const box = $('exp');
   if (!n) { box.innerHTML = ''; return; }
-  const thr = st.cfg.min * 60000;
-  if (!n.blocks.length) { box.innerHTML = `<h3>¿Por qué no contó?</h3><p class="mute" style="margin:6px 0 0">Esta noche ningún tramo llegó a ${durN(st.cfg.min)} sin usar el celular, así que no se contó sueño.</p>`; return; }
-  const b = n.blocks[selB], i = selB;
-  const tabs = n.blocks.length > 1 ? `<div class="tabs">${n.blocks.map((x, k) => `<button type="button" data-b="${k}" class="${k === i ? 'on' : ''}">Bloque ${k + 1} · ${durC(x.e - x.s)}</button>`).join('')}</div>` : '';
-  const atStart = b.s === n.start || b.s === n.a, endNow = b.e === n.b && n.open, endWin = b.e === n.end;
-  const p1 = atStart ? `A las <strong>${ft(b.s)}</strong> empezó a medir y no estabas usando el celular.` : `A las <strong>${ft(b.s)}</strong> usaste el celular por última vez y se apagó.`;
-  const p2 = `A las <strong>${ft(b.s + thr)}</strong> ya llevaba <strong>${durN(st.cfg.min)}</strong> sin usarse. Como pasó ese tiempo, el tramo cuenta como sueño <em>desde las ${ft(b.s)}</em>, no desde las ${ft(b.s + thr)}.`;
-  const p3 = endNow ? `Sigue sin usarse hasta <strong>ahora</strong>.` : endWin ? `No lo volviste a prender antes de las <strong>${ft(b.e)}</strong>, cuando termina la medición.` : `A las <strong>${ft(b.e)}</strong> prendiste el celular por primera vez y ahí se dejó de contar.`;
-  const w = b.e - b.s, pct = Math.min(100, thr / w * 100).toFixed(1);
-  box.innerHTML = `<h3>Cómo se contó tu sueño</h3><div class="mute" style="font-size:15px">Toca un bloque lila de la franja para ver cada uno.</div>${tabs}
-    <ol><li><b class="n">1</b><div>${p1}</div></li><li><b class="n">2</b><div>${p2}</div></li><li><b class="n">3</b><div>${p3}</div></li></ol>
-    <div class="mbar"><span style="left:0;width:${pct}%;background:repeating-linear-gradient(135deg,${C.sleep} 0 6px,#7d74e6 6px 12px)"></span><span style="left:${pct}%;right:0;background:${C.sleep}"></span></div>
-    <div class="mlab"><span>${ft(b.s)}</span><span>+${durN(st.cfg.min)}: ${ft(b.s + thr)}</span><span>${endNow ? 'ahora' : ft(b.e)}</span></div>
-    <div class="res">Se cuenta de ${ft(b.s)} a ${endNow ? 'ahora' : ft(b.e)} = <b>${durL(w)}</b>${b.on ? '' : ' <span class="mute">(no se sumó: en Ajustes elegiste solo el más largo)</span>'}</div>`;
+  if (!n.blocks.length) { box.textContent = `Esta noche ningún tramo llegó a ${durN(st.cfg.min)} sin usar el celular, así que no se contó sueño.`; return; }
+  const b = n.blocks[selB], endNow = b.e === n.b && n.open;
+  box.innerHTML = `Bloque marcado: pasó <b>${durN(st.cfg.min)}</b> sin usar el celular desde las <b>${ft(b.s)}</b>, así que cuenta desde ahí hasta ${endNow ? 'ahora' : `que lo prendiste a las <b>${ft(b.e)}</b>`} = <b>${durL(b.e - b.s)}</b>.${n.blocks.length > 1 ? ' Toca otro bloque para verlo.' : ''} Desliza el dedo sobre la franja para ver cada momento.`;
 }
 
 function detail(n) {
