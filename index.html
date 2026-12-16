@@ -269,7 +269,7 @@ textarea{min-height:90px;resize:vertical;margin-top:14px}
 .steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start}
 .steps li::before{content:counter(s);font:700 16px/1 Sora,system-ui,sans-serif;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);color:var(--sleep2)}
 code{font:15px ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--line);padding:2px 7px;border-radius:6px;overflow-wrap:anywhere;white-space:nowrap}
-#copyFmt{min-height:36px;padding:0 12px;font-size:14px;margin-left:6px;vertical-align:middle}
+#copyFmt,#copyLink{min-height:36px;padding:0 12px;font-size:14px;margin-left:6px;vertical-align:middle}
 @media(max-width:760px){.how .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band how">
@@ -286,7 +286,7 @@ code{font:15px ui-monospace,Menlo,monospace;background:var(--panel);border:1px s
     <li><div>En el archivo deja la carpeta <b>Atajos</b>, escribe <b>sueno.txt</b> y deja activada la opción de nueva línea.</div></li>
     <li><div>Recomendado: crea dos automatizaciones más con la misma acción, una con <b>Cargador › Se desconecta</b> y otra con <b>Alarma › Se detiene</b>. Desbloquear el iPhone no siempre cuenta como abrir una app, y estas marcan mejor la hora en que te levantas.</div></li>
     <li><div>Pasos (opcional): crea otra automatización con <b>Hora del día › 11:30 p. m. › Diariamente</b> y <b>Ejecutar de inmediato</b>. Agrega <b>Buscar muestras de salud</b> (Tipo: Pasos, Fecha de inicio: hoy), <b>Calcular estadísticas</b> (Suma), <b>Fecha</b> y <b>Anexar al final del archivo de texto</b> con: Fecha (formato <code>yyyy-MM-dd HH:mm:ss</code>), un espacio, la palabra <b>PASOS</b>, un espacio y <b>Estadísticas</b>; mismo archivo <b>sueno.txt</b>.</div></li>
-    <li><div>Cuando quieras ver tu sueño, abre esta página y toca <b>Cargar sueno.txt</b>.</div></li>
+    <li><div><b>Para que cargue sola:</b> en Atajos crea un atajo llamado <b>Mi sueño</b> con tres acciones: <b>Obtener archivo</b> (carpeta Shortcuts, ruta <code>sueno.txt</code>), <b>Codificar URL</b> y <b>Abrir URL</b> con este enlace seguido, sin espacio, del texto codificado: <code>https://paulalex8.github.io/mi-sueno-/#d=</code><button id="copyLink" type="button">Copiar</button>. Agrégalo a tu pantalla de inicio: al tocarlo, la app abre con tus noches al día.</div></li>
   </ol>
 </div>
 </section>
@@ -570,7 +570,7 @@ function render() {
     $('nightLbl').textContent = empty ? 'Falta cargar tu registro' : 'Sin noches todavía';
     $('total').textContent = '–';
     $('when').textContent = empty
-      ? `Tu iPhone anota las horas en el archivo sueno, pero esta app no puede abrirlo sola. Toca "Cargar mi noche" y elígelo.`
+      ? `Tu iPhone anota las horas en el archivo sueno, pero esta app no puede abrirlo sola. Ábrela con tu atajo Mi sueño y se carga sin hacer nada más, o toca "Cargar mi noche".`
       : `Tu registro todavía no cubre una noche completa (de las ${hi} a las ${hf}).`;
     $('note').textContent = `El archivo está en iCloud Drive › Shortcuts (o Atajos). Hazlo cada día después de las ${hf}; si te saltas días, al cargarlo aparecen todas las noches que faltaban.`;
   }
@@ -751,9 +751,9 @@ $('rows').addEventListener('click', e => {
   sel = +r.dataset.k; render();
   if (window.innerWidth < 760) $('nightLbl').scrollIntoView({ block: 'start' });
 });
-$('copyFmt').addEventListener('click', () => {
-  const b = $('copyFmt');
-  navigator.clipboard.writeText('yyyy-MM-dd HH:mm:ss').then(() => { b.textContent = 'Copiado'; }, () => { b.textContent = 'Mantén presionado el texto'; });
+for (const [id, val] of [['copyFmt', 'yyyy-MM-dd HH:mm:ss'], ['copyLink', 'https://paulalex8.github.io/mi-sueno-/#d=']]) $(id).addEventListener('click', () => {
+  const b = $(id);
+  navigator.clipboard.writeText(val).then(() => { b.textContent = 'Copiado'; }, () => { b.textContent = 'Mantén presionado el texto'; });
   setTimeout(() => { b.textContent = 'Copiar'; }, 2500);
 });
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
@@ -765,7 +765,13 @@ function fromLink() {
   if (!location.hash.startsWith('#d=')) return;
   const raw = location.hash.slice(3);
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  let t = raw; try { t = decodeURIComponent(raw); } catch (e) {}
+  let t = raw;
+  for (let k = 0; k < 3 && /%(25|0A|0D|20|3A)/i.test(t); k++) {
+    try { t = decodeURIComponent(t); } catch (e) { t = t.replace(/%0D/gi, '').replace(/%0A/gi, '\n').replace(/%20/g, ' ').replace(/%3A/gi, ':'); }
+  }
+  t = t.trim();
+  if (!t) { say('El atajo abrió la app, pero no mandó nada. Revisa que el enlace termine en #d= y que después vaya "Texto codificado en URL".', true); return; }
+  if (/^sueno(\.txt)?$/i.test(t)) { say('El atajo mandó el nombre del archivo en lugar de su contenido. Entre "Obtener archivo" y "Codificar URL" agrega la acción "Obtener texto de la entrada".', true); return; }
   ingest(t);
 }
 window.addEventListener('hashchange', fromLink);
