@@ -57,6 +57,8 @@ button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,
 svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:16px;height:12px;border-radius:3px;margin-right:7px;vertical-align:middle}
+.msg{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--sleep);font-size:16px;max-width:70ch;overflow-wrap:anywhere}
+.msg.bad{border-color:var(--use)}
 .note{margin:14px 0 0;font-size:15px;color:var(--mute);max-width:70ch}
 .tlday{font:600 15px Sora,system-ui,sans-serif;color:var(--sleep2);margin-top:22px}
 .tl{position:relative;margin-top:8px;max-width:760px}
@@ -125,7 +127,7 @@ svg [data-b]{cursor:pointer}
 </style>
 <header class="band hero">
 <div class="wrap">
-  <div class="top"><h1>Mi sueño</h1><span class="chip" id="chip">Lista para esta noche</span></div>
+  <div class="top"><h1>Mi sueño</h1><span class="chip" id="chip">Sin datos</span></div>
   <div class="res">
     <div>
       <div class="lbl" id="nightLbl">Noche</div>
@@ -140,6 +142,7 @@ svg [data-b]{cursor:pointer}
     </div>
   </div>
   <div class="btns" style="margin-top:20px"><label class="btn primary" for="file" style="min-height:52px;font-size:18px;padding:0 24px">Cargar mi noche</label></div>
+  <p class="msg" id="msg" role="status" hidden></p>
   <div class="legend"><span><i style="background:var(--sleep)"></i>Sueño</span><span><i style="background:repeating-linear-gradient(135deg,var(--sleep) 0 4px,#6f66d8 4px 8px)"></i>Primera 1 h 30 sin usarlo (ya cuenta)</span><span><i style="background:var(--use);height:3px"></i>Usaste el celular</span></div>
   <div class="tlday" id="tlTop"></div>
   <div class="tl" id="tl" aria-label="Línea de la noche, de arriba hacia abajo"></div>
@@ -241,7 +244,7 @@ textarea{min-height:90px;resize:vertical;margin-top:14px}
     <div class="panel">
       <h3>Cargar datos</h3>
       <p class="mute" style="margin:0">Abre el archivo <b>sueno.txt</b> que va llenando tu automatización (iCloud Drive › Atajos), o pega su contenido.</p>
-      <div class="btns"><label class="btn primary" for="file">Cargar sueno.txt<input type="file" id="file" accept=".txt,text/plain"></label></div>
+      <div class="btns"><label class="btn primary" for="file">Cargar sueno.txt<input type="file" id="file" accept=".txt,.text,text/plain,application/octet-stream"></label></div>
       <textarea id="paste" placeholder="O pega aquí el registro"></textarea>
       <div class="btns"><button id="usePaste">Calcular con lo pegado</button><button id="clear">Borrar datos</button><button id="upd" type="button">Buscar actualización</button></div>
       <p class="status" id="status"></p>
@@ -303,15 +306,20 @@ function parseLine(raw) {
       const t = Date.parse(`${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${m[5]}:${m[6] || '00'}${off}`);
       return isNaN(t) ? null : t;
     }
-    return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
+    const q = s.slice(m.index + m[0].length).match(/^\s*([ap])\.?\s?m\b/i), H = +m[4];
+    return new Date(+m[1], m[2] - 1, +m[3], q && /p/i.test(q[1]) && H < 12 ? H + 12 : q && /a/i.test(q[1]) && H === 12 ? 0 : H, +m[5], +(m[6] || 0)).getTime();
   }
-  const low = s.toLowerCase();
+  const low = s.toLowerCase().replace(/\ba la\(s\)\s*/g, '').replace(/[\u00a0\u202f]/g, ' ');
   const ap = /\bp\.?\s?m\b\.?/.test(low) ? 'p' : /\ba\.?\s?m\b\.?/.test(low) ? 'a' : '';
   let y, mo, d, h, mi, se;
   m = low.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-  if (m) { d = +m[1]; mo = m[2] - 1; y = +m[3]; if (y < 100) y += 2000; h = +m[4]; mi = +m[5]; se = +(m[6] || 0); }
+  if (m) { d = +m[1]; mo = m[2] - 1; if (mo > 11 && d <= 12) { mo = d - 1; d = +m[2]; } y = +m[3]; if (y < 100) y += 2000; h = +m[4]; mi = +m[5]; se = +(m[6] || 0); }
   else {
     m = low.match(/(\d{1,2})\s+(?:de\s+)?([a-zé]{3,})\.?\s+(?:de\s+)?(\d{4}),?\s*(?:a las\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) {
+      const q = low.match(/([a-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4}),?\s*(?:at\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if (q) m = [q[0], q[2], q[1], q[3], q[4], q[5], q[6]];
+    }
     if (!m) return null;
     const k = m[2].slice(0, 3);
     if (!(k in MES)) return null;
@@ -363,8 +371,15 @@ function nights(ev, cfg, coverEnd) {
       const pts = [a], uses = [];
       for (let j = i; j < ev.length && ev[j] < b; j++) if (ev[j] >= a) { uses.push(ev[j]); if (ev[j] > a) pts.push(ev[j]); }
       pts.push(b);
-      const blocks = [];
+      let blocks = [];
       for (let k = 0; k + 1 < pts.length; k++) if (pts[k + 1] - pts[k] > thr) blocks.push({ s: pts[k], e: pts[k + 1], on: true });
+      // Sin ningún uso 12 h antes o 12 h después, el registro se cortó: eso no es sueño
+      const H12 = 43200000, prev = i > 0 ? ev[i - 1] : null, next = ev.find(v => v >= end);
+      const noBefore = a === start && start !== first && (prev == null || start - prev > H12);
+      const noAfter = b === end && (next == null ? coverEnd - end >= H12 : next - end > H12);
+      const nb = blocks.length;
+      blocks = blocks.filter(x => !(noBefore && x.s === a && !uses.includes(a)) && !(noAfter && x.e === b));
+      const cut = blocks.length < nb, gap = cut && !uses.length;
       if (cfg.mode === 'max' && blocks.length > 1) {
         const best = blocks.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p));
         blocks.forEach(x => { x.on = x === best; });
@@ -373,7 +388,7 @@ function nights(ev, cfg, coverEnd) {
       res.push({ day: new Date(D), start, end, a, b, uses, blocks,
         total: on.reduce((t, x) => t + x.e - x.s, 0),
         sleepAt: on.length ? on[0].s : null, wakeAt: on.length ? on[on.length - 1].e : null,
-        partial: a > start, open: end > coverEnd });
+        partial: a > start, open: end > coverEnd, cut, gap });
     }
     D = new Date(D.getFullYear(), D.getMonth(), D.getDate() + 1);
   }
@@ -532,7 +547,7 @@ function render() {
   const ns = nights(ev, st.cfg, cover);
   rawName = t => (st.app && st.app[Math.round(t / 1000)]) || '';
   nameOf = t => esc(rawName(t));
-  $('chip').textContent = empty ? 'Lista para esta noche' : `Cargado ${dShort(new Date(cover))}, ${ft(cover)}`;
+  $('chip').textContent = empty ? 'Sin datos' : `Cargado ${dShort(new Date(cover))}, ${ft(cover)}`;
   cur = ns.find(n => n.start === sel) || [...ns].reverse().find(n => n.total > 0) || ns[ns.length - 1] || null;
 
   if (cur) {
@@ -543,20 +558,21 @@ function render() {
     const on = cur.blocks.filter(b => b.on), off = cur.blocks.filter(b => !b.on);
     $('when').innerHTML = on.length
       ? `Dormiste de <b>${ft(cur.sleepAt)}</b> a <b>${ft(cur.wakeAt)}</b>${on.length > 1 ? ` en ${on.length} bloques` : ''}`
-      : `Sin tramos de más de ${durN(st.cfg.min)} sin usar el celular`;
+      : cur.gap ? 'No hay registro de esta noche' : `Sin tramos de más de ${durN(st.cfg.min)} sin usar el celular`;
     const notes = [];
+    if (cur.cut) notes.push('La automatización de Atajos no anotó nada en parte de esta noche, así que ese rato no se cuenta como sueño. Revisa que siga activa y en "Ejecutar de inmediato".');
     if (cur.open) notes.push(`Esta noche todavía no termina (se mide hasta las ${hl(new Date(2000, 0, 1, 0, hm(st.cfg.fin)))}). Vuelve a cargar tu sueno.txt después para verla completa.`);
     if (cur.partial) notes.push(`Tu registro empieza a las ${ft(cur.a)}; antes de eso no hay datos.`);
     if (off.length) notes.push(`Hubo ${off.length === 1 ? 'otro bloque' : 'otros bloques'} de ${off.map(b => durC(b.e - b.s)).join(', ')} que no se ${off.length === 1 ? 'sumó' : 'sumaron'} (en Ajustes elegiste solo el más largo).`);
     $('note').textContent = notes.filter(Boolean).join(' ');
   } else {
     const hi = hl(new Date(2000, 0, 1, 0, hm(st.cfg.ini))), hf = hl(new Date(2000, 0, 1, 0, hm(st.cfg.fin)));
-    $('nightLbl').textContent = empty ? 'Todo listo' : 'Sin noches todavía';
+    $('nightLbl').textContent = empty ? 'Falta cargar tu registro' : 'Sin noches todavía';
     $('total').textContent = '–';
     $('when').textContent = empty
-      ? `Esta noche tu iPhone anota solo cada vez que abres o cierras una app. Se mide de las ${hi} a las ${hf}.`
+      ? `Tu iPhone anota las horas en el archivo sueno, pero esta app no puede abrirlo sola. Toca "Cargar mi noche" y elígelo.`
       : `Tu registro todavía no cubre una noche completa (de las ${hi} a las ${hf}).`;
-    $('note').textContent = `Mañana después de las ${hf} toca "Cargar mi noche" y elige el archivo sueno (iCloud Drive › Shortcuts).`;
+    $('note').textContent = `El archivo está en iCloud Drive › Shortcuts (o Atajos). Hazlo cada día después de las ${hf}; si te saltas días, al cargarlo aparecen todas las noches que faltaban.`;
   }
 
   document.querySelector('.det').hidden = !cur;
@@ -567,7 +583,7 @@ function render() {
   detail(cur);
   appList(cur);
   weeksView(ns, cover, sample);
-  const done = ns.filter(n => !n.open && !n.partial && n.total > 0).slice(-7);
+  const done = ns.filter(n => !n.open && !n.partial && !n.cut && n.total > 0).slice(-7);
   const avgOf = f => done.reduce((t, n) => t + f(n), 0) / done.length;
   const clk = off => { const t = (hm(st.cfg.ini) + Math.round(off / 60000)) % 1440; return clock(Math.floor(t / 60), t % 60); };
   $('avg').textContent = done.length ? durC(avgOf(n => n.total)) : '–';
@@ -587,7 +603,7 @@ function render() {
     const d2 = nextDay(n.day);
     return `<button class="row${n === cur ? ' on' : ''}" type="button" data-k="${n.start}" aria-label="Noche al ${DIAS[d2.getDay()]} ${d2.getDate()}: ${n.total ? durL(n.total) : 'sin sueño'}">`
       + `<span class="d">${DIAS[d2.getDay()].slice(0, 3)} ${d2.getDate()}<small>${n.open ? 'en curso' : MESES[d2.getMonth()].slice(0, 3)}</small></span>`
-      + `<span class="track">${na}${bl}</span><span class="t">${n.total ? durC(n.total) : '–'}${stepsOf(n) != null ? `<small>${fmtN(stepsOf(n))} pasos</small>` : ''}</span></button>`;
+      + `<span class="track">${na}${bl}</span><span class="t">${n.total ? durC(n.total) : n.gap ? '<small style="color:var(--mute)">sin registro</small>' : '–'}${stepsOf(n) != null ? `<small>${fmtN(stepsOf(n))} pasos</small>` : ''}</span></button>`;
   }).join('') : '<p class="empty">Aquí aparecerán tus noches cuando cargues tu registro.</p>';
 
   if (!confirmClear) {
@@ -623,7 +639,7 @@ function appList(n) {
 function weeksView(ns, cover, sample) {
   const fin = hm(st.cfg.fin), cur = {};
   for (const n of ns) {
-    if (n.open || n.partial) continue;
+    if (n.open || n.partial || n.cut) continue;
     const w = nextDay(n.day), mon = new Date(w.getFullYear(), w.getMonth(), w.getDate() - ((w.getDay() + 6) % 7));
     const k = `${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`;
     const o = cur[k] || (cur[k] = { mon: mon.getTime(), tot: 0, c: 0, st: 0, sc: 0 });
@@ -688,13 +704,15 @@ function detail(n) {
   hr.innerHTML = r;
 }
 
+function say(text, bad) { const m = $('msg'); m.textContent = text; m.className = bad ? 'msg bad' : 'msg'; m.hidden = false; $('status').textContent = text; }
 function ingest(txt) {
   const nm = {}, sp = {}, arr = parseText(txt, nm, sp);
   st.steps = st.steps || {};
   for (const [k, v] of Object.entries(sp)) st.steps[k] = Math.max(st.steps[k] || 0, v);
   st.app = Object.assign(st.app || {}, nm);
-  if (!arr.length && Object.keys(sp).length) { save(); render(); $('status').textContent = `Listo: guardé los pasos de ${Object.keys(sp).length} día(s).`; return; }
-  if (!arr.length) { $('status').textContent = 'No encontré fechas en eso. Cada línea debe verse como 2026-12-11 01:05:00.'; return; }
+  if (!arr.length && Object.keys(sp).length) { save(); render(); say(`Listo: guardé los pasos de ${Object.keys(sp).length} día(s).`); return; }
+  if (!arr.length) { const l1 = String(txt).trim().split(/[\r\n]+/)[0] || '';
+    say(l1 ? `No pude leer las fechas de ese archivo. La primera línea dice: "${l1.slice(0, 80)}". Debe verse como 2026-12-11 01:05:00.` : 'Ese archivo está vacío: la automatización de Atajos no ha anotado nada.', true); return; }
   const set = new Set(st.ev);
   arr.forEach(v => set.add(v));
   st.ev = [...set].sort((a, b) => a - b);
@@ -706,20 +724,20 @@ function ingest(txt) {
   { const keep = Object.keys(st.steps).sort().slice(-60); for (const k of Object.keys(st.steps)) if (!keep.includes(k)) delete st.steps[k]; }
   sel = null; confirmClear = false;
   save(); render();
-  $('status').textContent = `Listo: leí ${arr.length} registros. Tienes ${st.ev.length} en total, del ${dShort(new Date(st.ev[0] * 1000))} al ${dShort(new Date(st.ev[st.ev.length - 1] * 1000))}.`;
+  say(`Listo: leí ${arr.length} registros. Tienes ${st.ev.length} en total, del ${dShort(new Date(st.ev[0] * 1000))} al ${dShort(new Date(st.ev[st.ev.length - 1] * 1000))}.`);
 }
 
 $('file').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
-  f.text().then(ingest).catch(() => { $('status').textContent = 'No pude leer ese archivo. Prueba pegando su contenido.'; });
+  f.text().then(ingest).catch(() => { say('No pude abrir ese archivo. Prueba pegando su contenido en "Tu registro".', true); });
   e.target.value = '';
 });
 $('usePaste').addEventListener('click', () => { ingest($('paste').value); });
 $('clear').addEventListener('click', () => {
   if (!confirmClear) { confirmClear = true; $('clear').textContent = 'Toca otra vez para borrar'; $('status').textContent = 'Se borrarán los registros guardados en esta página (tu sueno.txt no se toca).'; return; }
   confirmClear = false; $('clear').textContent = 'Borrar datos';
-  st.ev = []; st.app = {}; st.weeks = {}; st.steps = {}; st.loadedAt = 0; sel = null; save(); render();
+  st.ev = []; st.app = {}; st.weeks = {}; st.steps = {}; st.loadedAt = 0; sel = null; $('msg').hidden = true; save(); render();
 });
 for (const id of ['sIni', 'sFin', 'sMin', 'sMode']) $(id).addEventListener('change', () => {
   const ini = $('sIni').value || '23:00', fin = $('sFin').value || '12:00';
@@ -731,7 +749,7 @@ $('rows').addEventListener('click', e => {
   const r = e.target.closest('.row');
   if (!r) return;
   sel = +r.dataset.k; render();
-  if (window.innerWidth < 760) $('strip').scrollIntoView({ block: 'center' });
+  if (window.innerWidth < 760) $('nightLbl').scrollIntoView({ block: 'start' });
 });
 $('copyFmt').addEventListener('click', () => {
   const b = $('copyFmt');
@@ -743,6 +761,15 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
 if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) { navigator.serviceWorker.getRegistration().then(r => { if (r) r.update(); }).catch(() => {}); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 render();
+function fromLink() {
+  if (!location.hash.startsWith('#d=')) return;
+  const raw = location.hash.slice(3);
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  let t = raw; try { t = decodeURIComponent(raw); } catch (e) {}
+  ingest(t);
+}
+window.addEventListener('hashchange', fromLink);
+fromLink();
 }
 </script>
 </body>
