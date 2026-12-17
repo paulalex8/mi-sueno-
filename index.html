@@ -564,9 +564,14 @@ $('mkL').addEventListener('click', () => copy(LINK, () => { $('mkL').textContent
 $('mkOpen').addEventListener('click', () => { $('cfg').close(); $('auto').showModal(); });
 $('byHand').addEventListener('click', pick);
 $('load').addEventListener('click', pick);
+/* El texto puede venir antes, en medio o después de "d=" según dónde quedó el cursor en Atajos */
+function linkData(h) {
+  const m = h.match(/^#d=([^]*)$/) || h.match(/^#([^]*)d=$/) || h.match(/^#d([^]*)=$/);
+  return m ? m[1] : null;
+}
 function fromLink() {
-  if (!location.hash.startsWith('#d=')) return;
-  let t = location.hash.slice(3);
+  let t = linkData(location.hash);
+  if (t == null) return;
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   for (let k = 0; k < 3 && /%(25|0A|0D|20|3A)/i.test(t); k++) {
     try { t = decodeURIComponent(t); } catch (e) { t = t.replace(/%0D/gi, '').replace(/%0A/gi, '\n').replace(/%20/g, ' ').replace(/%3A/gi, ':'); }
