@@ -50,6 +50,7 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 .bt span,.bx span{position:absolute;white-space:nowrap}
 .tr{position:relative;height:66px;border-radius:14px;background:var(--track);overflow:hidden;cursor:pointer;touch-action:pan-y}
 .tr b{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--sleep);display:grid;place-items:center;font:700 15px/1 Sora,system-ui,sans-serif;color:#15122c;white-space:nowrap;overflow:hidden}
+.tr b span{position:relative;z-index:2;background:var(--sleep);padding:3px 5px;border-radius:6px}.tr b.q span,.tr b.no span{background:none}
 .tr b.q{background:none;border:2px dashed var(--sleep);color:var(--sleep2)}
 .tr b.no{background:#5f57a8;color:var(--ink)}
 .tr u{position:absolute;top:0;bottom:0;background:var(--use);min-width:2px}
@@ -92,6 +93,14 @@ dialog[open]{animation:up .22s ease-out}
 .shh h2:focus{outline:0}.shh h2{font-size:20px;font-weight:600}
 .sh .hrs{margin-top:8px}
 .sh h3{font:600 16px Sora,system-ui,sans-serif;margin:22px 0 4px}
+.chs{margin-top:14px}
+.ch{display:grid;grid-template-columns:78px minmax(0,1fr) 44px;gap:8px;align-items:center;min-height:50px;border-top:1px solid var(--line)}
+.ch:last-child{border-bottom:1px solid var(--line)}
+.ch b{font:700 17px Sora,system-ui,sans-serif;white-space:nowrap}
+.ch span{color:var(--mute);white-space:nowrap}
+.ch .ico{margin-right:-10px;color:var(--use)}
+.ch.del b,.ch.del span{text-decoration:line-through;color:var(--mute);opacity:.7}
+.ch.del .ico{color:var(--sleep2)}
 .ap{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--line)}
 .ap:first-of-type{border-top:0}
 .ap i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 15px Sora,system-ui,sans-serif;font-style:normal;color:#fff}
@@ -216,7 +225,9 @@ function parseText(txt, names, steps) {
 }
 const hm = str => { const [a, b] = String(str || '0:0').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
 // ev: ms timestamps sorted ascending; coverEnd: ms up to which the log is known (phone in use then)
-function nights(ev, cfg, coverEnd, known) {
+// Un cacho borrado a mano se reconoce aunque se vuelva a leer el registro
+const erased = (x, del) => !!del && del.some(d => Math.min(x.e, d[1]) - Math.max(x.s, d[0]) > (x.e - x.s) / 2);
+function nights(ev, cfg, coverEnd, known, del) {
   if (!ev.length) return [];
   const ini = hm(cfg.ini), fin = hm(cfg.fin), thr = cfg.min * 60000, span = fin > ini ? 0 : 1;
   const first = ev[0], f = new Date(first), res = [];
@@ -241,7 +252,8 @@ function nights(ev, cfg, coverEnd, known) {
       blocks = blocks.filter(x => !(noBefore && x.s === a && !uses.includes(a)) && !(noAfter && x.e === b));
       const cut = blocks.length < nb, gap = cut && !uses.length;
       for (const x of blocks) if (known != null && x.e > known + 60000) { x.prov = true; x.on = false; }
-      const sure = blocks.filter(x => !x.prov);
+      for (const x of blocks) if (erased(x, del)) { x.del = true; x.on = false; }
+      const sure = blocks.filter(x => !x.prov && !x.del);
       if (cfg.mode === 'max' && sure.length > 1) {
         const best = sure.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p));
         sure.forEach(x => { x.on = x === best; });
@@ -250,7 +262,7 @@ function nights(ev, cfg, coverEnd, known) {
       res.push({ day: new Date(D), start, end, a, b, uses, blocks,
         total: on.reduce((t, x) => t + x.e - x.s, 0),
         sleepAt: on.length ? on[0].s : null, wakeAt: on.length ? on[on.length - 1].e : null,
-        partial: a > start, open: end > coverEnd, cut, gap, prov: blocks.filter(x => x.prov).reduce((t, x) => t + x.e - x.s, 0) });
+        partial: a > start, open: end > coverEnd, cut, gap, prov: blocks.filter(x => x.prov && !x.del).reduce((t, x) => t + x.e - x.s, 0) });
     }
     D = new Date(D.getFullYear(), D.getMonth(), D.getDate() + 1);
   }
@@ -292,10 +304,10 @@ const SELF = 'Mi sueño';
 
 /* ---------- datos guardados ---------- */
 const KEY = 'mi-sueno-v2', obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
-let st = { ev: [], app: {}, days: {}, steps: {}, self: [], link: false, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
+let st = { ev: [], app: {}, days: {}, steps: {}, self: [], del: [], v: 0, link: false, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
 try {
   const j = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: obj(j.app), days: obj(j.days), steps: obj(j.steps), self: Array.isArray(j.self) ? j.self.filter(x => Array.isArray(x) && x[0] <= x[1]) : [], link: !!j.link, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
+  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: obj(j.app), days: obj(j.days), steps: obj(j.steps), self: Array.isArray(j.self) ? j.self.filter(x => Array.isArray(x) && x[0] <= x[1]) : [], del: Array.isArray(j.del) ? j.del.filter(x => Array.isArray(x) && x[0] < x[1]) : [], v: +j.v || 0, link: !!j.link, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
@@ -315,7 +327,7 @@ let ev = [], mine = new Set();
 const nameAt = t => st.app[Math.round(t / 1000)] || (mine.has(t) ? SELF : '');
 const keyOf = n => dk(new Date(n.end));
 function lastApps(n, now) {
-  const on = n.blocks.filter(b => b.on), pool = on.length ? on : n.blocks.filter(b => b.prov);
+  const on = n.blocks.filter(b => b.on), pool = on.length ? on : n.blocks.filter(b => b.prov && !b.del);
   const lim = pool.length ? pool.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p)).s : Math.min(n.end, now);
   const out = new Map(); let any = 0;
   for (let i = ev.length - 1; i >= 0 && ev[i] > lim - 12 * HOUR; i--) {
@@ -329,13 +341,19 @@ function lastApps(n, now) {
 function pack(n, now) {
   const L = lastApps(n, now), seen = new Set();
   for (const t of n.uses) seen.add(Math.round((t - n.start) / 60000));
-  return { s: n.start, e: n.end, t: n.total, b: n.blocks.map(b => [b.s, b.e, b.on ? 1 : 0]), u: [...seen], a: L.list, y: L.any };
+  return { s: n.start, e: n.end, t: n.total, b: n.blocks.map(b => [b.s, b.e, b.on || b.del ? 1 : 0]), u: [...seen], a: L.list, y: L.any };
 }
-const unpack = r => ({ start: r.s, end: r.e, a: r.s, b: r.e, total: r.t, prov: 0, open: false, gap: false, blocks: r.b.map(x => ({ s: x[0], e: x[1], on: !!x[2] })), uses: r.u.map(m => r.s + m * 60000), old: r });
+function unpack(r) {
+  const blocks = r.b.map(x => ({ s: x[0], e: x[1], on: !!x[2] }));
+  for (const b of blocks) if (erased(b, st.del)) { b.del = true; b.on = false; }
+  const left = blocks.filter(b => !b.del);
+  if (left.length && !left.some(b => b.on)) left.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p)).on = true;
+  return { start: r.s, end: r.e, a: r.s, b: r.e, total: left.reduce((t, b) => t + (b.on ? b.e - b.s : 0), 0), prov: 0, open: false, gap: false, blocks, uses: r.u.map(m => r.s + m * 60000), old: r };
+}
 function compute(now) {
   const self = selfEvents(st.self); mine = new Set(self);
   ev = [...new Set(st.ev.map(v => v * 1000).concat(self))].sort((a, b) => a - b);
-  return nights(ev, st.cfg, PHONE ? now + 1 : st.loadedAt || now, st.loadedAt);
+  return nights(ev, st.cfg, PHONE ? now + 1 : st.loadedAt || now, st.loadedAt, st.del);
 }
 const solid = n => !n.open && !n.partial && !n.cut && !n.prov;
 function remember(ns, now) { for (const n of ns) if (solid(n)) st.days[keyOf(n)] = pack(n, now); }
@@ -356,7 +374,7 @@ function render() {
 function tick(now) { const d = new Date(now), h = d.getHours(); $('lvClock').textContent = `${h % 12 || 12}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h < 12 ? 'am' : 'pm'}`; }
 function drawLive(now, ns) {
   const w = W.win, thr = st.cfg.min * 60000;
-  const n = (w && ns.find(x => x.start === w.start)) || [...ns].reverse().find(x => x.total > 0 || x.prov > 0) || null;
+  const n = (w && ns.find(x => x.start === w.start)) || [...ns].reverse().find(x => x.total > 0 || x.prov > 0 || x.blocks.some(b => b.del)) || null;
   $('live').classList.toggle('on', !!w);
   $('lvTag').textContent = w ? 'En vivo' : 'En espera';
   const up = !!n && !n.total && n.prov > 0, H = $('lvHrs');
@@ -386,13 +404,13 @@ function bar(n) {
     if (n.a > n.start) tr += `<em style="left:0;width:${pc(x(n.a))}"></em>`;
     if (n.b < n.end) tr += `<em style="left:${pc(x(n.b))};right:0"></em>`;
   }
-  for (const b of n.blocks) tr += `<b class="${b.prov ? 'q' : b.on ? '' : 'no'}" style="left:${pc(x(b.s))};width:${pc(x(b.e) - x(b.s))}">${x(b.e) - x(b.s) > (b.prov ? 19 : 14) ? hTiny(b.e - b.s) + (b.prov ? ' ?' : '') : ''}</b>`;
+  for (const b of n.blocks) if (!b.del) tr += `<b class="${b.prov ? 'q' : b.on ? '' : 'no'}" style="left:${pc(x(b.s))};width:${pc(x(b.e) - x(b.s))}">${x(b.e) - x(b.s) > (b.prov ? 19 : 14) ? `<span>${hTiny(b.e - b.s)}${b.prov ? ' ?' : ''}</span>` : ''}</b>`;
   let s = null, e = null; const put = () => { if (s != null) tr += `<u style="left:${pc(Math.min(x(s), 99.4))};width:${pc(x(e) - x(s))}"></u>`; };
   for (const u of n.uses) { if (s != null && u - e <= 240000) e = u; else { put(); s = e = u; } }
   put();
   const d = new Date(n.start), mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
   if (mid > n.start && mid < n.end) tr += `<s style="left:${pc(x(mid))}"></s>`;
-  const on = n.blocks.filter(b => b.on), L = on.length ? on : n.blocks.filter(b => b.prov);
+  const on = n.blocks.filter(b => b.on), L = on.length ? on : n.blocks.filter(b => b.prov && !b.del);
   let top = '';
   if (L.length) {
     const a = L[0].s, z = L[L.length - 1].e, xa = x(a), xz = x(z);
@@ -412,7 +430,7 @@ function probe(e) {
   const near = (n.end - n.start) / r.width * 7;
   let u = null; for (const v of n.uses) if (Math.abs(v - t) <= near && (u == null || Math.abs(v - t) < Math.abs(u - t))) u = v;
   const b = n.blocks.find(v => t >= v.s && t <= v.e);
-  const txt = n.gap || t < n.a || t > n.b ? 'sin datos' : u != null ? nameAt(u) || 'usaste el celular' : b ? (b.prov ? 'por confirmar' : 'dormido') : 'despierto';
+  const txt = n.gap || t < n.a || t > n.b ? 'sin datos' : u != null ? nameAt(u) || 'usaste el celular' : b ? (b.del ? 'borrado' : b.prov ? 'por confirmar' : 'dormido') : 'despierto';
   let tip = box.querySelector('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip); }
   tip.textContent = `${ft(u != null ? u : t)} · ${txt}`;
   const w = tip.offsetWidth / 2; tip.style.left = Math.min(r.width - w, Math.max(w, f * r.width)) + 'px';
@@ -466,20 +484,33 @@ function drawWeeks(now) {
 /* Detalle de un día */
 const APAL = ['#7c6cf0', '#c9573d', '#1f8a74', '#c24488', '#2f79bd', '#9a6c14', '#68751c', '#a3522e'];
 const apCol = nm => { let h = 0; for (const c of nm) h = (h * 31 + c.charCodeAt(0)) >>> 0; return APAL[h % APAL.length]; };
+const ICO = { x: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', u: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>' };
+const ico = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+let dayKey = '';
+function toggleChunk(a, z) {
+  const b = { s: a, e: z };
+  if (erased(b, st.del)) st.del = st.del.filter(d => !erased(b, [d])); else st.del.push([a, z]);
+  const now = Date.now(); remember(compute(now), now); save(); render(); fillDay(dayKey);
+}
 function openDay(k) {
+  if (!N.get(k)) return;
+  fillDay(k); $('day').showModal(); $('day').scrollTop = 0;
+}
+function fillDay(k) {
   const n = N.get(k); if (!n) return;
+  dayKey = k;
   const z = new Date(n.end), up = !n.total && n.prov > 0, A = n.old ? { list: n.old.a, any: n.old.y } : lastApps(n, Date.now());
   const dz = `${DIAS[z.getDay()]} ${z.getDate()} de ${MESES[z.getMonth()]}`;
   $('dT').textContent = dz.charAt(0).toUpperCase() + dz.slice(1);
   const stp = st.steps[dk(new Date(n.start))];
   let h = n.gap || (n.cut && !n.total) ? '<p class="st">Sin registro de esta noche</p>' : `<div class="hrs${up ? ' maybe' : ''}">${hBig(up ? n.prov : n.total, up)}</div>${up ? '<p class="st">Por confirmar</p>' : n.open ? '<p class="st">En curso</p>' : ''}`;
   h += bar(n);
+  if (n.blocks.length) h += `<div class="chs">${n.blocks.map(b => `<div class="ch${b.del ? ' del' : ''}"><b>${hMid(b.e - b.s)}</b><span>${ft(b.s)} – ${ft(b.e)}</span><button class="ico" data-s="${b.s}" data-e="${b.e}" aria-label="${b.del ? 'Deshacer' : 'Borrar'} ${hMid(b.e - b.s)}">${ico(b.del ? 'u' : 'x')}</button></div>`).join('')}</div>`;
   h += '<h3>Últimas apps antes de dormir</h3>';
   if (A.list.length) h += A.list.map(([nm, t]) => `<div class="ap"><i style="background:${apCol(nm)}">${esc((nm.trim()[0] || '?').toUpperCase())}</i><span>${esc(nm)}</span><time>${ft(t)}</time></div>`).join('');
-  else h += `<p class="none">${A.any ? `Último uso: ${ft(A.any)}. Tu registro no trae el nombre de la app.` : 'Sin datos'}</p>`;
+  else h += `<p class="none">${A.any ? `${st.v < 17 ? 'Toca Actualizar en la pantalla principal para leerlas.' : `Último uso: ${ft(A.any)}. Tu registro no trae el nombre de la app.`}` : 'Sin datos'}</p>`;
   if (stp != null) h += `<h3>Pasos del ${DIAS[new Date(n.start).getDay()]}</h3><p class="none">${Number(stp).toLocaleString('es-MX')}</p>`;
   $('dB').innerHTML = h;
-  $('day').showModal(); $('day').scrollTop = 0;
 }
 
 /* ---------- cargar ---------- */
@@ -496,7 +527,7 @@ function ingest(txt) {
   }
   Object.assign(st.app, nm);
   st.ev = [...new Set(st.ev.concat(arr))].sort((a, b) => a - b);
-  st.loadedAt = now;
+  st.loadedAt = now; st.v = 17;
   remember(compute(now), now);
   const cut = Math.floor((now - KEEP) / 1000);
   st.ev = st.ev.filter(v => v >= cut);
@@ -526,6 +557,7 @@ function fromLink() {
 
 /* ---------- botones ---------- */
 $('cal').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) openDay(b.dataset.k); });
+$('dB').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) toggleChunk(+b.dataset.s, +b.dataset.e); });
 $('mPrev').addEventListener('click', () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); render(); });
 $('mNext').addEventListener('click', () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); render(); });
 $('gear').addEventListener('click', () => $('cfg').showModal());
@@ -539,7 +571,7 @@ let sure = false;
 $('clear').addEventListener('click', () => {
   if (!sure) { sure = true; $('clear').textContent = 'Toca otra vez para borrar'; setTimeout(() => { sure = false; $('clear').textContent = 'Borrar datos'; }, 4000); return; }
   sure = false; $('clear').textContent = 'Borrar datos';
-  Object.assign(st, { ev: [], app: {}, days: {}, steps: {}, self: [], link: false, loadedAt: 0 }); ses = null; month = null;
+  Object.assign(st, { ev: [], app: {}, days: {}, steps: {}, self: [], del: [], v: 0, link: false, loadedAt: 0 }); ses = null; month = null;
   save(); render(); $('cfg').close(); say('Datos borrados');
 });
 $('ver').addEventListener('click', () => {
