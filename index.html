@@ -64,8 +64,9 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 .mh button{color:var(--ink)}.mh button:last-child,.top .ico,.shh .ico{margin-right:-10px}.mh button:disabled{opacity:.25;cursor:default}
 .ma{margin:2px 0 14px;color:var(--mute)}
 .ma b{font:700 17px Sora,system-ui,sans-serif;color:var(--ink)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.cal>span{text-align:center;font-size:13px;color:var(--mute);padding-bottom:2px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px 5px}
+.cal em{margin:-6px;border:2.5px solid var(--c);border-radius:18px;pointer-events:none}
+.cal>span{text-align:center;font-size:13px;color:var(--mute);margin-bottom:-6px}
 .d{min-height:60px;padding:7px 0 8px;border-radius:12px;border:1.5px solid transparent;background:none;flex-direction:column;justify-content:space-between;font-size:13px;color:var(--mute)}
 .d b{font:700 13px/1 Sora,system-ui,sans-serif;letter-spacing:-.03em}
 .d:disabled{cursor:default}
@@ -77,11 +78,15 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 .d.run{border:2.5px solid var(--use)}.d.run:not(.l1):not(.l2):not(.l3):not(.l4):not(.l5){color:var(--use)}
 /* semanas */
 .sec h2{font-size:22px;font-weight:700;margin-bottom:10px}
-.w{display:grid;grid-template-columns:92px minmax(0,1fr) 78px;gap:12px;align-items:center;min-height:44px}
-.w span{font-size:15px;color:var(--mute);white-space:nowrap}
-.w i{height:12px;border-radius:0 4px 4px 0;background:var(--sleep);display:block}
-.w b{font:700 16px Sora,system-ui,sans-serif;text-align:right;white-space:nowrap}
-.w.now span{color:var(--ink);font-weight:700}
+.w{border:2px solid var(--c);border-radius:18px;padding:14px 16px 15px;margin-top:12px}
+.wt{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.wt strong{font:700 17px Sora,system-ui,sans-serif;letter-spacing:-.01em}
+.wt span{font-size:15px;color:var(--mute)}
+.wb{height:10px;border-radius:5px;background:var(--track);margin:12px 0 14px;overflow:hidden}
+.wb i{display:block;height:100%;border-radius:5px;background:var(--c)}
+.ws{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px}
+.ws b{display:block;font:700 18px/1.2 Sora,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.ws span{font-size:14px;color:var(--mute)}
 .none{color:var(--mute);margin:0}
 /* hojas */
 dialog{border:0;padding:0;color:var(--ink);background:var(--panel);width:100%;max-width:560px;margin:auto auto 0;border-radius:26px 26px 0 0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
@@ -471,9 +476,13 @@ function drawMonth(now) {
   $('mName').textContent = `${MESES[M]} ${Y}`;
   $('mPrev').disabled = month <= first; $('mNext').disabled = month >= cur;
   $('mPrev').hidden = $('mNext').hidden = first >= cur;
-  let h = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(v => `<span aria-hidden="true">${v}</span>`).join('');
+  let h = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((v, i) => `<span aria-hidden="true" style="grid-area:1/${i + 1}">${v}</span>`).join('');
   const list = [], today = dk(new Date(now)), run = W.win ? dk(new Date(W.win.end)) : '';
-  for (let i = (new Date(Y, M, 1).getDay() + 6) % 7; i > 0; i--) h += '<span></span>';
+  const lead = (new Date(Y, M, 1).getDay() + 6) % 7, at = d => [2 + Math.floor((lead + d - 1) / 7), 1 + (lead + d - 1) % 7];
+  for (const w of weekRows(now)) {
+    const a = Math.max(1, 1 - lead + 7 * w.i), z = Math.min(len, 7 - lead + 7 * w.i);
+    h += `<em style="grid-area:${at(a)[0]}/${at(a)[1]}/auto/${at(z)[1] + 1};--c:${w.color}"></em>`;
+  }
   for (let d = 1; d <= len; d++) {
     const k = dk(new Date(Y, M, d)), n = N.get(k), live = k === run, ok = good(n);
     if (ok) list.push(n);
@@ -483,21 +492,40 @@ function drawMonth(now) {
     else if (ok) { c += ' v l1'; v = '0h'; }
     else if (n && !live) { c += ' v'; v = '–'; }
     if (live) { c += ' run'; if (!v) v = '•'; } else if (k === today) c += ' t';
-    h += `<button class="${c}" data-k="${k}"${n ? '' : ' disabled'} aria-label="${d} de ${MESES[M]}${v ? `, ${n && n.total ? hMid(n.total) : 'sin confirmar'}` : ''}"><span>${d}</span><b>${v}</b></button>`;
+    h += `<button class="${c}" style="grid-area:${at(d).join('/')}" data-k="${k}"${n ? '' : ' disabled'} aria-label="${d} de ${MESES[M]}${v ? `, ${n && n.total ? hMid(n.total) : 'sin confirmar'}` : ''}"><span>${d}</span><b>${v}</b></button>`;
   }
   $('cal').innerHTML = h;
   $('mAvg').innerHTML = list.length ? `<b>${hMid(avgOf(list))}</b> de promedio · ${list.length} ${list.length === 1 ? 'noche' : 'noches'}` : 'Todavía sin noches completas';
 }
-function drawWeeks(now) {
+/* Un color por semana, siempre el mismo aunque la semana caiga entre dos meses */
+const WCOL = ['#17a896', '#c98f12', '#e2558f', '#4aa52f', '#3f8ff0', '#e0603f'];
+const wcolor = m => WCOL[((Math.round((Date.UTC(m.getFullYear(), m.getMonth(), m.getDate()) - Date.UTC(2026, 0, 5)) / (7 * DAY)) + 3) % 6 + 6) % 6];
+function weekRows(now) {
   const Y = month.getFullYear(), M = month.getMonth(), end = new Date(Y, M + 1, 0), rows = [];
   const nowK = dk(new Date(W.win ? W.win.end : now));
-  for (let m = new Date(Y, M, 1 - (new Date(Y, M, 1).getDay() + 6) % 7); m <= end; m = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 7)) {
-    const l = []; let here = false;
-    for (let i = 0; i < 7; i++) { const k = dk(new Date(m.getFullYear(), m.getMonth(), m.getDate() + i)), n = N.get(k); if (k === nowK) here = true; if (good(n)) l.push(n); }
-    if (l.length) rows.push({ m, z: new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6), avg: avgOf(l), here });
+  for (let i = 0, m = new Date(Y, M, 1 - (new Date(Y, M, 1).getDay() + 6) % 7); m <= end; i++, m = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 7)) {
+    const l = []; let here = false, any = false;
+    for (let d = 0; d < 7; d++) { const k = dk(new Date(m.getFullYear(), m.getMonth(), m.getDate() + d)), n = N.get(k); if (k === nowK) here = true; if (n) any = true; if (good(n)) l.push(n); }
+    if (l.length || (here && any)) rows.push({ i, m, z: new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6), l, here, color: wcolor(m) });
   }
-  const top = Math.max(10 * HOUR, ...rows.map(r => r.avg)), mm = d => MESES[d.getMonth()].slice(0, 3);
-  $('weeks').innerHTML = rows.length ? rows.reverse().map(r => `<div class="w${r.here ? ' now' : ''}"><span>${r.here ? 'Esta semana' : r.m.getMonth() === r.z.getMonth() ? `${r.m.getDate()}–${r.z.getDate()} ${mm(r.z)}` : `${r.m.getDate()} ${mm(r.m)}–${r.z.getDate()} ${mm(r.z)}`}</span><i style="width:${(r.avg / top * 100).toFixed(1)}%"></i><b>${hMid(r.avg)}</b></div>`).join('') : '<p class="none">Todavía sin noches completas</p>';
+  return rows;
+}
+/* Hora promedio: se cuenta desde la medianoche anterior para que 11:50 pm y 12:10 am promedien 12:00 am */
+function clockAvg(l, pick) {
+  const v = [];
+  for (const n of l) { const on = n.blocks.filter(b => b.on); if (!on.length) continue; const d = new Date(n.start); v.push(pick(on) - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()); }
+  if (!v.length) return '–';
+  const t = Math.round(v.reduce((a, b) => a + b, 0) / v.length / 60000) % 1440, h = Math.floor(t / 60);
+  return `${h % 12 || 12}:${pad(t % 60)} ${h < 12 ? 'am' : 'pm'}`;
+}
+function drawWeeks(now) {
+  const rows = weekRows(now), top = Math.max(10 * HOUR, ...rows.map(r => r.l.length ? avgOf(r.l) : 0)), mm = d => MESES[d.getMonth()].slice(0, 3);
+  $('weeks').innerHTML = rows.length ? rows.reverse().map(r => {
+    const avg = r.l.length ? avgOf(r.l) : 0, range = r.m.getMonth() === r.z.getMonth() ? `${r.m.getDate()}–${r.z.getDate()} ${mm(r.z)}` : `${r.m.getDate()} ${mm(r.m)} – ${r.z.getDate()} ${mm(r.z)}`;
+    const cell = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
+    return `<div class="w" style="--c:${r.color}"><div class="wt"><strong>${r.here ? 'Esta semana' : range}</strong>${r.here ? `<span>${range}</span>` : ''}</div><div class="wb"><i style="width:${(avg / top * 100).toFixed(1)}%"></i></div>`
+      + `<div class="ws">${cell(r.l.length ? hMid(avg) : '–', 'Sueño')}${cell(clockAvg(r.l, on => on[0].s), 'Te duermes')}${cell(clockAvg(r.l, on => on[on.length - 1].e), 'Despiertas')}</div></div>`;
+  }).join('') : '<p class="none">Todavía sin noches completas</p>';
 }
 
 /* Detalle de un día */
