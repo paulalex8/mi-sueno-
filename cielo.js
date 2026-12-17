@@ -35,7 +35,7 @@ function cielo(proj, o) {
 function aurora(cv, seed, a = 1) {
   const w = cv.width, h = cv.height, c = cv.getContext('2d'); if (!c) return;
   const ray = document.createElement('canvas'); ray.width = 1; ray.height = 64; const r = ray.getContext('2d'), g = r.createLinearGradient(0, 0, 0, 64);
-  for (const [p, q] of [[0, 'rgba(92,60,170,0)'], [.3, 'rgba(84,72,178,.34)'], [.62, 'rgba(30,132,150,.6)'], [.9, 'rgba(48,190,132,.95)'], [1, 'rgba(48,190,132,0)']]) g.addColorStop(p, q);
+  for (const [p, q] of [[0, 'rgba(80,62,130,0)'], [.3, 'rgba(74,70,138,.34)'], [.62, 'rgba(44,110,122,.6)'], [.9, 'rgba(66,150,116,.95)'], [1, 'rgba(66,150,116,0)']]) g.addColorStop(p, q);
   r.fillStyle = g; r.fillRect(0, 0, 1, 64); c.clearRect(0, 0, w, h); c.globalCompositeOperation = 'lighter';
   const S = Math.sin, N = 1500;
   for (let k = 0; k < 3; k++) { const z = seed * 1.7 + k * 2.3;
