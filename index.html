@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@300;400;500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Noche apagada: pizarra de fondo, azul acero = sueño, cobre = celular en uso. Sin neón */
-:root{color-scheme:dark;--bg:#081226;--deep:#050c1a;--panel:#0c1a33;--line:#1f3d61;--ink:#f4f8fc;--mute:#9db8d2;--sleep:#3f8fca;--sleep2:#93cdf0;--use:#e0954a;--track:#12274a;--cy:#4f97c4;
+/* Noche apagada: pizarra de fondo, los tres de la aurora: azul = dormido, verde = apps, violeta = celular apagado. Sin neón */
+:root{color-scheme:dark;--bg:#081226;--deep:#050c1a;--panel:#0c1a33;--line:#1f3d61;--ink:#f4f8fc;--mute:#9db8d2;--sleep:#4a94e0;--sleep2:#93cdf0;--use:#3db589;--off:#7a4db5;--track:#12274a;--cy:#4f97c4;
 --h1:#13304f;--h2:#194873;--h3:#23649b;--h4:#4795cf;--h5:#74b9e6}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -87,13 +87,15 @@ text{font:500 11.5px Oxanium,system-ui,sans-serif;fill:#a5cdea;text-anchor:middl
 .bt{position:relative;height:22px;font:600 14px/18px Oxanium,system-ui,sans-serif;color:var(--sleep2)}
 .bt span,.bx span{position:absolute;white-space:nowrap}
 .tr{position:relative;height:66px;border-radius:14px;background:var(--track);overflow:hidden;cursor:pointer;touch-action:pan-y}
-.tr b{position:absolute;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#3a86c2,#5aa8de);display:grid;place-items:center;font:700 15px/1 Oxanium,system-ui,sans-serif;color:#06101f;white-space:nowrap;overflow:hidden}
-.tr b span{position:relative;z-index:2;background:#4a97d0;padding:3px 5px;border-radius:6px}.tr b.q span,.tr b.no span{background:none}
-.tr b.q{background:none;border:2px dashed var(--sleep);color:var(--sleep2)}
-.tr b.no{background:#23496f;color:var(--ink)}
+.tr b{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#4189d8,#549ee8);display:grid;place-items:center;font:700 15px/1 Oxanium,system-ui,sans-serif;color:#06101f;white-space:nowrap;overflow:hidden}
+.tr b span{position:relative;z-index:2;background:#4b94e0;padding:3px 5px;border-radius:6px}.tr b.q span,.tr b.no span{background:none}
+.tr b.q{background:none;border-radius:8px;border:2px dashed var(--sleep);color:var(--sleep2)}
+.tr b.no{background:var(--off);color:#fff}
 .tr u{position:absolute;top:0;bottom:0;background:var(--use);min-width:2px}
 .tr em{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.07) 5px 10px)}
 .tr s{position:absolute;top:0;bottom:0;width:2px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.75) 0 5px,transparent 5px 10px);z-index:1}
+.tr i{position:absolute;top:0;bottom:0;background:var(--off)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:var(--ink)}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:12px;height:12px;border-radius:4px;background:var(--sleep)}.lg .u{background:var(--use)}.lg .o{background:var(--off)}
 .bx{position:relative;height:20px;margin-top:6px;font-size:13px;color:var(--mute)}
 .tip{position:absolute;z-index:3;top:-12px;transform:translateX(-50%);background:#f4f8fc;color:#06101f;font-weight:700;font-size:14px;padding:6px 10px;border-radius:10px;white-space:nowrap;pointer-events:none}
 /* calendario */
@@ -175,7 +177,7 @@ dialog[open]{animation:up .22s ease-out}
 .ch:last-child{border-bottom:1px solid var(--line)}
 .ch b{font:700 17px Oxanium,system-ui,sans-serif;white-space:nowrap}
 .ch span{color:var(--mute);white-space:nowrap}
-.ch .ico{margin-right:-10px;color:var(--use)}
+.ch .ico{margin-right:-10px;color:var(--mute)}
 .ch.del b,.ch.del span{text-decoration:line-through;color:var(--mute);opacity:.7}
 .ch.del .ico{color:var(--sleep2)}
 .ap{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;border-top:1px solid var(--line)}
@@ -257,8 +259,8 @@ summary::-webkit-details-marker{display:none}
 <input type="file" id="file" accept=".txt,.text,text/plain,application/octet-stream" tabindex="-1" aria-hidden="true">
 <button class="toast" id="toast" role="status" hidden></button>
 
-<script src="cielo.js?v=28"></script>
-<script src="rutinas.js?v=28"></script>
+<script src="cielo.js?v=29"></script>
+<script src="rutinas.js?v=29"></script>
 <script>
 {
 /*CORE*/
@@ -354,7 +356,7 @@ function nights(ev, cfg, coverEnd, known, del) {
       const noAfter = b === end && (next == null ? coverEnd - end >= H12 : next - end > H12);
       const nb = blocks.length;
       blocks = blocks.filter(x => !(noBefore && x.s === a && !uses.includes(a)) && !(noAfter && x.e === b));
-      const cut = blocks.length < nb, gap = cut && !uses.length;
+      const cut = blocks.length < nb, gap = cut && !uses.length, lost = cut ? pts.slice(0, -1).map((p, k) => [p, pts[k + 1]]).filter(([p, q]) => q - p > thr && !blocks.some(x => x.s === p)) : [];
       for (const x of blocks) if (known != null && x.e > known + 60000) { x.prov = true; x.on = false; }
       for (const x of blocks) if (erased(x, del)) { x.del = true; x.on = false; }
       const sure = blocks.filter(x => !x.prov && !x.del);
@@ -365,7 +367,7 @@ function nights(ev, cfg, coverEnd, known, del) {
       const on = blocks.filter(x => x.on);
       res.push({ day: new Date(D), start, end, a, b, uses, blocks,
         total: on.reduce((t, x) => t + x.e - x.s, 0),
-        sleepAt: on.length ? on[0].s : null, wakeAt: on.length ? on[on.length - 1].e : null,
+        lost, kn: known, sleepAt: on.length ? on[0].s : null, wakeAt: on.length ? on[on.length - 1].e : null,
         partial: a > start, open: end > coverEnd, cut, gap, prov: blocks.filter(x => x.prov && !x.del).reduce((t, x) => t + x.e - x.s, 0) });
     }
     D = new Date(D.getFullYear(), D.getMonth(), D.getDate() + 1);
@@ -501,20 +503,22 @@ function drawLive(now, ns) {
   drawRut(now); turnSky(now); tick(now);
 }
 
-/* El reactor: mismos datos que la barra, en anillo. Azul dormido, ámbar celular en uso */
+/* El reactor: mismos datos que la barra, en anillo. Azul dormido, verde apps, violeta celular apagado */
 function dial(n, now) {
   const R = 119, A0 = -158, SW = 316, pt = (a, r) => { const v = (a - 90) * Math.PI / 180; return `${(r * Math.cos(v)).toFixed(2)} ${(r * Math.sin(v)).toFixed(2)}`; };
   const arc = (f, g, r = R) => `M${pt(A0 + SW * f, r)}A${r} ${r} 0 ${SW * (g - f) > 180 ? 1 : 0} 1 ${pt(A0 + SW * g, r)}`;
-  let h = `<defs><linearGradient id="slp" gradientUnits="userSpaceOnUse" x1="-120" y1="60" x2="110" y2="-60"><stop offset="0" stop-color="#2f79b8"/><stop offset="1" stop-color="#63b0e4"/></linearGradient></defs><g fill="none"><path d="${arc(0, 1)}" stroke="#12274a" stroke-width="17" stroke-linecap="round"/>`;
+  const seg = (f, g) => arc(f < .003 ? -.016 : f, g > .997 ? 1.016 : g); // llega hasta la punta redonda
+  let h = `<defs><mask id="rg" maskUnits="userSpaceOnUse" x="-150" y="-150" width="300" height="300"><path d="${arc(0, 1)}" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/></mask><linearGradient id="slp" gradientUnits="userSpaceOnUse" x1="-120" y1="60" x2="110" y2="-60"><stop offset="0" stop-color="#4189d8"/><stop offset="1" stop-color="#549ee8"/></linearGradient></defs><g fill="none"><path d="${arc(0, 1)}" stroke="#12274a" stroke-width="17" stroke-linecap="round"/>`;
   if (n) {
     const x = t => Math.min(1, Math.max(0, (t - n.start) / (n.end - n.start)));
-    if (!n.gap) h += `<path d="${arc(x(n.a), x(n.b))}" stroke="#1a355c" stroke-width="17"/>`;
+    h += '<g mask="url(#rg)">';
+    for (const [p, q] of offs(n)) h += `<path d="${seg(x(p), x(q))}" stroke="#7a4db5" stroke-width="17"/>`;
     for (const b of n.blocks) if (!b.del) h += b.prov
-      ? `<path d="${arc(x(b.s), x(b.e))}" stroke="#3f8fca" stroke-width="15" stroke-dasharray="3 5" opacity=".8"/>`
-      : `<path d="${arc(x(b.s), x(b.e))}" stroke="${b.on ? 'url(#slp)' : '#23496f'}" stroke-width="17"/>`;
-    let s = null, e = null; const put = () => { if (s != null) h += `<path d="${arc(x(s), Math.min(1, Math.max(x(e), x(s) + .0035)))}" stroke="#e0954a" stroke-width="17"/>`; };
+      ? `<path d="${arc(x(b.s), x(b.e))}" stroke="#4a94e0" stroke-width="15" stroke-dasharray="3 5" opacity=".8"/>`
+      : `<path d="${seg(x(b.s), x(b.e))}" stroke="${b.on ? 'url(#slp)' : '#7a4db5'}" stroke-width="17"/>`;
+    let s = null, e = null; const put = () => { if (s != null) h += `<path d="${seg(x(s), Math.min(1, Math.max(x(e), x(s) + .0035)))}" stroke="#3db589" stroke-width="17"/>`; };
     for (const u of n.uses) { if (s != null && u - e <= 240000) e = u; else { put(); s = e = u; } }
-    put();
+    put(); h += '</g>';
     if (now > n.start && now < n.end) { const a = A0 + SW * x(now); h += `<path d="M${pt(a, R - 15)}L${pt(a, R + 15)}" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>`; }
     const d = new Date(n.start); let tk = '';
     for (let t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()).getTime(); t <= n.end; t += HOUR) if (t >= n.start) { const a = A0 + SW * x(t); tk += `M${pt(a, R - 13)}L${pt(a, R - (new Date(t).getHours() % 3 ? 16 : 20))}`; }
@@ -524,7 +528,15 @@ function dial(n, now) {
 }
 
 /* La barra: azul dormido, ámbar celular en uso; se toca o se recorre con el dedo */
-const BARS = new Map(); let barId = 0;
+const BARS = new Map(); /* Celular apagado: ratos confirmados sin abrir ni cerrar ninguna app que no llegan a contar como sueño */
+function offs(n) {
+  if (n.gap) return [];
+  let L = [[n.a, Math.min(n.b, n.kn != null ? Math.max(n.kn, n.a) : n.b)]];
+  for (const [p, q] of [...(n.lost || []), ...n.blocks.filter(b => b.prov && !b.del).map(b => [b.s, b.e])]) L = L.flatMap(([a, b]) => q <= a || p >= b ? [[a, b]] : [[a, p], [q, b]]);
+  return L.filter(([a, b]) => b - a > 1000);
+}
+const KEY3 = '<div class="lg"><span><i></i>Dormido</span><span><i class="u"></i>Apps</span><span><i class="o"></i>Celular apagado</span></div>';
+let barId = 0;
 function bar(n) {
   const sp = n.end - n.start, x = t => (t - n.start) / sp * 100, pc = v => v.toFixed(2) + '%';
   const id = 'b' + (++barId); BARS.set(id, n); if (BARS.size > 12) BARS.delete(BARS.keys().next().value);
@@ -534,6 +546,7 @@ function bar(n) {
     if (n.a > n.start) tr += `<em style="left:0;width:${pc(x(n.a))}"></em>`;
     if (n.b < n.end) tr += `<em style="left:${pc(x(n.b))};right:0"></em>`;
   }
+  for (const [p, q] of offs(n)) tr += `<i style="left:${pc(x(p))};width:${pc(x(q) - x(p))}"></i>`;
   for (const b of n.blocks) if (!b.del) tr += `<b class="${b.prov ? 'q' : b.on ? '' : 'no'}" style="left:${pc(x(b.s))};width:${pc(x(b.e) - x(b.s))}">${x(b.e) - x(b.s) > (b.prov ? 19 : 14) ? `<span>${hTiny(b.e - b.s)}${b.prov ? ' ?' : ''}</span>` : ''}</b>`;
   let s = null, e = null; const put = () => { if (s != null) tr += `<u style="left:${pc(Math.min(x(s), 99.4))};width:${pc(x(e) - x(s))}"></u>`; };
   for (const u of n.uses) { if (s != null && u - e <= 240000) e = u; else { put(); s = e = u; } }
@@ -550,19 +563,21 @@ function bar(n) {
   const hl = t => { const h = new Date(t).getHours(), m = new Date(t).getMinutes(); return `${h % 12 || 12}${m ? ':' + pad(m) : ''} ${h < 12 ? 'am' : 'pm'}`; };
   let ax = `<span style="left:0">${hl(n.start)}</span><span style="right:0">${hl(n.end)}</span>`;
   for (let t = mid; t < n.end; t += 3 * HOUR) if (t - n.start >= 2.4 * HOUR && n.end - t >= 2.4 * HOUR) ax += `<span style="left:${pc(x(t))};transform:translateX(-50%)">${hl(t)}</span>`;
-  return `<div class="bar" data-b="${id}" role="img" aria-label="${L.length ? `${n.total ? 'Dormiste' : 'Por confirmar'} de ${ft(L[0].s)} a ${ft(L[L.length - 1].e)}` : 'Sin sueño'}"><div class="bt">${top}</div><div class="tr">${tr}</div><div class="bx">${ax}</div></div>`;
+  return `<div class="bar" data-b="${id}" role="img" aria-label="${L.length ? `${n.total ? 'Dormiste' : 'Por confirmar'} de ${ft(L[0].s)} a ${ft(L[L.length - 1].e)}` : 'Sin sueño'}"><div class="bt">${top}</div><div class="tr">${tr}</div><div class="bx">${ax}</div>${KEY3}</div>`;
 }
 let tipT = 0;
 function probe(e) {
   const tr = e.target.closest && e.target.closest('.tr'); if (!tr) return;
   const box = tr.parentNode, n = BARS.get(box.dataset.b); if (!n) return;
   const r = tr.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), t = n.start + f * (n.end - n.start);
-  const near = (n.end - n.start) / r.width * 7;
+  const near = (n.end - n.start) / r.width * 3;
   let u = null; for (const v of n.uses) if (Math.abs(v - t) <= near && (u == null || Math.abs(v - t) < Math.abs(u - t))) u = v;
   const b = n.blocks.find(v => t >= v.s && t <= v.e);
-  const txt = n.gap || t < n.a || t > n.b ? 'sin datos' : u != null ? nameAt(u) || 'usaste el celular' : b ? (b.del ? 'borrado' : b.prov ? 'por confirmar' : 'dormido') : 'despierto';
+  const off = u == null && offs(n).find(v => t >= v[0] && t <= v[1]); let o0 = 0, o1 = 0;
+  if (off) { o0 = off[0]; o1 = off[1]; for (const v of [...n.uses, ...n.blocks.flatMap(q => [q.s, q.e])]) { if (v <= t && v > o0) o0 = v; if (v > t && v < o1) o1 = v; } }
+  const txt = n.open && t > n.b ? 'todavía no llega' : n.gap || t < n.a || t > n.b ? 'sin datos' : u != null ? nameAt(u) || 'usaste el celular' : b ? (b.del ? 'borrado' : b.prov ? 'por confirmar' : 'dormido') : off ? 'celular apagado' : 'sin datos';
   let tip = box.querySelector('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip); }
-  tip.textContent = `${ft(u != null ? u : t)} · ${txt}`;
+  tip.textContent = off && txt === 'celular apagado' ? `Celular apagado, ${ft(o0)} a ${ft(o1)}` : `${ft(u != null ? u : t)} · ${txt}`;
   const w = tip.offsetWidth / 2; tip.style.left = Math.min(r.width - w, Math.max(w, f * r.width)) + 'px';
   clearTimeout(tipT); tipT = setTimeout(() => tip.remove(), 2400);
 }
