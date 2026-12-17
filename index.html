@@ -7,38 +7,53 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi sueño">
-<meta name="theme-color" content="#0f0c24">
+<meta name="theme-color" content="#0b0f2b">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-512.png">
 <link rel="manifest" href="manifest.json">
 <title>Mi sueño</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* Paleta de noche: índigo de fondo, lila = sueño, durazno = celular en uso */
 :root{color-scheme:dark;--bg:#15122c;--deep:#0f0c24;--panel:#1f1b40;--line:#332e5e;--ink:#f2eeff;--mute:#aaa3d2;--sleep:#9d94ff;--sleep2:#c9c3ff;--use:#ffb38c;--track:#2a2553;
 --h1:#2b2660;--h2:#3d3687;--h3:#564db0;--h4:#8a80ee;--h5:#b3abff}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
+html{background:#0b0f2b}
+body{margin:0;color:var(--ink);position:relative;isolation:isolate;background:linear-gradient(180deg,#0b0f2b 0,#14123a 420px,#1a1642 1100px,#241b4d 100%)}
 body{font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,.num{font-family:Sora,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
-main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 20px) max(18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(18px,env(safe-area-inset-left,0px));display:grid;gap:30px}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 20px) max(18px,env(safe-area-inset-right,0px)) 30px max(18px,env(safe-area-inset-left,0px));display:grid;gap:34px}
 button,.btn{font:600 15px/1 "Nunito Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;touch-action:manipulation}
 button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sleep2);outline-offset:2px}
 .ico{width:44px;padding:0;border-color:transparent;background:none;color:var(--mute)}
 .top{display:flex;align-items:center;justify-content:space-between}
-.top h1{font-size:28px;font-weight:700}
+.top{margin-bottom:34px}
+.top h1{font-size:30px;font-weight:500}
+/* cielo: la luna respira despacio, casi todo lo demás se queda quieto */
+.sky{position:absolute;inset:0 0 auto;height:620px;z-index:-1;overflow:hidden;pointer-events:none}
+.sky svg{position:absolute;inset:0;width:100%;height:100%}
+.sky .sts{height:calc(env(safe-area-inset-top,0px) + 170px)}
+.star{fill:#e4e1ff}
+.tw{animation:tw 7s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15}}
+.moon{position:absolute;top:calc(env(safe-area-inset-top,0px) + 44px);left:50%;margin-left:min(calc(50vw - 150px),122px);width:108px;height:108px}
+.moon::before{content:"";position:absolute;inset:-92px;border-radius:50%;background:radial-gradient(closest-side,rgba(250,240,214,.34),rgba(178,168,255,.14) 46%,transparent);animation:br 9s ease-in-out infinite}
+@keyframes br{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.08);opacity:1}}
+.land{position:relative;height:250px;margin-top:-30px;overflow:hidden;z-index:-1}
+.land svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
+.sig{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 34px);margin:0;font:500 12px/1.4 Sora,system-ui,sans-serif;color:#c3bcf0;text-align:right}
 /* en vivo */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px 18px 18px}
+.card{background:rgba(32,28,74,.78);border:1px solid rgba(164,154,240,.22);border-radius:22px;padding:16px 18px 18px}
 .lvh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--mute)}
 .lvh i{width:10px;height:10px;border-radius:50%;background:var(--mute)}
 .lvh .num{margin-left:auto;font-size:16px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .on .lvh{color:var(--use)}.on .lvh i{background:var(--use);animation:p 1.6s ease-in-out infinite}
 @keyframes p{50%{opacity:.25}}
-.hrs{font:700 58px/1 Sora,system-ui,sans-serif;letter-spacing:-.03em;margin-top:16px;white-space:nowrap}
-.hrs small{font-size:.4em;font-weight:600;color:var(--mute);margin:0 .34em 0 .1em;letter-spacing:0}
+.hrs{font:300 66px/1 Sora,system-ui,sans-serif;letter-spacing:-.045em;margin-top:16px;white-space:nowrap}
+.hrs small{font-size:.36em;font-weight:400;color:var(--mute);margin:0 .34em 0 .1em;letter-spacing:0}
 .hrs .up{margin:0 .4em 0 0}
 .hrs.maybe{color:var(--sleep2)}
 .st{font-size:15.5px;text-wrap:balance;margin:8px 0 0;color:var(--mute)}
@@ -60,7 +75,7 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 .tip{position:absolute;z-index:3;top:-12px;transform:translateX(-50%);background:#fff;color:#15122c;font-weight:700;font-size:14px;padding:6px 10px;border-radius:10px;white-space:nowrap;pointer-events:none}
 /* calendario */
 .mh{display:flex;align-items:center;gap:4px}
-.mh h2{font-size:22px;font-weight:700;flex:1;text-transform:capitalize}
+.mh h2{font-size:23px;font-weight:500;flex:1;text-transform:capitalize}
 .mh button{color:var(--ink)}.mh button:last-child,.top .ico,.shh .ico{margin-right:-10px}.mh button:disabled{opacity:.25;cursor:default}
 .ma{margin:2px 0 14px;color:var(--mute)}
 .ma b{font:700 17px Sora,system-ui,sans-serif;color:var(--ink)}
@@ -77,8 +92,8 @@ button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible
 .d.t{border:2px solid var(--ink)}
 .d.run{border:2.5px solid var(--use)}.d.run:not(.l1):not(.l2):not(.l3):not(.l4):not(.l5){color:var(--use)}
 /* semanas */
-.sec h2{font-size:22px;font-weight:700;margin-bottom:10px}
-.w{border:2px solid var(--c);border-radius:18px;padding:14px 16px 15px;margin-top:12px}
+.sec h2{font-size:23px;font-weight:500;margin-bottom:10px}
+.w{background:rgba(32,28,74,.5);border:2px solid var(--c);border-radius:18px;padding:14px 16px 15px;margin-top:12px}
 .wt{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .wt strong{font:700 17px Sora,system-ui,sans-serif;letter-spacing:-.01em}
 .wt span{font-size:15px;color:var(--mute)}
@@ -95,7 +110,7 @@ dialog[open]{animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sh{padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 26px)}
 .shh{display:flex;align-items:center;justify-content:space-between}
-.shh h2:focus{outline:0}.shh h2{font-size:20px;font-weight:600}
+.shh h2:focus{outline:0}.shh h2{font-size:20px;font-weight:500}
 .sh .hrs{margin-top:8px}
 .sh h3{font:600 16px Sora,system-ui,sans-serif;margin:22px 0 4px}
 .chs{margin-top:14px}
@@ -124,12 +139,13 @@ details{margin-top:14px;border-top:1px solid var(--line)}
 summary{min-height:48px;display:flex;align-items:center;color:var(--sleep2);font-weight:600;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
 .pri{background:var(--sleep);border-color:var(--sleep);color:#15122c}
-#file{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#file{position:fixed;top:0;left:0;opacity:0;width:1px;height:1px;pointer-events:none}
 .toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:max-content;max-width:min(520px,calc(100% - 32px));background:#fff;color:#15122c;border:0;border-radius:14px;padding:13px 16px;font:600 15px/1.35 "Nunito Sans",system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;display:block;min-height:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><svg class="sts" viewBox="0 0 560 170" preserveAspectRatio="xMidYMin slice"><circle class="star tw" cx="348" cy="113" r="1.8" opacity="0.95" style="animation-delay:-0.0s"/><circle class="star" cx="524" cy="112" r="1.3" opacity="0.95"/><circle class="star" cx="20" cy="73" r="0.8" opacity="0.65"/><circle class="star" cx="362" cy="136" r="0.7" opacity="0.65"/><circle class="star" cx="209" cy="131" r="1.0" opacity="0.65"/><circle class="star" cx="304" cy="88" r="0.7" opacity="0.65"/><circle class="star" cx="105" cy="131" r="1.0" opacity="0.65"/><circle class="star" cx="81" cy="95" r="0.8" opacity="0.65"/><circle class="star tw" cx="77" cy="146" r="0.7" opacity="0.65" style="animation-delay:-6.6s"/><circle class="star" cx="546" cy="131" r="0.9" opacity="0.65"/><circle class="star" cx="488" cy="96" r="0.8" opacity="0.65"/><circle class="star" cx="96" cy="26" r="0.7" opacity="0.65"/><circle class="star" cx="187" cy="124" r="1.3" opacity="0.95"/><circle class="star" cx="6" cy="103" r="0.9" opacity="0.65"/><circle class="star" cx="40" cy="57" r="0.9" opacity="0.65"/><circle class="star" cx="269" cy="51" r="1.0" opacity="0.65"/><circle class="star tw" cx="265" cy="31" r="0.9" opacity="0.65" style="animation-delay:-6.2s"/><circle class="star" cx="542" cy="8" r="1.8" opacity="0.95"/><circle class="star" cx="307" cy="66" r="1.0" opacity="0.65"/><circle class="star" cx="323" cy="6" r="0.7" opacity="0.65"/><circle class="star" cx="531" cy="22" r="0.8" opacity="0.65"/><circle class="star" cx="517" cy="142" r="0.9" opacity="0.65"/><circle class="star" cx="287" cy="134" r="0.9" opacity="0.65"/><circle class="star" cx="479" cy="10" r="0.7" opacity="0.65"/><circle class="star tw" cx="119" cy="79" r="0.9" opacity="0.65" style="animation-delay:-5.8s"/><circle class="star" cx="511" cy="54" r="1.8" opacity="0.95"/><circle class="star" cx="47" cy="27" r="1.8" opacity="0.95"/><circle class="star" cx="175" cy="75" r="1.8" opacity="0.95"/><circle class="star" cx="31" cy="148" r="1.3" opacity="0.95"/><circle class="star" cx="514" cy="10" r="1.8" opacity="0.95"/><circle class="star" cx="332" cy="125" r="1.0" opacity="0.65"/><circle class="star" cx="363" cy="26" r="1.8" opacity="0.95"/><circle class="star tw" cx="63" cy="68" r="0.8" opacity="0.65" style="animation-delay:-5.4s"/><circle class="star" cx="346" cy="30" r="1.3" opacity="0.95"/><circle class="star" cx="254" cy="76" r="1.8" opacity="0.95"/><circle class="star" cx="263" cy="136" r="0.7" opacity="0.65"/><circle class="star" cx="212" cy="148" r="0.8" opacity="0.65"/><circle class="star" cx="350" cy="77" r="0.9" opacity="0.65"/><circle class="star" cx="282" cy="14" r="0.9" opacity="0.65"/><circle class="star" cx="272" cy="117" r="1.8" opacity="0.95"/><circle class="star tw" cx="474" cy="74" r="0.9" opacity="0.65" style="animation-delay:-5.0s"/><circle class="star" cx="513" cy="30" r="1.8" opacity="0.95"/><circle class="star" cx="252" cy="58" r="0.9" opacity="0.65"/><circle class="star" cx="521" cy="74" r="1.8" opacity="0.95"/><circle class="star" cx="48" cy="102" r="1.0" opacity="0.65"/><circle class="star" cx="325" cy="102" r="1.0" opacity="0.65"/><circle class="star" cx="483" cy="44" r="0.7" opacity="0.65"/><circle class="star" cx="423" cy="31" r="1.8" opacity="0.95"/><circle class="star tw" cx="129" cy="13" r="0.8" opacity="0.65" style="animation-delay:-4.6s"/><circle class="star" cx="270" cy="85" r="1.0" opacity="0.65"/><circle class="star" cx="135" cy="136" r="0.7" opacity="0.65"/><circle class="star" cx="476" cy="131" r="1.8" opacity="0.95"/><circle class="star" cx="24" cy="94" r="0.7" opacity="0.65"/><circle class="star" cx="529" cy="48" r="0.9" opacity="0.65"/></svg><div class="moon"><svg viewBox="-54 -54 108 108"><defs><clipPath id="lit"><path id="moonLit"/></clipPath><radialGradient id="mg" cx=".4" cy=".36" r=".75"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#eadfc4"/></radialGradient></defs><circle r="40" fill="#25244f"/><g clip-path="url(#lit)"><circle r="40" fill="url(#mg)"/><g fill="#d3c6a6" opacity=".5"><circle cx="14" cy="-16" r="7"/><circle cx="23" cy="6" r="4.4"/><circle cx="8" cy="17" r="8.5"/><circle cx="-13" cy="-10" r="9"/><circle cx="-20" cy="14" r="5"/><circle cx="-2" cy="-29" r="3.4"/></g></g></svg></div></div>
 <main>
   <header class="top">
     <h1>Mi sueño</h1>
@@ -152,6 +168,14 @@ summary::-webkit-details-marker{display:none}
 
   <section class="sec"><h2>Promedio por semana</h2><div id="weeks"></div></section>
 </main>
+<footer class="land"><svg viewBox="0 0 560 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a58a8" stop-opacity="0"/><stop offset="1" stop-color="#6a58a8" stop-opacity=".55"/></linearGradient></defs>
+<rect y="40" width="560" height="150" fill="url(#mist)"/>
+<path d="M0 138C60 104 118 92 176 118c42 19 66 10 112-14 56-29 102-22 148 4 46 26 84 20 124 2v140H0z" fill="#3d3273"/>
+<path d="M0 172c70-32 128-26 190-4 58 20 104 18 162-8 70-31 140-26 208 10v80H0z" fill="#2a2358"/>
+<path d="M0 204c84-22 156-20 236-6 96 17 200 14 324-12v64H0z" fill="#191640"/>
+<g><path d="M167 166l19-15 19 15v21h-38z" fill="#15122f"/><path d="M163 168l23-18 23 18" fill="none" stroke="#0f0d26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="181" y="169" width="10" height="11" rx="1.5" fill="#ffb38c"/><path d="M186 169v11M181 174.500h10" stroke="#15122f" stroke-width="1.200"/></g>
+<g fill="#110e2c"><path d="M232 196l10-34 10 34zM246 200l12-44 12 44zM118 194l8-28 8 28z"/></g></svg>
+<p class="sig">Gomez Industries Corporation technologies</p></footer>
 
 <dialog id="day" aria-labelledby="dT"><div class="sh"><div class="shh"><h2 id="dT" tabindex="-1" autofocus></h2><button class="ico" data-x aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="dB"></div></div></dialog>
 
@@ -674,6 +698,22 @@ function fromLink() {
   if (/^sueno(\.txt)?$/i.test(t)) { say('El atajo mandó el nombre del archivo, no su contenido. Agrega "Obtener texto de la entrada" antes de "Codificar URL".', true); return; }
   st.link = true; ingest(t);
 }
+
+/* Luna de hoy: posición real de la Luna respecto al Sol (fórmula de Meeus) */
+function moonPhase(t) {
+  const T = (t / DAY + 2440587.5 - 2451545) / 36525, q = Math.PI / 180, sin = v => Math.sin(v * q);
+  const D = 297.8501921 + 445267.1114034 * T, S = 357.5291092 + 35999.0502909 * T, L = 134.9633964 + 477198.8675055 * T;
+  const e = D + 6.289 * sin(L) - 2.1 * sin(S) + 1.274 * sin(2 * D - L) + .658 * sin(2 * D) + .214 * sin(2 * L) + .11 * sin(D);
+  return (e / 360 % 1 + 1) % 1; // 0 nueva, .25 cuarto creciente, .5 llena, .75 menguante
+}
+function drawMoon(t) {
+  const age = moonPhase(t), grow = age < .5, k = Math.cos(2 * Math.PI * (grow ? age : 1 - age)), R = 40;
+  const el = $('moonLit');
+  el.setAttribute('d', `M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${(Math.abs(k) * R).toFixed(2)} ${R} 0 0 ${k > 0 ? 0 : 1} 0 ${-R}Z`);
+  el.setAttribute('transform', `rotate(-18)${grow ? '' : ' scale(-1 1)'}`);
+  return age;
+}
+drawMoon(Date.now());
 
 /* ---------- botones ---------- */
 $('cal').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) openDay(b.dataset.k); });

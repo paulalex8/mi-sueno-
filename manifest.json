@@ -1,1 +1,1 @@
-{"name":"Mi sueño","short_name":"Mi sueño","start_url":"./","scope":"./","display":"standalone","background_color":"#15122c","theme_color":"#0f0c24","icons":[{"src":"icon-180.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Mi sueño","short_name":"Mi sueño","start_url":"./","scope":"./","display":"standalone","background_color":"#0b0f2b","theme_color":"#0b0f2b","icons":[{"src":"icon-180.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
