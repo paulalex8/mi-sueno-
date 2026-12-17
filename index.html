@@ -101,9 +101,10 @@ dialog[open]{animation:up .22s ease-out}
 .ch .ico{margin-right:-10px;color:var(--use)}
 .ch.del b,.ch.del span{text-decoration:line-through;color:var(--mute);opacity:.7}
 .ch.del .ico{color:var(--sleep2)}
-.ap{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--line)}
+.ap{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;border-top:1px solid var(--line)}
 .ap:first-of-type{border-top:0}
-.ap i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 15px Sora,system-ui,sans-serif;font-style:normal;color:#fff}
+.ap i{width:38px;height:38px;border-radius:9px;overflow:hidden;display:grid;place-items:center;background:var(--line);font:700 16px Sora,system-ui,sans-serif;font-style:normal;color:var(--ink)}
+.ap img{width:100%;height:100%;display:block;object-fit:cover}
 .ap span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap time{font:600 15px Sora,system-ui,sans-serif;color:var(--mute);white-space:nowrap}
 .set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
@@ -341,6 +342,8 @@ function visit() {
 let ev = [], mine = new Set();
 const nameAt = t => st.app[Math.round(t / 1000)] || (mine.has(t) ? SELF : '');
 const keyOf = n => dk(new Date(n.end));
+// Abrir esta app desde su atajo anota Atajos y Safari: eso no cuenta como app usada
+const byOpening = (nm, t) => /^(safari|atajos|shortcuts)$/i.test(nm.trim()) && st.self.some(x => x[0] >= t - 5000 && x[0] - t < 60000);
 function lastApps(n, now) {
   const on = n.blocks.filter(b => b.on), pool = on.length ? on : n.blocks.filter(b => b.prov && !b.del);
   const lim = pool.length ? pool.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p)).s : Math.min(n.end, now);
@@ -349,7 +352,8 @@ function lastApps(n, now) {
     if (ev[i] > lim) continue;
     if (!any) any = ev[i];
     const nm = nameAt(ev[i]);
-    if (nm && !out.has(nm)) { out.set(nm, ev[i]); if (out.size === 5) break; }
+    if (!nm || nm === SELF || byOpening(nm, ev[i])) continue;
+    if (!out.has(nm)) { out.set(nm, ev[i]); if (out.size === 5) break; }
   }
   return { list: [...out], any };
 }
@@ -497,8 +501,6 @@ function drawWeeks(now) {
 }
 
 /* Detalle de un día */
-const APAL = ['#7c6cf0', '#c9573d', '#1f8a74', '#c24488', '#2f79bd', '#9a6c14', '#68751c', '#a3522e'];
-const apCol = nm => { let h = 0; for (const c of nm) h = (h * 31 + c.charCodeAt(0)) >>> 0; return APAL[h % APAL.length]; };
 const ICO = { x: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', u: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>' };
 const ico = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 let dayKey = '';
@@ -506,6 +508,69 @@ function toggleChunk(a, z) {
   const b = { s: a, e: z };
   if (erased(b, st.del)) st.del = st.del.filter(d => !erased(b, [d])); else st.del.push([a, z]);
   const now = Date.now(); remember(compute(now), now); save(); render(); fillDay(dayKey);
+}
+/*ICONOS*/
+/* Ícono oficial de cada app, pedido a la App Store por su nombre y guardado en el teléfono */
+const plain = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, ' ').trim();
+const BUNDLE = {};
+for (const [id, names] of Object.entries({
+  'com.apple.mobilesafari': 'safari', 'com.apple.MobileSMS': 'mensajes|messages', 'com.apple.mobilephone': 'telefono|phone', 'com.apple.camera': 'camara|camera',
+  'com.apple.mobileslideshow': 'fotos|photos', 'com.apple.shortcuts': 'atajos|shortcuts', 'com.apple.DocumentsApp': 'archivos|files', 'com.apple.mobilenotes': 'notas|notes',
+  'com.apple.mobiletimer': 'reloj|clock', 'com.apple.calculator': 'calculadora|calculator', 'com.apple.mobilecal': 'calendario|calendar', 'com.apple.reminders': 'recordatorios|reminders',
+  'com.apple.mobilemail': 'mail|correo', 'com.apple.Maps': 'mapas|maps', 'com.apple.Music': 'musica|music|apple music', 'com.apple.weather': 'clima|weather|tiempo', 'com.apple.facetime': 'facetime',
+  'com.apple.Health': 'salud|health', 'com.apple.Passbook': 'wallet|cartera|billetera', 'com.apple.findmy': 'encontrar|buscar|find my', 'com.apple.podcasts': 'podcasts', 'com.apple.tv': 'tv|apple tv',
+  'com.apple.iBooks': 'libros|books', 'com.apple.Translate': 'traducir|translate', 'com.apple.VoiceMemos': 'notas de voz|voice memos', 'com.apple.stocks': 'bolsa|stocks', 'com.apple.Home': 'casa|home',
+  'com.apple.Fitness': 'fitness|condicion fisica|actividad', 'com.apple.compass': 'brujula|compass', 'com.apple.measure': 'medicion|medidas|measure', 'com.apple.tips': 'consejos|tips',
+  'com.apple.freeform': 'freeform', 'com.apple.journal': 'diario|journal', 'com.apple.Passwords': 'contrasenas|passwords',
+  'net.whatsapp.WhatsApp': 'whatsapp', 'net.whatsapp.WhatsAppSMB': 'wa business|whatsapp business', 'com.zhiliaoapp.musically': 'tiktok', 'com.burbn.instagram': 'instagram', 'com.google.ios.youtube': 'youtube',
+  'com.google.ios.youtubemusic': 'yt music|youtube music', 'com.atebits.Tweetie2': 'x|twitter', 'com.spotify.client': 'spotify', 'com.facebook.Facebook': 'facebook', 'com.facebook.Messenger': 'messenger',
+  'ph.telegra.Telegraph': 'telegram', 'com.google.Gmail': 'gmail', 'com.google.Maps': 'google maps', 'com.google.chrome.ios': 'chrome', 'com.google.GoogleMobile': 'google', 'com.google.Drive': 'drive|google drive',
+  'com.google.photos': 'google fotos|google photos', 'com.google.gemini': 'gemini', 'com.openai.chat': 'chatgpt', 'com.anthropic.claude': 'claude', 'ai.x.GrokApp': 'grok', 'com.amazon.echo': 'alexa|amazon alexa',
+  'com.microsoft.msedge': 'edge', 'com.netflix.Netflix': 'netflix', 'com.burbn.barcelona': 'threads', 'com.microsoft.Office.Outlook': 'outlook', '': 'app store|configuracion|ajustes|settings',
+})) for (const n of names.split('|')) BUNDLE[n] = id;
+function pickApp(name, list) {
+  const n = plain(name);
+  let best = null, top = 0;
+  for (const a of list) {
+    const full = plain(a.trackName || ''), head = plain(String(a.trackName || '').split(/[:\-–—|(,]/)[0]);
+    const bare = full.replace(/^(microsoft|google|amazon|apple) /, '');
+    const sc = full === n || head === n ? 3 : bare === n ? 2.5 : full.startsWith(n + ' ') || head.startsWith(n + ' ') ? 2 : head && n.startsWith(head + ' ') ? 1 : 0;
+    if (sc > top) { top = sc; best = a; }
+  }
+  return best;
+}
+const IKEY = 'mi-sueno-iconos';
+let ICON = {}; try { ICON = obj(JSON.parse(localStorage.getItem(IKEY) || '{}')); } catch (e) {}
+const asking = new Map();
+async function iconOf(name) {
+  const n = plain(name); if (!n) return '';
+  if (name === SELF) return 'icon-180.png';
+  if (BUNDLE[n] === '') return '';
+  const c = ICON[n], age = c ? Date.now() - c[1] : Infinity;
+  if (c && age < (c[0] ? 45 : 2) * DAY) return c[0];
+  if (asking.has(n)) return asking.get(n);
+  const job = (async () => {
+    const base = 'https://itunes.apple.com/', id = BUNDLE[n];
+    const res = await fetch(id ? `${base}lookup?bundleId=${id}&country=mx` : `${base}search?term=${encodeURIComponent(name)}&country=mx&entity=software&limit=10`);
+    if (!res.ok) throw new Error(res.status);
+    const list = (await res.json()).results || [], a = id ? list[0] : pickApp(name, list);
+    const u = a && a.artworkUrl100 ? a.artworkUrl100.replace(/\/\d+x\d+bb\.(jpg|png|webp)$/, '/144x144bb.png') : '';
+    ICON[n] = [u, Date.now()]; try { localStorage.setItem(IKEY, JSON.stringify(ICON)); } catch (e) {}
+    return u;
+  })().catch(() => (c ? c[0] : '')).finally(() => asking.delete(n));
+  asking.set(n, job);
+  return job;
+}
+/*FIN ICONOS*/
+async function dress(box) {
+  for (const el of box.querySelectorAll('i[data-n]')) {
+    const nm = el.dataset.n, letter = () => { el.textContent = (nm.trim()[0] || '?').toUpperCase(); };
+    const u = await iconOf(nm);
+    if (!el.isConnected) return;
+    if (!u) { letter(); continue; }
+    const im = new Image(); im.alt = ''; im.decoding = 'async';
+    im.onload = () => el.replaceChildren(im); im.onerror = letter; im.src = u;
+  }
 }
 function openDay(k) {
   if (!N.get(k)) return;
@@ -522,10 +587,10 @@ function fillDay(k) {
   h += bar(n);
   if (n.blocks.length) h += `<div class="chs">${n.blocks.map(b => `<div class="ch${b.del ? ' del' : ''}"><b>${hMid(b.e - b.s)}</b><span>${ft(b.s)} – ${ft(b.e)}</span><button class="ico" data-s="${b.s}" data-e="${b.e}" aria-label="${b.del ? 'Deshacer' : 'Borrar'} ${hMid(b.e - b.s)}">${ico(b.del ? 'u' : 'x')}</button></div>`).join('')}</div>`;
   h += '<h3>Últimas apps antes de dormir</h3>';
-  if (A.list.length) h += A.list.map(([nm, t]) => `<div class="ap"><i style="background:${apCol(nm)}">${esc((nm.trim()[0] || '?').toUpperCase())}</i><span>${esc(nm)}</span><time>${ft(t)}</time></div>`).join('');
+  if (A.list.length) h += A.list.map(([nm, t]) => `<div class="ap"><i data-n="${esc(nm)}"></i><span>${esc(nm)}</span><time>${ft(t)}</time></div>`).join('');
   else h += `<p class="none">${A.any ? `${st.v < 17 ? 'Toca Actualizar en la pantalla principal para leerlas.' : `Último uso: ${ft(A.any)}. Tu registro no trae el nombre de la app.`}` : 'Sin datos'}</p>`;
   if (stp != null) h += `<h3>Pasos del ${DIAS[new Date(n.start).getDay()]}</h3><p class="none">${Number(stp).toLocaleString('es-MX')}</p>`;
-  $('dB').innerHTML = h;
+  $('dB').innerHTML = h; dress($('dB'));
 }
 
 /* ---------- cargar ---------- */
