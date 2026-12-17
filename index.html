@@ -110,6 +110,13 @@ dialog[open]{animation:up .22s ease-out}
 .set label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 .set input,.set select{font:16px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:46px;width:100%;-webkit-appearance:none;appearance:none}
 .act{display:grid;gap:10px}
+.wide{width:100%;min-height:50px;margin-top:14px}
+.lead{margin:10px 0 2px;color:var(--mute)}
+.how{margin:16px 0 4px;padding-left:24px;display:grid;gap:10px}
+.how li::marker{color:var(--sleep2);font-weight:700}
+details{margin-top:14px;border-top:1px solid var(--line)}
+summary{min-height:48px;display:flex;align-items:center;color:var(--sleep2);font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
 .pri{background:var(--sleep);border-color:var(--sleep);color:#15122c}
 #file{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:max-content;max-width:min(520px,calc(100% - 32px));background:#fff;color:#15122c;border:0;border-radius:14px;padding:13px 16px;font:600 15px/1.35 "Nunito Sans",system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;display:block;min-height:0}
@@ -142,6 +149,14 @@ dialog[open]{animation:up .22s ease-out}
 
 <dialog id="day" aria-labelledby="dT"><div class="sh"><div class="shh"><h2 id="dT" tabindex="-1" autofocus></h2><button class="ico" data-x aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="dB"></div></div></dialog>
 
+<dialog id="auto" aria-labelledby="aT"><div class="sh"><div class="shh"><h2 id="aT" tabindex="-1" autofocus>Siempre actualizada</h2><button class="ico" data-x aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="lead">Se hace una sola vez. Crea un atajo que abre la app ya con tus datos al momento.</p>
+  <button class="pri wide" id="mk">Copiar texto y abrir Atajos</button>
+  <ol class="how"><li>Pega el texto donde pide describir el atajo</li><li>Córrelo una vez y elige <b>Permitir siempre</b></li><li>Agrégalo a tu pantalla de inicio y entra siempre desde ahí</li></ol>
+  <details><summary>No me sale dónde pegar</summary><ol class="how"><li>Agrega <b>Obtener archivo</b> y escribe <b>sueno.txt</b></li><li>Agrega <b>Codificar URL</b></li><li>Agrega <b>Abrir URL</b>, pega el enlace y junto, sin espacio, pon <b>Texto codificado en URL</b></li></ol><button class="wide" id="mkL">Copiar enlace</button></details>
+  <button class="wide" id="byHand">Solo cargar a mano esta vez</button>
+</div></dialog>
+
 <dialog id="cfg" aria-labelledby="cT"><div class="sh"><div class="shh"><h2 id="cT" tabindex="-1" autofocus>Ajustes</h2><button class="ico" data-x aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="set">
     <label>Empieza<input type="time" id="sIni"></label>
@@ -149,7 +164,7 @@ dialog[open]{animation:up .22s ease-out}
     <label>Mínimo sin usarlo (min)<input type="number" id="sMin" min="10" max="600" step="5" inputmode="numeric"></label>
     <label>Varios tramos<select id="sMode"><option value="sum">Sumarlos</option><option value="max">Solo el más largo</option></select></label>
   </div>
-  <div class="act"><button class="pri" id="load">Cargar archivo sueno</button><button id="ver">Buscar actualización</button><button id="clear">Borrar datos</button></div>
+  <div class="act"><button class="pri" id="mkOpen">Que se actualice sola</button><button id="load">Cargar archivo sueno</button><button id="ver">Buscar actualización</button><button id="clear">Borrar datos</button></div>
 </div></dialog>
 
 <input type="file" id="file" accept=".txt,.text,text/plain,application/octet-stream" tabindex="-1" aria-hidden="true">
@@ -538,9 +553,16 @@ const pick = () => $('file').click();
 $('file').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
   f.text().then(ingest).catch(() => say('No pude abrir ese archivo', true));
-  e.target.value = ''; if ($('cfg').open) $('cfg').close();
+  e.target.value = ''; for (const id of ['cfg', 'auto']) if ($(id).open) $(id).close();
 });
-$('upd').addEventListener('click', () => { if (st.link) location.href = 'shortcuts://run-shortcut?name=Mi%20sue%C3%B1o'; else pick(); });
+$('upd').addEventListener('click', () => { if (st.link) location.href = 'shortcuts://run-shortcut?name=Mi%20sue%C3%B1o'; else if (PHONE) $('auto').showModal(); else pick(); });
+const LINK = 'https://paulalex8.github.io/mi-sueno-/#d=';
+const ASK = `Crea un atajo llamado Mi sueño con estas acciones. 1) Obtén el archivo sueno.txt de la carpeta Shortcuts de iCloud Drive, sin mostrar el selector de archivos. 2) Obtén el texto de ese archivo. 3) Codifica ese texto como URL. 4) Abre la URL ${LINK} seguida, sin espacio, del texto codificado.`;
+const copy = (text, then) => { const no = () => say('No se pudo copiar', true); try { navigator.clipboard.writeText(text).then(then, no); } catch (e) { no(); } };
+$('mk').addEventListener('click', () => copy(ASK, () => { $('mk').textContent = 'Copiado, abriendo Atajos…'; setTimeout(() => { $('mk').textContent = 'Copiar texto y abrir Atajos'; }, 4000); location.href = 'shortcuts://create-shortcut'; }));
+$('mkL').addEventListener('click', () => copy(LINK, () => { $('mkL').textContent = 'Enlace copiado'; setTimeout(() => { $('mkL').textContent = 'Copiar enlace'; }, 3000); }));
+$('mkOpen').addEventListener('click', () => { $('cfg').close(); $('auto').showModal(); });
+$('byHand').addEventListener('click', pick);
 $('load').addEventListener('click', pick);
 function fromLink() {
   if (!location.hash.startsWith('#d=')) return;
@@ -561,7 +583,7 @@ $('dB').addEventListener('click', e => { const b = e.target.closest('button[data
 $('mPrev').addEventListener('click', () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); render(); });
 $('mNext').addEventListener('click', () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); render(); });
 $('gear').addEventListener('click', () => $('cfg').showModal());
-for (const d of [$('day'), $('cfg')]) d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); });
+for (const d of [$('day'), $('cfg'), $('auto')]) d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); });
 for (const id of ['sIni', 'sFin', 'sMin', 'sMode']) $(id).addEventListener('change', () => {
   const ini = $('sIni').value || '23:00', fin = $('sFin').value || '12:00', mn = Math.min(600, Math.max(10, Math.round(+$('sMin').value) || 90));
   st.cfg = { ini, fin: ini === fin ? st.cfg.fin : fin, min: mn, mode: $('sMode').value === 'max' ? 'max' : 'sum' };
