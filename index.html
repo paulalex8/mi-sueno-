@@ -44,6 +44,22 @@ button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
 .top h1{font-size:clamp(30px,5vw,40px);font-weight:700}
 .chip{font-size:14px;padding:5px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.live{margin-top:20px;padding:16px 18px 18px;border-radius:20px;background:var(--panel);border:1px solid var(--line);max-width:760px}
+.live.on{border-color:var(--use)}
+.live p{margin:8px 0 0;font-size:16px;color:var(--mute)}
+.live b{color:var(--ink);white-space:nowrap}
+.lvh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--mute)}
+.lvh .num{margin-left:auto;font-size:16px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.lvh i{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.live.on .lvh{color:var(--use)}
+.live.on .lvh i{background:var(--use);animation:lv 1.6s ease-in-out infinite}
+@keyframes lv{50%{opacity:.25}}
+.lvb{font:600 22px/1.25 Sora,system-ui,sans-serif;letter-spacing:-.01em;margin-top:10px}
+.lvo{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute);display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.lvo a{text-decoration:none}
+[hidden]{display:none!important}
+.big.maybe{color:var(--sleep2);font-size:clamp(46px,11vw,84px)}
+.big .upto{display:block;margin:8px 0 6px;font-size:20px;letter-spacing:0}
 .res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end;margin-top:24px}
 .lbl{font-size:17px;color:var(--mute)}
 .big{font-size:clamp(60px,14vw,104px);font-weight:700;margin-top:6px;white-space:nowrap}
@@ -76,7 +92,7 @@ svg text{font:13px "Nunito Sans",system-ui,sans-serif;fill:var(--mute)}
 .tlt s{position:absolute;left:10px;right:10px;border-radius:6px;background:rgba(255,179,140,.32);text-decoration:none}
 .tlt .apw{position:absolute;left:50%;transform:translateX(-50%);z-index:2;line-height:0}
 .ap{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-family:Sora,system-ui,sans-serif;font-weight:800;box-shadow:0 0 0 2px #15122c;vertical-align:-4px;line-height:1}
-.tla{position:absolute;font-size:15px;line-height:1.45;padding:6px 11px;border-radius:12px;background:var(--panel);border:1.5px solid var(--line);color:var(--mute)}
+.tla{position:absolute;z-index:2;font-size:15px;line-height:1.45;padding:6px 11px;border-radius:12px;background:var(--panel);border:1.5px solid var(--line);color:var(--mute)}
 .tla b{color:var(--ink)}
 .tla.a1{border-color:var(--sleep2)}
 .tla.a2{border-color:#ffcf3f;color:#ffe08a}
@@ -128,6 +144,13 @@ svg [data-b]{cursor:pointer}
 <header class="band hero">
 <div class="wrap">
   <div class="top"><h1>Mi sueño</h1><span class="chip" id="chip">Sin datos</span></div>
+  <div class="live" id="live">
+    <div class="lvh"><i></i><span id="lvTag">En vivo</span><span class="num" id="lvClock"></span></div>
+    <div class="lvb" id="lvBig"></div>
+    <p id="lvSub"></p>
+    <p id="lvLast" hidden></p>
+    <div class="lvo" id="lvOld" hidden><span id="lvOldT"></span><a class="btn" id="lvGo" href="shortcuts://run-shortcut?name=Mi%20sue%C3%B1o" hidden>Actualizar</a></div>
+  </div>
   <div class="res">
     <div>
       <div class="lbl" id="nightLbl">Noche</div>
@@ -356,7 +379,7 @@ function parseText(txt, names, steps) {
 }
 const hm = str => { const [a, b] = String(str || '0:0').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
 // ev: ms timestamps sorted ascending; coverEnd: ms up to which the log is known (phone in use then)
-function nights(ev, cfg, coverEnd) {
+function nights(ev, cfg, coverEnd, known) {
   if (!ev.length) return [];
   const ini = hm(cfg.ini), fin = hm(cfg.fin), thr = cfg.min * 60000, span = fin > ini ? 0 : 1;
   const first = ev[0], f = new Date(first), res = [];
@@ -380,15 +403,17 @@ function nights(ev, cfg, coverEnd) {
       const nb = blocks.length;
       blocks = blocks.filter(x => !(noBefore && x.s === a && !uses.includes(a)) && !(noAfter && x.e === b));
       const cut = blocks.length < nb, gap = cut && !uses.length;
-      if (cfg.mode === 'max' && blocks.length > 1) {
-        const best = blocks.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p));
-        blocks.forEach(x => { x.on = x === best; });
+      for (const x of blocks) if (known != null && x.e > known + 60000) { x.prov = true; x.on = false; }
+      const sure = blocks.filter(x => !x.prov);
+      if (cfg.mode === 'max' && sure.length > 1) {
+        const best = sure.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p));
+        sure.forEach(x => { x.on = x === best; });
       }
       const on = blocks.filter(x => x.on);
       res.push({ day: new Date(D), start, end, a, b, uses, blocks,
         total: on.reduce((t, x) => t + x.e - x.s, 0),
         sleepAt: on.length ? on[0].s : null, wakeAt: on.length ? on[on.length - 1].e : null,
-        partial: a > start, open: end > coverEnd, cut, gap });
+        partial: a > start, open: end > coverEnd, cut, gap, prov: blocks.filter(x => x.prov).reduce((t, x) => t + x.e - x.s, 0) });
     }
     D = new Date(D.getFullYear(), D.getMonth(), D.getDate() + 1);
   }
@@ -409,6 +434,23 @@ function sampleEvents(now) {
   }
   return ev.filter(t => t <= now).sort((a, b) => a - b);
 }
+// La noche que está corriendo a la hora t (o null) y cuándo empieza la siguiente
+function windowAt(t, cfg) {
+  const d = new Date(t), ini = hm(cfg.ini), fin = hm(cfg.fin), span = fin > ini ? 0 : 1;
+  let win = null, next = 0;
+  for (let k = -1; k <= 1; k++) {
+    const s = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k, 0, ini).getTime();
+    const e = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k + span, 0, fin).getTime();
+    if (t >= s && t < e) win = { start: s, end: e };
+    if (s > t && !next) next = s;
+  }
+  return { win, next };
+}
+function selfEvents(list) {
+  const out = [];
+  for (const [o, c] of list) { for (let t = o; t < c; t += 600000) out.push(t); out.push(c); }
+  return out;
+}
 /*END*/
 
 const $ = id => document.getElementById(id);
@@ -420,7 +462,7 @@ const ft = t => { const d = new Date(t); return clock(d.getHours(), d.getMinutes
 const hl = t => { const h = new Date(t).getHours(); return `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`; };
 const mins = ms => Math.round(ms / 60000);
 const durL = ms => { const m = mins(ms); return `${Math.floor(m / 60)} h ${pad(m % 60)} min`; };
-const durN = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`; };
+const durN = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h}\u00a0h${r ? `\u00a0${r}\u00a0min` : ''}` : `${r}\u00a0min`; };
 const durC = ms => { const m = mins(ms); return `${Math.floor(m / 60)} h ${pad(m % 60)}`; };
 const dShort = d => `${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`;
 const dayLong = t => { const d = new Date(t); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
@@ -429,11 +471,21 @@ const nextDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
 
 const KEY = 'mi-sueno-v2';
 try { localStorage.removeItem('mi-sueno-v1'); } catch (e) {}
-let st = { ev: [], app: {}, weeks: {}, steps: {}, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
+let st = { ev: [], app: {}, weeks: {}, steps: {}, self: [], link: false, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
 try {
   const j = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: (j.app && typeof j.app === 'object') ? j.app : {}, weeks: (j.weeks && typeof j.weeks === 'object') ? j.weeks : {}, steps: (j.steps && typeof j.steps === 'object') ? j.steps : {}, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
+  if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: (j.app && typeof j.app === 'object') ? j.app : {}, weeks: (j.weeks && typeof j.weeks === 'object') ? j.weeks : {}, steps: (j.steps && typeof j.steps === 'object') ? j.steps : {}, self: Array.isArray(j.self) ? j.self.filter(x => Array.isArray(x) && x[0] <= x[1]) : [], link: !!j.link, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
 } catch (e) {}
+// Tener esta app abierta en el iPhone ya es usar el celular: cada visita queda anotada
+const PHONE = /iPhone|iPod/.test(navigator.userAgent);
+let ses = null;
+function visit() {
+  if (!PHONE || document.hidden) return;
+  const now = Date.now(), l = st.self[st.self.length - 1];
+  if (l && now >= l[0] && now - l[1] < 60000) ses = l; else { ses = [now, now]; st.self.push(ses); }
+  ses[1] = now;
+  st.self = st.self.filter(x => x[1] > now - 21 * 86400000).slice(-600);
+}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 const SAMPLE_APPS = ['WhatsApp', 'TikTok', 'Instagram', 'YouTube', 'Safari', 'X', 'Spotify'];
@@ -476,7 +528,7 @@ function draw() {
   if (n.b < n.end) h += `<i class="nd" style="top:${ty(n.b)}px;bottom:0"></i>`;
   for (const b of n.blocks) {
     const y1 = ty(b.s), hh = Math.max(5, ty(b.e) - y1), wh = Math.min(hh, ty(b.s + thr) - y1);
-    h += `<b class="sl${b.on ? '' : ' off'}" style="top:${y1}px;height:${hh}px"><em style="height:${wh}px"></em>${hh > 40 ? `<span>${durC(b.e - b.s)}</span>` : ''}</b>`;
+    h += `<b class="sl${b.on ? '' : ' off'}" style="top:${y1}px;height:${hh}px"><em style="height:${wh}px"></em>${hh > 40 ? `<span>${durC(b.e - b.s)}${b.prov ? ' ?' : ''}</span>` : ''}</b>`;
   }
   for (const r of runsOf(n)) if (r.e - r.s >= 120000) h += `<s style="top:${ty(r.s)}px;height:${ty(r.e) - ty(r.s)}px"></s>`;
   for (const u of n.uses) h += `<u style="top:${ty(u) - 1.5}px"></u>`;
@@ -493,7 +545,7 @@ function draw() {
   for (const b of n.blocks) {
     const endNow = b.e === n.b && n.open, la = rawName(b.s), fa = rawName(b.e);
     ann.push({ t: b.s, cls: 'a1', html: b.s === n.a ? `<b>${ft(b.s)}</b> · sin usar desde aquí` : `<b>${ft(b.s)}</b> · última: ${la ? `${badge(la, 20)} <b>${esc(la)}</b>` : 'se apagó'}` });
-    if (b.s + thr < b.e) ann.push({ t: b.s + thr, cls: 'a2', html: `<b>${ft(b.s + thr)}</b> · pasó ${durN(st.cfg.min)} ✓ cuenta desde las ${ft(b.s)}` });
+    if (b.s + thr < b.e && !b.prov) ann.push({ t: b.s + thr, cls: 'a2', html: `<b>${ft(b.s + thr)}</b> · pasó ${durN(st.cfg.min)} ✓ cuenta desde ${las(b.s)}` });
     ann.push({ t: b.e, cls: 'a3', html: endNow ? `<b>Ahora</b> · sigue sin usarse` : b.e === n.end ? `<b>${ft(b.e)}</b> · termina la medición` : `<b>${ft(b.e)}</b> · primera: ${fa ? `${badge(fa, 20)} <b>${esc(fa)}</b>` : 'se prendió'} · fin` });
   }
   ann.sort((p, q) => p.t - q.t);
@@ -528,6 +580,7 @@ tl.addEventListener('pointerdown', e => {
   let txt;
   if (t < n.a || t > n.b) txt = 'sin datos';
   else if (u != null) txt = rawName(u) ? `usaste ${rawName(u)}` : 'usaste el celular';
+  else if (bk && bk.prov) txt = 'por confirmar';
   else if (bk) txt = t < bk.s + st.cfg.min * 60000 ? `sin usarlo, ya cuenta desde ${ft(bk.s)}` : 'dormido';
   else txt = 'sin usar, no cuenta';
   const old = tl.querySelector('.tip'); if (old) old.remove();
@@ -542,27 +595,34 @@ ro.observe(tl);
 
 function render() {
   const now = Date.now(), sample = false, empty = !st.ev.length;
-  const ev = st.ev.map(v => v * 1000).sort((a, b) => a - b);
-  const cover = st.loadedAt || now;
-  const ns = nights(ev, st.cfg, cover);
-  rawName = t => (st.app && st.app[Math.round(t / 1000)]) || '';
+  visit();
+  const mine = selfEvents(st.self), mineS = new Set(mine);
+  const ev = [...new Set(st.ev.map(v => v * 1000).concat(mine))].sort((a, b) => a - b);
+  const cover = PHONE ? now + 1 : st.loadedAt || now;
+  const ns = nights(ev, st.cfg, cover, st.loadedAt);
+  const W = windowAt(now, st.cfg);
+  rawName = t => (st.app && st.app[Math.round(t / 1000)]) || (mineS.has(t) ? 'Mi sueño' : '');
+  live(now, W, ev);
   nameOf = t => esc(rawName(t));
-  $('chip').textContent = empty ? 'Sin datos' : `Cargado ${dShort(new Date(cover))}, ${ft(cover)}`;
-  cur = ns.find(n => n.start === sel) || [...ns].reverse().find(n => n.total > 0) || ns[ns.length - 1] || null;
+  $('chip').textContent = empty ? 'Sin datos' : `Cargado ${dShort(new Date(st.loadedAt))}, ${ft(st.loadedAt)}`;
+  cur = ns.find(n => n.start === sel) || (W.win && ns.find(n => n.start === W.win.start)) || [...ns].reverse().find(n => n.total > 0 || n.prov > 0) || ns[ns.length - 1] || null;
 
   if (cur) {
     const d1 = cur.day, d2 = nextDay(d1);
     $('nightLbl').textContent = `Noche del ${DIAS[d1.getDay()]} ${d1.getDate()} al ${DIAS[d2.getDay()]} ${d2.getDate()} de ${MESES[d2.getMonth()]}${cur.open ? ' · en curso' : ''}`;
-    const m = mins(cur.total);
-    $('total').innerHTML = `${Math.floor(m / 60)}<small>h</small>${pad(m % 60)}<small>min</small>`;
-    const on = cur.blocks.filter(b => b.on), off = cur.blocks.filter(b => !b.on);
+    const guess = !cur.total && cur.prov > 0, m = mins(guess ? cur.prov : cur.total), pv = cur.blocks.filter(b => b.prov);
+    $('total').classList.toggle('maybe', guess);
+    $('total').innerHTML = `${guess ? '<small class="upto">hasta</small>' : ''}${Math.floor(m / 60)}<small>h</small>${pad(m % 60)}<small>min</small>`;
+    const on = cur.blocks.filter(b => b.on), off = cur.blocks.filter(b => !b.on && !b.prov);
     $('when').innerHTML = on.length
       ? `Dormiste de <b>${ft(cur.sleepAt)}</b> a <b>${ft(cur.wakeAt)}</b>${on.length > 1 ? ` en ${on.length} bloques` : ''}`
-      : cur.gap ? 'No hay registro de esta noche' : `Sin tramos de más de ${durN(st.cfg.min)} sin usar el celular`;
+      : guess ? `Por confirmar: de <b>${ft(pv[0].s)}</b> a <b>${ft(pv[pv.length - 1].e)}</b>. Falta tu registro de ese rato.`
+      : cur.gap ? 'No hay registro de esta noche' : cur.open ? `Todavía no llevas ningún tramo de más de ${durN(st.cfg.min)} sin usarlo` : `Sin tramos de más de ${durN(st.cfg.min)} sin usar el celular`;
     const notes = [];
     if (cur.cut) notes.push('La automatización de Atajos no anotó nada en parte de esta noche, así que ese rato no se cuenta como sueño. Revisa que siga activa y en "Ejecutar de inmediato".');
-    if (cur.open) notes.push(`Esta noche todavía no termina (se mide hasta las ${hl(new Date(2000, 0, 1, 0, hm(st.cfg.fin)))}). Vuelve a cargar tu sueno.txt después para verla completa.`);
-    if (cur.partial) notes.push(`Tu registro empieza a las ${ft(cur.a)}; antes de eso no hay datos.`);
+    if (cur.open) notes.push(`Esta noche sigue en curso: se mide hasta las ${hl(new Date(2000, 0, 1, 0, hm(st.cfg.fin)))}.`);
+    if (cur.total && pv.length) notes.push(`Además hay hasta ${durC(cur.prov)} por confirmar: falta tu registro de ese rato.`);
+    if (cur.partial && !empty) notes.push(`Tu registro empieza a las ${ft(cur.a)}; antes de eso no hay datos.`);
     if (off.length) notes.push(`Hubo ${off.length === 1 ? 'otro bloque' : 'otros bloques'} de ${off.map(b => durC(b.e - b.s)).join(', ')} que no se ${off.length === 1 ? 'sumó' : 'sumaron'} (en Ajustes elegiste solo el más largo).`);
     $('note').textContent = notes.filter(Boolean).join(' ');
   } else {
@@ -583,7 +643,7 @@ function render() {
   detail(cur);
   appList(cur);
   weeksView(ns, cover, sample);
-  const done = ns.filter(n => !n.open && !n.partial && !n.cut && n.total > 0).slice(-7);
+  const done = ns.filter(n => !n.open && !n.partial && !n.cut && !n.prov && n.total > 0).slice(-7);
   const avgOf = f => done.reduce((t, n) => t + f(n), 0) / done.length;
   const clk = off => { const t = (hm(st.cfg.ini) + Math.round(off / 60000)) % 1440; return clock(Math.floor(t / 60), t % 60); };
   $('avg').textContent = done.length ? durC(avgOf(n => n.total)) : '–';
@@ -603,22 +663,62 @@ function render() {
     const d2 = nextDay(n.day);
     return `<button class="row${n === cur ? ' on' : ''}" type="button" data-k="${n.start}" aria-label="Noche al ${DIAS[d2.getDay()]} ${d2.getDate()}: ${n.total ? durL(n.total) : 'sin sueño'}">`
       + `<span class="d">${DIAS[d2.getDay()].slice(0, 3)} ${d2.getDate()}<small>${n.open ? 'en curso' : MESES[d2.getMonth()].slice(0, 3)}</small></span>`
-      + `<span class="track">${na}${bl}</span><span class="t">${n.total ? durC(n.total) : n.gap ? '<small style="color:var(--mute)">sin registro</small>' : '–'}${stepsOf(n) != null ? `<small>${fmtN(stepsOf(n))} pasos</small>` : ''}</span></button>`;
+      + `<span class="track">${na}${bl}</span><span class="t">${n.total ? durC(n.total) : n.prov ? `${durC(n.prov)}<small style="color:var(--mute)">por confirmar</small>` : n.gap ? '<small style="color:var(--mute)">sin registro</small>' : '–'}${stepsOf(n) != null ? `<small>${fmtN(stepsOf(n))} pasos</small>` : ''}</span></button>`;
   }).join('') : '<p class="empty">Aquí aparecerán tus noches cuando cargues tu registro.</p>';
 
   if (!confirmClear) {
     if (empty) $('status').textContent = 'Todavía no cargas tu registro.';
     else $('status').textContent = `${st.ev.length} registros guardados, del ${dShort(new Date(st.ev[0] * 1000))} al ${dShort(new Date(st.ev[st.ev.length - 1] * 1000))}.`;
   }
-  $('sIni').value = st.cfg.ini; $('sFin').value = st.cfg.fin; $('sMin').value = st.cfg.min; $('sMode').value = st.cfg.mode;
+  for (const [id, k] of [['sIni', 'ini'], ['sFin', 'fin'], ['sMin', 'min'], ['sMode', 'mode']]) if (document.activeElement !== $(id)) $(id).value = st.cfg[k];
   draw();
 }
+
+const las = t => `${new Date(t).getHours() % 12 === 1 ? 'la' : 'las'} ${ft(t)}`;
+let winKey = null;
+function live(now, W, ev) {
+  const thr = st.cfg.min * 60000, w = W.win, box = $('live');
+  winKey = w ? w.start : 0;
+  box.className = 'live' + (w ? ' on' : '');
+  $('lvTag').textContent = w ? 'En vivo' : 'En espera';
+  let big, sub, last = '';
+  if (w && PHONE) {
+    big = 'No está contando: estás usando el celular';
+    sub = now + thr <= w.end
+      ? `Si lo dejas ahora, cuenta desde <b>${las(now)}</b>. Se vuelve sueño si no lo agarras antes de <b>${las(now + thr)}</b>.`
+      : `Ya no alcanza a contar: faltan menos de ${durN(st.cfg.min)} para ${las(w.end)}.`;
+    if (ses) {
+      let i = ev.length - 1;
+      while (i > 0 && (ev[i] > ses[0] || (ev[i] - ev[i - 1] < 300000 && ses[0] - ev[i - 1] < 600000))) i--;
+      const e = ev[i], p = i > 0 ? Math.max(ev[i - 1], w.start) : null, g = p != null ? e - p : 0;
+      if (g >= 600000 && e <= st.loadedAt + 60000) last = g > thr ? `Antes de abrirla llevabas <b>${durC(g)}</b> sin usarlo: ya cuenta como sueño.`
+          : `Antes de abrirla llevabas <b>${durN(mins(g))}</b> sin usarlo: no llega a ${durN(st.cfg.min)}, no cuenta.`;
+    }
+  } else if (w) {
+    big = 'La noche está corriendo';
+    sub = 'Desde aquí no puedo ver tu celular. El estado en vivo sale en tu iPhone.';
+  } else {
+    const left = Math.max(1, Math.ceil((W.next - now) / 60000));
+    big = 'El conteo está apagado';
+    sub = `Empieza de cero a ${las(W.next)} (${left === 1 ? 'falta 1 min' : `faltan ${durN(left)}`}).`;
+  }
+  $('lvBig').textContent = big; $('lvSub').innerHTML = sub;
+  $('lvLast').innerHTML = last; $('lvLast').hidden = !last;
+  const old = PHONE && now - st.loadedAt > 900000;
+  $('lvOld').hidden = !old;
+  if (old) $('lvOldT').textContent = st.loadedAt
+    ? `Tu registro llega hasta ${dShort(new Date(st.loadedAt))}, ${ft(st.loadedAt)}. Lo de después sale "por confirmar".`
+    : 'Todavía no tengo tu registro, así que lo que veas sale "por confirmar".';
+  $('lvGo').hidden = !st.link;
+  clockTick(now);
+}
+function clockTick(now) { const d = new Date(now), h = d.getHours(); $('lvClock').textContent = `${h % 12 || 12}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${h < 12 ? 'am' : 'pm'}`; }
 
 function appList(n) {
   const el = $('applist');
   if (!n || !n.uses.length) { el.innerHTML = '<p class="empty">No hay registros en esta noche.</p>'; return; }
   const items = runsOf(n).map(r => ({ k: 'app', ...r }));
-  for (const b of n.blocks) items.push({ k: 'sleep', s: b.s, e: b.e, on: b.on });
+  for (const b of n.blocks) items.push({ k: 'sleep', s: b.s, e: b.e, on: b.on, prov: b.prov });
   items.sort((p, q) => p.s - q.s || (p.k === 'sleep') - (q.k === 'sleep'));
   let day = '', h = '';
   for (const it of items) {
@@ -626,7 +726,7 @@ function appList(n) {
     const dur = it.e - it.s, dv = mins(dur) < 60 ? durN(Math.max(1, mins(dur))) : durC(dur);
     if (it.k === 'sleep') {
       const endNow = it.e === n.b && n.open;
-      h += `<div class="ar sl"><div class="at">${ft(it.s)}<i>→</i>${endNow ? 'ahora' : ft(it.e)}</div><div class="du">${durC(dur)}</div><div class="an">Dormiste${it.on ? '' : ' (no se sumó)'}: el celular estuvo sin usarse</div></div>`;
+      h += `<div class="ar sl"><div class="at">${ft(it.s)}<i>→</i>${endNow ? 'ahora' : ft(it.e)}</div><div class="du">${durC(dur)}</div><div class="an">${it.prov ? 'Por confirmar: falta tu registro de este rato' : `Dormiste${it.on ? '' : ' (no se sumó)'}: el celular estuvo sin usarse`}</div></div>`;
       continue;
     }
     const app = it.nm ? `${badge(it.nm, 24)} <b>${esc(it.nm)}</b>` : '<b>el celular</b>';
@@ -639,7 +739,7 @@ function appList(n) {
 function weeksView(ns, cover, sample) {
   const fin = hm(st.cfg.fin), cur = {};
   for (const n of ns) {
-    if (n.open || n.partial || n.cut) continue;
+    if (n.open || n.partial || n.cut || n.prov) continue;
     const w = nextDay(n.day), mon = new Date(w.getFullYear(), w.getMonth(), w.getDate() - ((w.getDay() + 6) % 7));
     const k = `${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`;
     const o = cur[k] || (cur[k] = { mon: mon.getTime(), tot: 0, c: 0, st: 0, sc: 0 });
@@ -680,14 +780,14 @@ function detail(n) {
         ? `<div class="lbl">Seguía apagado al terminar la medición</div><div class="big">${ft(b.e)}</div><div class="dt">${cap(dayLong(b.e))}</div>`
         : `<div class="lbl">Lo prendiste${fa ? ` <b>en ${badge(fa, 24)} ${esc(fa)}</b>` : ''}</div><div class="big">${ft(b.e)}</div><div class="dt">${cap(dayLong(b.e))}</div>`;
     return `<div class="sc${b.on ? '' : ' off'}">${top}<div class="big">${ft(b.s)}</div><div class="dt">${cap(dayLong(b.s))}</div>`
-      + `<div class="mid">Dormiste <b>${durL(b.e - b.s)}</b>${b.on ? '' : ' (no se sumó)'}</div>${bot}</div>`;
+      + `<div class="mid">${b.prov ? 'Por confirmar, hasta' : 'Dormiste'} <b>${durL(b.e - b.s)}</b>${b.on || b.prov ? '' : ' (no se sumó)'}</div>${bot}</div>`;
   }).join('') : `<p class="empty">Esta noche no hubo ningún tramo de más de ${durN(st.cfg.min)} sin usar el celular.</p>`;
   let r = '', day = '';
   for (let hs = n.start; hs < n.end; hs += 3600000) {
     const he = Math.min(hs + 3600000, n.end), span = he - hs, pc = t => ((t - hs) / span * 100).toFixed(2) + '%';
     if (dKey(hs) !== day) { day = dKey(hs); r += `<div class="day">${dayLong(hs)}</div>`; }
-    let bars = '', on = 0;
-    for (const b of n.blocks) { const s1 = Math.max(b.s, hs), e1 = Math.min(b.e, he); if (e1 > s1) { bars += `<b class="${b.on ? '' : 'off'}" style="left:${pc(s1)};width:${pc(hs + e1 - s1)}"></b>`; if (b.on) on += e1 - s1; } }
+    let bars = '', on = 0, pvh = false;
+    for (const b of n.blocks) { const s1 = Math.max(b.s, hs), e1 = Math.min(b.e, he); if (e1 > s1) { bars += `<b class="${b.on ? '' : 'off'}" style="left:${pc(s1)};width:${pc(hs + e1 - s1)}"></b>`; if (b.on) on += e1 - s1; if (b.prov) pvh = true; } }
     const us = n.uses.filter(t => t >= hs && t < he);
     us.forEach(t => { bars += `<u style="left:${pc(t)}"></u>`; });
     if (n.a > hs) bars += `<em style="left:0;width:${pc(Math.min(n.a, he))}"></em>`;
@@ -698,6 +798,7 @@ function detail(n) {
     else if (he <= n.a) t = 'sin datos';
     else if (m >= 59) t = '<strong>Dormido 60 min</strong>';
     else if (m > 0) t = `<strong>Dormido ${m} min</strong>${nu ? ` · ${nu} uso${nu > 1 ? 's' : ''}` : ''}`;
+    else if (pvh) t = `Por confirmar${nu ? ` · ${nu} uso${nu > 1 ? 's' : ''}` : ''}`;
     else t = nu ? `Despierto · ${nu} uso${nu > 1 ? 's' : ''}` : 'Sin usar';
     r += `<div class="hr"><span class="h">${hl(hs)}</span><span class="bar">${bars}</span><span class="t">${t}</span></div>`;
   }
@@ -737,7 +838,7 @@ $('usePaste').addEventListener('click', () => { ingest($('paste').value); });
 $('clear').addEventListener('click', () => {
   if (!confirmClear) { confirmClear = true; $('clear').textContent = 'Toca otra vez para borrar'; $('status').textContent = 'Se borrarán los registros guardados en esta página (tu sueno.txt no se toca).'; return; }
   confirmClear = false; $('clear').textContent = 'Borrar datos';
-  st.ev = []; st.app = {}; st.weeks = {}; st.steps = {}; st.loadedAt = 0; sel = null; $('msg').hidden = true; save(); render();
+  st.ev = []; st.app = {}; st.weeks = {}; st.steps = {}; st.self = []; st.link = false; st.loadedAt = 0; sel = null; $('msg').hidden = true; save(); render();
 });
 for (const id of ['sIni', 'sFin', 'sMin', 'sMode']) $(id).addEventListener('change', () => {
   const ini = $('sIni').value || '23:00', fin = $('sFin').value || '12:00';
@@ -759,8 +860,20 @@ for (const [id, val] of [['copyFmt', 'yyyy-MM-dd HH:mm:ss'], ['copyLink', 'https
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 { const ub = document.getElementById('upd'); if (ub) ub.addEventListener('click', () => { ub.textContent = 'Actualizando…'; const go = () => location.replace(location.pathname + '?v=' + Date.now()); try { (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : Promise.resolve()).then(go, go); } catch (e) { go(); } }); }
 if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) { navigator.serviceWorker.getRegistration().then(r => { if (r) r.update(); }).catch(() => {}); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
-render();
+const leave = () => { if (ses) { ses[1] = Math.max(ses[1], Date.now()); save(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); return; } if (!ses || Date.now() - ses[1] > 600000) { sel = null; window.scrollTo(0, 0); } render(); save(); });
+window.addEventListener('pagehide', leave);
+let lastMin = Math.floor(Date.now() / 60000);
+setInterval(() => {
+  if (document.hidden) return;
+  const now = Date.now(), m = Math.floor(now / 60000);
+  if (m === lastMin) { clockTick(now); return; }
+  lastMin = m;
+  const w = windowAt(now, st.cfg).win;
+  if ((w ? w.start : 0) !== winKey) sel = null;
+  render(); save();
+}, 1000);
+render(); save();
 function fromLink() {
   if (!location.hash.startsWith('#d=')) return;
   const raw = location.hash.slice(3);
@@ -772,6 +885,7 @@ function fromLink() {
   t = t.trim();
   if (!t) { say('El atajo abrió la app, pero no mandó nada. Revisa que el enlace termine en #d= y que después vaya "Texto codificado en URL".', true); return; }
   if (/^sueno(\.txt)?$/i.test(t)) { say('El atajo mandó el nombre del archivo en lugar de su contenido. Entre "Obtener archivo" y "Codificar URL" agrega la acción "Obtener texto de la entrada".', true); return; }
+  st.link = true;
   ingest(t);
 }
 window.addEventListener('hashchange', fromLink);
