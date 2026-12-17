@@ -181,7 +181,7 @@ const restOf = (t, m) => tidy(t.slice(0, m.index).replace(/^\s*(lun|mar|mi[eé]|
 function parseLine(raw, out) {
   const s = raw.trim();
   if (!s) return null;
-  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})[T ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?/i);
+  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})[T ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z(?![\p{L}\d])|[+-]\d{2}:?\d{2})?/iu);
   if (m) {
     if (out) out.rest = restOf(s, m);
     if (m[7]) {
@@ -511,7 +511,7 @@ function toggleChunk(a, z) {
 }
 /*ICONOS*/
 /* Ícono oficial de cada app, pedido a la App Store por su nombre y guardado en el teléfono */
-const plain = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, ' ').trim();
+const plain = v => String(v).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, ' ').trim();
 const BUNDLE = {};
 for (const [id, names] of Object.entries({
   'com.apple.mobilesafari': 'safari', 'com.apple.MobileSMS': 'mensajes|messages', 'com.apple.mobilephone': 'telefono|phone', 'com.apple.camera': 'camara|camera',
