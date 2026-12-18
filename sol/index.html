@@ -215,16 +215,6 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
   <div class="pl" id="pl"></div>
 </section>
 
-<style>
-.nt{font-size:14px;color:var(--mut);line-height:1.45}
-.nt p{margin:0 0 8px}
-</style>
-<section class="nt">
-  <p>El sol que tomaste se mide solo con la app abierta: cuenta cuando vas caminando fuera de tu casa de día. No cuenta en casa, en coche ni quieto. Si caminas bajo techo o en la sombra, igual lo suma. iPhone no deja que una app web mida con la app cerrada; "Medir mi caminata" mantiene la pantalla encendida para que no se corte.</p>
-  <p>El tiempo para quemarte es aproximado y sin bloqueador. El bronceado empieza antes de quemarte. Las nubes no frenan todo el UV y en la CDMX, por la altura, el sol pega más fuerte.</p>
-  <p>Si casi nunca te da el sol, pregúntale a tu médico por la vitamina D.</p>
-  <p>UV cada 15 minutos: Open-Meteo. Mapa y dirección: OpenStreetMap. Tu casa, tus caminatas y tus lugares se guardan solo en tu celular.</p>
-</section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -485,7 +475,7 @@ function initMap() {
   if (map || !window.L) return;
   try {
     map = L.map('map', { zoomControl: true }).setView([pos.lat, pos.lon], 16);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap · UV: Open-Meteo' }).addTo(map);
     ring = L.circle([pos.lat, pos.lon], { radius: pos.acc || 300, color: '#b14cff', weight: 1, fillOpacity: .12 }).addTo(map);
     path = L.polyline([], { color: '#ff7a1a', weight: 5, opacity: .85 }).addTo(map);
     mk = L.circleMarker([pos.lat, pos.lon], { radius: 11, color: '#fff', weight: 3, fillColor: '#ff7a1a', fillOpacity: 1 }).addTo(map).bindTooltip('', { permanent: true, direction: 'top', offset: [0, -10] });
