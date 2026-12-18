@@ -12,7 +12,6 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff7ec,#140c1f);--ink:light-dark(#2a1408,#f7eefc);--mut:light-dark(#7d6352,#b3a2c4);--card:light-dark(#ffffff,#1f1430);--line:light-dark(#f0e0cc,#33244a);--acc:#ff7a1a;--uv:#b14cff}
 *{box-sizing:border-box;min-width:0}
@@ -186,34 +185,19 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
   <div class="dy" id="hist"></div>
 </section>
 
+
+
 <style>
-#here{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-#hereN{flex:none;min-width:64px;text-align:center;font-size:30px;font-weight:900;border-radius:16px;padding:6px 10px;color:#fff;box-shadow:0 0 22px rgba(177,76,255,.45)}
-#hereT{font-size:16px;line-height:1.35}
-#map{height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--line);z-index:0}
-.addr{font-size:18px;font-weight:600;line-height:1.3;margin:12px 0 2px}
-.coords{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut)}
-.pl{display:grid;gap:6px;margin-top:12px}
-.pl button{display:flex;justify-content:space-between;gap:10px;text-align:start;background:var(--card);border:1px solid var(--line);font-weight:400;padding:10px 14px;min-height:44px;border-radius:14px}
-.pl button small{flex:none}
-.mrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.leaflet-popup-content{font:15px/1.4 Outfit,system-ui;margin:12px 14px}
-.casa-ic{background:#ff7a1a;color:#fff;font:800 12px Outfit,system-ui;border-radius:8px;padding:3px 7px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pl{display:grid;gap:8px}
+.pl div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.pl b{font-weight:600;line-height:1.3}
+.pl small{flex:none;text-align:end;line-height:1.35}
 </style>
 <section>
-  <h2>Tu ubicación</h2>
-  <div id="here"><span id="hereN">–</span><span id="hereT">Intensidad del sol donde estás</span></div>
-  <div id="map"></div>
-  <small style="display:block;margin-top:6px">Toca cualquier punto del mapa para ver qué tan fuerte está el sol ahí.</small>
-  <p class="addr" id="addr">Buscando tu ubicación…</p>
-  <div class="coords"><span id="cxy"></span><span id="cacc"></span><span id="cat2"></span></div>
-  <div class="mrow"><button id="ctr">Centrar en mí</button><button id="setCasa">Esta es mi casa</button></div>
-  <h3 style="margin:18px 0 0;font-size:18px">Lugares registrados</h3>
+  <h2>Lugares registrados</h2>
   <div class="pl" id="pl"></div>
 </section>
-
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<p style="text-align:center;font-size:12px;opacity:.45;margin:28px 0 0">UV: Open-Meteo · Direcciones: © OpenStreetMap</p>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -480,12 +464,13 @@ let map = null, mk = null, ring = null, path = null, casaMk = null, places = get
 function here() {
   if (!data) return;
   const n = Date.now(), D = data.d[today()], night = D ? n < D.sr || n > D.ss : false, u = night ? 0 : uvAt(n) ?? 0, k = cat(u), b = burn(u);
+  if (!$('hereN')) return;
   $('hereN').textContent = night ? '0' : u.toFixed(1); $('hereN').style.background = night ? '#3b2b5c' : k.c; $('hereN').style.color = night ? '#fff' : k.t;
   $('hereT').innerHTML = night ? '<b>Sin sol ahora</b><br><small>Es de noche, el sol no quema.</small>' : `<b>Sol ${k.n.toLowerCase()} donde estás</b><br><small>${b ? `Sin bloqueador te quemas en ~${b} min · ${u >= 3 ? 'evítalo' : 'puedes salir'}` : 'No quema'}</small>`;
   if (mk) { mk.setStyle({ fillColor: night ? '#3b2b5c' : k.c }); mk.setTooltipContent(night ? 'De noche' : `UV ${u.toFixed(1)} · ${k.n}`); }
 }
 function initMap() {
-  if (map || !window.L) return;
+  if (map || !window.L || !$('map')) return;
   try {
     map = L.map('map', { zoomControl: true }).setView([pos.lat, pos.lon], 16);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap · UV: Open-Meteo' }).addTo(map);
@@ -507,15 +492,14 @@ function initMap() {
     here(); exposure();
   } catch (e) { $('map').textContent = 'No se pudo cargar el mapa.'; }
 }
+function places_() {
+  const L = places.slice(-15).reverse();
+  $('pl').innerHTML = L.length ? L.map(p => { const k = DK(new Date(p.t)), e = p.e && p.e - p.t >= 60000 ? p.e : 0; return `<div><b>${esc(p.a || `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`)}</b><small>${corta(k)}${rel(k)}<br>${ft(p.t)}${e ? ' – ' + ft(e) : ''}</small></div>`; }).join('') : '<p class="mut">Aquí se van guardando los lugares donde estás.</p>';
+}
 function showLoc() {
   $('clkLt').textContent = pos.home ? 'Iztapalapa (aproximado) · activa tu ubicación' : `${geoAt && dist(geoAt, pos) < 150 ? geoAt.a : `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`} · ±${Math.max(1, Math.round(pos.acc))}\u00a0m`;
+  places_();
   $('loc').textContent = pos.home ? 'Iztapalapa (aprox.) · activa tu ubicación' : `Tu ubicación · ±${Math.max(1, Math.round(pos.acc))} m`;
-  $('cxy').textContent = `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`;
-  $('cacc').textContent = pos.acc ? `Precisión ±${Math.max(1, Math.round(pos.acc))} m` : 'Ubicación aproximada';
-  $('cat2').textContent = pos.t ? 'Registrada a las ' + ft(pos.t) : '';
-  $('addr').textContent = geoAt && dist(geoAt, pos) < 150 ? geoAt.a : pos.home ? 'Iztapalapa, CDMX (aproximado)' : 'Buscando la dirección…';
-  if (map) { mk.setLatLng([pos.lat, pos.lon]); ring.setLatLng([pos.lat, pos.lon]).setRadius(pos.acc || 300); }
-  $('pl').innerHTML = places.length ? places.slice(-8).reverse().map(p => `<button data-i="${places.indexOf(p)}"><span>${esc(p.a || `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`)}</span><small>${corta(DK(new Date(p.t)))} · ${ft(p.t)}</small></button>`).join('') : '<p class="mut">Aquí se van guardando los lugares donde abres la app.</p>';
 }
 async function address() {
   if (pos.home || (geoAt && dist(geoAt, pos) < 150) || address.busy) return;
@@ -530,11 +514,13 @@ async function address() {
 }
 function register() {
   const lp = places.at(-1);
-  if (!lp || dist(lp, pos) >= 300) { places.push({ lat: pos.lat, lon: pos.lon, t: pos.t, a: geoAt && dist(geoAt, pos) < 150 ? geoAt.a : '' }); if (places.length > 30) places.shift(); put('sol-lugares', places); }
+  if (!lp || dist(lp, pos) >= 300) { places.push({ lat: pos.lat, lon: pos.lon, t: pos.t, e: pos.t, a: geoAt && dist(geoAt, pos) < 150 ? geoAt.a : '' }); if (places.length > 30) places.shift(); }
+  else lp.e = pos.t;
+  put('sol-lugares', places);
 }
-$('pl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !map) return; const p = places[+b.dataset.i]; if (!p) return; map.flyTo([p.lat, p.lon], 17); $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
-$('ctr').addEventListener('click', () => { if (map) map.flyTo([pos.lat, pos.lon], 17); });
-$('setCasa').addEventListener('click', () => {
+$('pl')?.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !map) return; const p = places[+b.dataset.i]; if (!p) return; map.flyTo([p.lat, p.lon], 17); $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+$('ctr')?.addEventListener('click', () => { if (map) map.flyTo([pos.lat, pos.lon], 17); });
+$('setCasa')?.addEventListener('click', () => {
   if (pos.home) { $('casaT').textContent = 'Primero activa tu ubicación.'; return; }
   casa = { lat: pos.lat, lon: pos.lon, a: geoAt && dist(geoAt, pos) < 150 ? geoAt.a : '' }; put('sol-casa', casa);
   if (map) { if (casaMk) casaMk.setLatLng([casa.lat, casa.lon]); else casaMk = L.marker([casa.lat, casa.lon], { icon: L.divIcon({ className: '', html: '<span class="casa-ic">Casa</span>', iconAnchor: [20, 10] }) }).addTo(map); }
