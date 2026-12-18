@@ -281,7 +281,7 @@ function hero() {
   try { const w = $('uv').getBBox().width; if (w > 0) { $('uvSvg').setAttribute('viewBox', `0 0 ${Math.ceil(w + 24)} 150`); $('uvSvg').style.width = Math.ceil(w + 24) + 'px'; } } catch (e) {}
   $('cat').style.background = night ? '#3b2b5c' : k.c; $('cat').style.color = night ? '#fff' : k.t;
   $('fecha').textContent = fecha(t);
-  $('upd').textContent = fetchedAt ? 'Act. ' + ft(fetchedAt) : '';
+  $('upd').textContent = fetchedAt ? 'Act. ' + ft(fetchedAt) + (load.moved ? ' · nuevo lugar' : '') : '';
   here();
 }
 
@@ -456,18 +456,23 @@ $('exGo').addEventListener('click', async () => {
 /* ---------- pronóstico ---------- */
 function render() { if (!data) return; hero(); drawDay(true); lists(); renderBl(); exposure(); }
 async function load(force) {
-  const moved = fetchedPos ? dist(pos, fetchedPos) / 1000 : 99;
-  if (!force && Date.now() - fetchedAt < 15 * 60000 && moved < 1) return;
+  /* cada que cambias de lugar (más de 200 m) se vuelve a pedir todo para donde estás; si no, cada 15 min */
+  const moved = fetchedPos ? dist(pos, fetchedPos) : 1e9, age = Date.now() - fetchedAt;
+  if (!force && moved >= 200 && (load.busy || age < 20000)) { if (!load.t) load.t = setTimeout(() => { load.t = 0; load(); }, Math.max(1000, 20000 - age)); return; }
+  if (load.busy || (!force && age < 15 * 60000 && moved < 200)) return;
+  const byMove = !force && fetchedPos && moved >= 200;
+  load.busy = true;
   try {
     const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&minutely_15=uv_index&daily=sunrise,sunset&timezone=auto&past_days=3&forecast_days=3`;
     const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q, { cache: 'no-store' }); if (!r.ok) throw 0;
     const j = await r.json(), m = j.minutely_15, d = {};
     j.daily.time.forEach((k, i) => { d[k] = { sr: lt(j.daily.sunrise[i]), ss: lt(j.daily.sunset[i]) }; });
     data = { q0: lt(m.time[0]), st: 900000, u: m.uv_index.map(v => v ?? 0), d };
-    fetchedAt = Date.now(); fetchedPos = { ...pos }; put('sol-data3', data);
+    fetchedAt = Date.now(); fetchedPos = { ...pos }; put('sol-data3', data); load.moved = byMove;
     const first = cur == null; if (first) sel = today();
     hero(); drawDay(!first); lists(); renderBl(); exposure();
   } catch (e) { $('upd').textContent = data ? 'Sin internet' : ''; if (!data) $('upd').textContent = 'Sin internet'; render(); }
+  load.busy = false;
 }
 
 /* ---------- ubicación, intensidad y mapa ---------- */
