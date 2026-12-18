@@ -178,6 +178,7 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .tst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tst span{background:var(--card);border-radius:12px;padding:8px 10px;display:grid}
 .tst b{font-size:20px;font-weight:800;line-height:1.1}.tst small{font-size:12px;color:var(--mut)}
+.d24{display:grid;gap:0}.duv{display:block;width:100%;height:34px;margin-bottom:-2px}
 .dl{position:relative;height:30px;border-radius:10px;background:var(--card);overflow:hidden}
 .dl i{position:absolute;top:0;bottom:0}
 .dl .c{background:#2a6fb3;opacity:.55}.dl .f{background:#b8a4ff;opacity:.45}
@@ -453,7 +454,7 @@ function renderBl() {
 $('blB').addEventListener('click', () => { put('sol-bl', Date.now()); renderBl(); });
 
 /* ---------- sol que tomaste: caminando fuera de casa, de día ---------- */
-let casa = get('sol-casa'), expo = get('sol-expo') || {}, dias = get('sol-dias') || {}, last = null, fastAt = 0, state = '', wake = null;
+let casa = get('sol-casa'), expo = get('sol-expo') || {}, dias = get('sol-dias') || {}, slog = get('sol-estados') || {}, last = null, fastAt = 0, state = '', wake = null;
 /* pasos con el sensor de movimiento: caminar da golpes parejos de 1 a 3 por segundo; el coche no */
 let steps = [], mot = { on: false, base: 9.8, last: 0, up: false }, det = { walk: null, away: null, ind: null };
 function onMotion(e) {
@@ -511,6 +512,13 @@ function indoor(p, acc) {
 }
 
 function trim() { const lim = addDay(today(), -400), lp = addDay(today(), -6); for (const k of Object.keys(expo)) { if (k < lim) delete expo[k]; else if (k < lp) delete expo[k].p; } }
+/* intervalos del día: cada revisión alarga el tramo actual o abre uno nuevo si cambió tu estado */
+function logState(t) {
+  if (!state || state === 'nocasa') return;
+  const k = DK(new Date(t)), L = slog[k] = slog[k] || [], z = L.at(-1);
+  if (z && z[2] === state && t - z[1] < 180000) z[1] = t; else L.push([t, t, state]);
+  if (!logState.at || t - logState.at > 30000 || L.at(-1)[0] === t) { const lim = addDay(today(), -60); for (const q of Object.keys(slog)) if (q < lim) delete slog[q]; put('sol-estados', slog); logState.at = t; }
+}
 function mark(k, f) { const d = dias[k] = dias[k] || {}; if (!d[f]) { d[f] = 1; put('sol-dias', dias); } }
 /* Cadena de cada revisión: ¿en casa? → ¿en auto o en tráfico? → ¿bajo techo? → ¿caminando? Solo caminando en la calle, de día, suma sol */
 let fix = null, inCar = false, carT = 0, walkSince = 0, lastCount = 0, checkedAt = 0;
@@ -553,6 +561,7 @@ function evaluate(t, gps) {
     lastCount = t;
   } else lastCount = 0;
   if (state === 'casa') mark(DK(new Date(t)), 'h'); else if (state && state !== 'nocasa') mark(DK(new Date(t)), 'a');
+  logState(t);
   exposure(); tan();
 }
 setInterval(() => { if (fix) evaluate(Date.now(), false); }, 10000);
@@ -615,23 +624,40 @@ function tan() {
   $('tsub').innerHTML = cnt[1] + cnt[2] + cnt[3] ? `<b>${cnt[1]}</b> sin broncearte · <b>${cnt[2]}</b> medio · <b>${cnt[3]}</b> mucho` : 'Todavía sin días registrados este mes';
   tDay();
 }
+const SG = { casa: ['#2a6fb3', 'En casa'], sol: ['', 'En la calle, caminando al sol'], quieto: ['#d9ccff', 'En la calle, sin caminar'], nosol: ['#8c7fb8', 'En la calle, sin sol'], auto: ['#8a94a6', 'En auto'], trafico: ['#8a94a6', 'En auto con tráfico'], adentro: ['#b8a4ff', 'Dentro de un edificio'], fuera: ['#b8a4ff', 'Fuera de casa'] };
+const h12 = t => { const d = new Date(t), h = d.getHours(); return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'am' : 'pm'}`; };
+function tramos(k) {
+  const s0 = k0(k), s1 = s0 + 86400000; let L = (slog[k] || []).map(x => [x[0], x[1], x[2]]);
+  if (!L.length) L = places.filter(p => (p.e || p.t) >= s0 && p.t < s1).map(p => [Math.max(p.t, s0), Math.min(p.e || p.t, s1), casa && dist(casa, p) < 150 ? 'casa' : 'fuera']);
+  /* une tramos iguales seguidos y alarga cada uno hasta el siguiente si la pausa es corta */
+  const out = [];
+  for (const x of L.sort((a, b) => a[0] - b[0])) { const z = out.at(-1); if (z && z[2] === x[2] && x[0] - z[1] < 600000) z[1] = Math.max(z[1], x[1]); else out.push(x); }
+  for (let i = 0; i < out.length - 1; i++) if (out[i + 1][0] - out[i][1] < 600000) out[i][1] = out[i + 1][0];
+  return out.filter(x => x[1] - x[0] >= 60000 || x[2] === 'sol');
+}
+function uvRange(a, b) { let m = 0; for (let t = a; t <= b; t += 900000) m = Math.max(m, uvAt(t) ?? 0); return Math.max(m, uvAt(b) ?? 0); }
+function doseIn(k, a, b) { const e = expo[k]; if (!e) return 0; let d = 0; for (const w of e.w) { const o = Math.min(b, w[1]) - Math.max(a, w[0]); if (o > 0) d += (w[3] || 0) * .025 * (w[5] ? .1 : 1) * Math.min(1, o / Math.max(1, w[1] - w[0])); } return d / med; }
 function tDay() {
   const k = tSel, B = $('tday'); if (!k) { B.innerHTML = ''; return; }
-  const y = nivel(k), e = expo[k], d = dias[k] || {}, s0 = k0(k), A = s0 + 6 * 3600000, Z = s0 + 20 * 3600000, pc = v => ((Math.min(Z, Math.max(A, v)) - A) / (Z - A) * 100).toFixed(2);
-  const pl = places.filter(p => (p.e || p.t) >= s0 && p.t < s0 + 86400000), walks = e ? e.w : [];
-  const umax = walks.reduce((m, w) => Math.max(m, w[4] || 0), 0);
+  const y = nivel(k), e = expo[k], s0 = k0(k), s1 = s0 + 86400000, pc = v => ((Math.min(s1, Math.max(s0, v)) - s0) / 864000).toFixed(3);
+  const walks = e ? e.w : [], umax = walks.reduce((m, w) => Math.max(m, w[4] || 0), 0), T = tramos(k);
   let h = `<div class="tdh"><h3>${fecha(k)}</h3>${y ? `<span class="vch" style="background:${KC[y][0]};color:${y === 2 ? '#2a1600' : '#fff'}">${KC[y][1]}</span>` : '<span class="vch" style="background:var(--line)">Sin registro</span>'}</div>`;
-  if (!y) { B.innerHTML = h + '<small class="mut">La app no se abrió ese día, no hay cómo saber dónde estuviste.</small>'; return; }
-  h += `<div class="tst"><span><b>${e ? Math.round(e.s / 60) : 0} min</b><small>Al sol caminando</small></span><span><b>${Math.round(dosis(k) * 100)}%</b><small>Dosis del día</small></span><span><b>${umax ? umax.toFixed(1) : '–'}</b><small>UV más alto</small></span></div>`;
-  /* línea del día: casa, fuera y ratos al sol con el color del UV */
+  if (!y && !T.length) { B.innerHTML = h + '<small class="mut">La app no se abrió ese día, no hay cómo saber dónde estuviste.</small>'; return; }
+  h += `<div class="tst"><span><b>${e ? Math.round(e.s / 60) : 0} min</b><small>Al sol caminando</small></span><span><b>${Math.round(dosis(k) * 100)}%</b><small>Dosis del día</small></span><span><b>${hasDay(k) ? sumDay(k).m.toFixed(1) : umax ? umax.toFixed(1) : '–'}</b><small>UV máximo del día</small></span></div>`;
+  /* 24 horas: curva del UV arriba, tramos abajo */
+  let uv = '';
+  if (hasDay(k)) { const P = []; for (let m = 0; m <= 1440; m += 15) P.push([m / 14.4, 100 - Math.min(1, (uvAt(s0 + m * 60000) ?? 0) / 12) * 100]); uv = `<svg class="duv" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="ug2" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="0"><stop offset="0" stop-color="#4eb400"/><stop offset=".24" stop-color="#4eb400"/><stop offset=".25" stop-color="#f2d500"/><stop offset=".49" stop-color="#f2d500"/><stop offset=".5" stop-color="#f88700"/><stop offset=".66" stop-color="#f88700"/><stop offset=".67" stop-color="#d8001d"/><stop offset=".91" stop-color="#d8001d"/><stop offset=".92" stop-color="#9d3fe0"/></linearGradient></defs><path d="M0 100L${P.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}L100 100Z" fill="url(#ug2)" opacity=".55"/></svg>`; }
   let seg = '';
-  for (const p of pl) { const a = Math.max(p.t, A), b = Math.min(p.e || p.t, Z); if (b - a < 120000) continue; seg += `<i class="${casa && dist(casa, p) < 150 ? 'c' : 'f'}" style="left:${pc(a)}%;width:${(pc(b) - pc(a)).toFixed(2)}%"></i>`; }
-  for (const w of walks) { const u = w[3] ? w[3] / w[2] : 0, c = cat(u).c; seg += `<i class="s" style="left:${pc(w[0])}%;width:${Math.max(.8, pc(w[1]) - pc(w[0])).toFixed(2)}%;background:${c};color:${c}"></i>`; }
+  for (const x of T) { const c = x[2] === 'sol' ? cat(uvRange(x[0], x[1])).c : SG[x[2]][0]; seg += `<i class="${x[2] === 'sol' ? 's' : 'c'}" style="left:${pc(x[0])}%;width:${Math.max(.4, pc(x[1]) - pc(x[0])).toFixed(3)}%;background:${c};color:${c};opacity:${x[2] === 'sol' ? 1 : .6}"></i>`; }
   if (k === today()) seg += `<i class="n" style="left:${pc(Date.now())}%"></i>`;
-  h += `<div><div class="dl">${seg}</div><div class="dlx">${[6, 9, 12, 15, 18].map(x => `<span style="left:${((x - 6) / 14 * 100).toFixed(1)}%">${x % 12 || 12}${x < 12 ? 'a' : 'p'}</span>`).join('')}</div></div>`;
-  h += `<div class="dlg"><span><i style="background:#2a6fb3"></i>En casa</span><span><i style="background:#b8a4ff"></i>Fuera, sin sol</span><span><i style="background:linear-gradient(90deg,#4eb400,#f2d500,#f88700)"></i>Al sol (color del UV)</span></div>`;
-  if (walks.length) h += '<div class="tli">' + walks.map(w => { const u = w[3] ? w[3] / w[2] : 0, c = cat(u); return `<div><span>☀ ${ft(w[0])} – ${ft(w[1])}<br><small class="mut">${Math.max(1, Math.round(w[2] / 60))} min caminando${w[5] ? ' · con bloqueador' : ''}</small></span><small style="color:${yellowTxt(c.c)};font-weight:800">UV ${u.toFixed(1)}<br>${c.n}</small></div>`; }).join('') + '</div>';
-  if (pl.length) h += '<div class="tli">' + pl.map(p => { const a = Math.max(p.t, s0), b = Math.min(p.e || p.t, s0 + 86400000 - 60000); return `<div><span>${esc(p.a || `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`)}${casa && dist(casa, p) < 150 ? ' <small class="mut">(casa)</small>' : ''}</span><small class="mut">${ft(a)}${b - a >= 60000 ? '<br>' + ft(b) : ''}</small></div>`; }).join('') + '</div>';
+  h += `<div class="d24">${uv}<div class="dl">${seg}</div><div class="dlx">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(x => `<span style="left:${(x / 24 * 100).toFixed(2)}%">${x % 12 || 12}${x < 12 || x === 24 ? 'a' : 'p'}</span>`).join('')}</div></div>`;
+  h += `<div class="dlg"><span><i style="background:#2a6fb3"></i>En casa</span><span><i style="background:linear-gradient(90deg,#4eb400,#f2d500,#f88700)"></i>Calle al sol</span><span><i style="background:#b8a4ff"></i>Fuera sin sol</span><span><i style="background:#8a94a6"></i>En auto</span></div>`;
+  /* intervalos */
+  if (T.length) h += '<div class="tli">' + T.map(x => {
+    const um = uvRange(x[0], x[1]), c = cat(um), q = x[2] === 'sol' ? doseIn(k, x[0], x[1]) : 0, sun = x[2] === 'sol';
+    const col = sun ? c.c : SG[x[2]][0];
+    return `<div style="border-left:4px solid ${col}"><span><b>${h12(x[0])} – ${h12(x[1])}</b><br>${SG[x[2]][1]}<br><small class="mut">${hmin(Math.max(1, Math.round((x[1] - x[0]) / 60000)))}</small></span><small><span style="color:${yellowTxt(c.c)};font-weight:800">${sun ? 'UV' : 'UV afuera'} ${um.toFixed(1)} · ${c.n}</span><br>${sun ? `<b>${verd(q)}</b><br><span class="mut">dosis ${Math.round(q * 100)}%</span>` : '<span class="mut">No te da el sol</span>'}</small></div>`;
+  }).join('') + '</div>';
   B.innerHTML = h;
 }
 $('tcal').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; tSel = tSel === b.dataset.k ? null : b.dataset.k; tan(); });
