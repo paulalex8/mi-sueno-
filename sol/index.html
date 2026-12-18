@@ -186,7 +186,10 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .tst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tst span{background:var(--card);border-radius:12px;padding:8px 10px;display:grid}
 .tst b{font-size:20px;font-weight:800;line-height:1.1}.tst small{font-size:12px;color:var(--mut)}
-.d24{display:grid;gap:0}.duv{display:block;width:100%;height:84px;margin-bottom:-2px}
+.d24{display:grid;gap:0}
+#dread{display:grid;gap:2px;min-height:50px;margin-bottom:6px}#dread .l1{font-size:15px}#dread .l1 strong{font-size:20px}#dread .l2{font-size:14px;color:var(--mut)}
+#dch{display:block;width:100%;height:280px;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.dbar{margin-top:-2px}
 .dl{position:relative;height:56px;border-radius:14px;background:var(--card);overflow:hidden}
 .dl i{position:absolute;top:0;bottom:0}
 .dl .c{background:#2a6fb3;opacity:.55}.dl .f{background:#b8a4ff;opacity:.45}
@@ -666,15 +669,13 @@ function tDay() {
   let h = `<div class="tdh"><h3>${fecha(k)}</h3>${y ? `<span class="vch" style="background:${KC[y][0]};color:${y === 2 ? '#2a1600' : '#fff'}">${KC[y][1]}</span>` : '<span class="vch" style="background:var(--line)">Sin registro</span>'}</div>`;
   if (!y && !T.length) { B.innerHTML = h + '<small class="mut">La app no se abrió ese día, no hay cómo saber dónde estuviste.</small>'; return; }
   h += `<div class="tst"><span><b>${e ? Math.round(e.s / 60) : 0} min</b><small>Al sol caminando</small></span><span><b>${Math.round(dosis(k) * 100)}%</b><small>Dosis del día</small></span><span><b>${hasDay(k) ? sumDay(k).m.toFixed(1) : umax ? umax.toFixed(1) : '–'}</b><small>UV máximo del día</small></span></div>`;
-  /* 24 horas: curva del UV arriba, tramos abajo */
-  let uv = '';
-  if (hasDay(k)) { const P = []; for (let m = 0; m <= 1440; m += 15) P.push([m / 14.4, 100 - Math.min(1, (uvAt(s0 + m * 60000) ?? 0) / 12) * 100]); uv = `<svg class="duv" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="ug2" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="0"><stop offset="0" stop-color="#4eb400"/><stop offset=".24" stop-color="#4eb400"/><stop offset=".25" stop-color="#f2d500"/><stop offset=".49" stop-color="#f2d500"/><stop offset=".5" stop-color="#f88700"/><stop offset=".66" stop-color="#f88700"/><stop offset=".67" stop-color="#d8001d"/><stop offset=".91" stop-color="#d8001d"/><stop offset=".92" stop-color="#9d3fe0"/></linearGradient></defs><path d="M0 100L${P.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}L100 100Z" fill="url(#ug2)" opacity=".55"/></svg>`; }
+  /* 24 horas: gráfica grande del UV con niveles de riesgo, alineada con la barra de lo que hiciste */
   let seg = '', cur0 = s0; const fin = k === today() ? Date.now() : s1;
   for (const x of T) { if (x[0] - cur0 >= 300000) seg += `<i class="u" style="left:${pc(cur0)}%;width:${(pc(x[0]) - pc(cur0)).toFixed(3)}%"></i>`; cur0 = Math.max(cur0, x[1]); }
   if (fin - cur0 >= 300000) seg += `<i class="u" style="left:${pc(cur0)}%;width:${(pc(fin) - pc(cur0)).toFixed(3)}%"></i>`;
   for (const x of T) { const c = x[2] === 'sol' ? cat(uvRange(x[0], x[1])).c : SG[x[2]][0]; seg += `<i class="${x[2] === 'sol' ? 's' : 'c'}" style="left:${pc(x[0])}%;width:${Math.max(.4, pc(x[1]) - pc(x[0])).toFixed(3)}%;background:${c};color:${c};opacity:${x[2] === 'sol' ? 1 : .6}"></i>`; }
   if (k === today()) seg += `<i class="nb" style="left:${pc(Date.now())}%"></i><i class="n" style="left:${pc(Date.now())}%"></i>`;
-  h += `<div class="d24">${uv}<div class="dl">${seg}</div><div class="dlx">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(x => `<span style="left:${(x / 24 * 100).toFixed(2)}%">${x % 12 || 12}${x < 12 || x === 24 ? 'a' : 'p'}</span>`).join('')}</div></div>`;
+  h += `<div class="d24"><div id="dread"></div><svg id="dch" aria-label="UV del día y nivel de riesgo, toca o arrastra"></svg><div class="dbar"><div class="dl">${seg}</div><div class="dlx">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(x => `<span style="left:${(x / 24 * 100).toFixed(2)}%">${x % 12 || 12}${x < 12 || x === 24 ? 'a' : 'p'}</span>`).join('')}</div></div></div>`;
   h += `<div class="dlg"><span><i style="background:#2a6fb3"></i>En casa</span><span><i style="background:linear-gradient(90deg,#4eb400,#f2d500,#f88700)"></i>Calle al sol</span><span><i style="background:#b8a4ff"></i>Fuera sin sol</span><span><i style="background:#8a94a6"></i>En auto</span><span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 3px,transparent 3px 6px)"></i>Sin registro</span></div>`;
   /* intervalos */
   if (T.length) h += '<div class="tli">' + T.map(x => {
@@ -682,7 +683,57 @@ function tDay() {
     const col = sun ? c.c : SG[x[2]][0];
     return `<div style="border-left:4px solid ${col}"><span><b>${h12(x[0])} – ${h12(x[1])}</b><br>${SG[x[2]][1]}<br><small class="mut">${hmin(Math.max(1, Math.round((x[1] - x[0]) / 60000)))}</small></span><small><span style="color:${yellowTxt(c.c)};font-weight:800">${sun ? 'UV' : 'UV afuera'} ${um.toFixed(1)} · ${c.n}</span><br>${sun ? `<b>${verd(q)}</b><br><span class="mut">dosis ${Math.round(q * 100)}%</span>` : '<span class="mut">No te da el sol</span>'}</small></div>`;
   }).join('') + '</div>';
-  B.innerHTML = h;
+  B.innerHTML = h; tDay.T = T; tDay.k = k;
+  dayChart(k);
+}
+const RIESGO = u => u < .3 ? 'Sin riesgo' : 'Riesgo ' + cat(u).n.toLowerCase();
+function dayChart(k) {
+  const svg = $('dch'); if (!svg) return;
+  const W = svg.clientWidth || 340, H = 280, L = 30, R = 8, T = 30, B = 6, s0 = k0(k), x = t => L + (t - s0) / 864e5 * (W - L - R);
+  const S = hasDay(k) ? sumDay(k) : null, top = Math.max(9, Math.ceil((S?.m ?? 0) + 1.2)), y = u => T + (1 - Math.min(u, top) / top) * (H - T - B), D = data?.d?.[k];
+  const bands = [[0, 3, CATS[0]], [3, 6, CATS[1]], [6, 8, CATS[2]], [8, 11, CATS[3]], [11, 99, CATS[4]]].filter(([a]) => a < top);
+  let labs = '', g = `<defs><linearGradient id="ug3" gradientUnits="userSpaceOnUse" x1="0" y1="${y(0)}" x2="0" y2="${y(top)}">${bands.flatMap(([a, b, c]) => [[a, c.c], [Math.min(b, top) - .05, c.c]]).map(([u, c]) => `<stop offset="${(u / top).toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`;
+  for (const [a, b, c] of bands) {
+    const y1 = y(Math.min(b, top)), y0 = y(a);
+    g += `<rect x="${L - 8}" y="${y1}" width="6" height="${y0 - y1}" rx="2" fill="${c.c}"/><rect x="${L}" y="${y1}" width="${W - L - R}" height="${y0 - y1}" fill="${c.c}" opacity=".07"/>`;
+    if (y0 - y1 > 16) labs += `<text x="${W - R - 4}" y="${y1 + 15}" text-anchor="end" style="fill:${yellowTxt(c.c)};font-weight:800;font-size:12px;paint-order:stroke;stroke:#140c1f;stroke-width:3px">Riesgo ${c.n.toLowerCase()}</text>`;
+  }
+  for (let u = 0; u <= top; u++) { const th = [3, 6, 8, 11].includes(u); g += `<text x="${L - 12}" y="${y(u) + 4}" text-anchor="end" style="fill:${th ? 'var(--ink)' : 'var(--mut)'};font-size:11px;font-weight:${th ? 800 : 600}">${u}</text>`; if (th) g += `<line x1="${L}" x2="${W - R}" y1="${y(u)}" y2="${y(u)}" stroke="var(--mut)" stroke-opacity=".3" stroke-dasharray="3 4"/>`; }
+  for (let hh = 3; hh < 24; hh += 3) g += `<line x1="${x(s0 + hh * 36e5)}" x2="${x(s0 + hh * 36e5)}" y1="${T}" y2="${y(0)}" stroke="var(--mut)" stroke-opacity=".15"/>`;
+  /* noche: sin riesgo */
+  if (D) for (const [a, b] of [[s0, D.sr], [D.ss, s0 + 864e5]]) { const xa = x(a), xb = x(b); if (xb - xa < 4) continue; g += `<rect x="${xa}" y="${T}" width="${xb - xa}" height="${y(0) - T}" fill="#0b0618" opacity=".55"/>`; if (xb - xa > 58) g += `<text x="${(xa + xb) / 2}" y="${y(0) - 30}" text-anchor="middle" style="fill:#b9a8ff;font-weight:800;font-size:12px">Sin riesgo</text><text x="${(xa + xb) / 2}" y="${y(0) - 14}" text-anchor="middle" style="fill:#8f84b8;font-size:11px">noche</text>`; }
+  g += labs;
+  const pts = []; for (let m = 0; m <= 1440; m += 15) { const t = s0 + m * 60000; pts.push([t, uvAt(t) ?? 0]); }
+  const line = pts.map(([t, u], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(u).toFixed(1)}`).join('');
+  if (hasDay(k)) g += `<path d="${line}L${x(s0 + 864e5)} ${y(0)}L${x(s0)} ${y(0)}Z" fill="url(#ug3)" opacity=".3"/><path d="${line}" fill="none" stroke="url(#ug3)" stroke-width="7" opacity=".35" filter="url(#gl)"/><path d="${line}" fill="none" stroke="url(#ug3)" stroke-width="3.2" stroke-linejoin="round"/>`;
+  else g += `<text x="${(L + W - R) / 2}" y="${(T + y(0)) / 2}" text-anchor="middle" style="fill:var(--mut);font-size:13px">Sin datos de UV para este día</text>`;
+  if (S?.pt) { const X = x(S.pt), Y = y(S.m); g += `<circle cx="${X}" cy="${Y}" r="6" fill="#b14cff" stroke="#fff" stroke-width="2"/><text x="${Math.min(W - R - 56, Math.max(L + 56, X))}" y="${Math.max(14, Y - 12)}" text-anchor="middle" style="fill:#b14cff;font-weight:800;font-size:13px">Máx ${S.m.toFixed(1)} · ${ft(S.pt)}</text>`; }
+  const n = Date.now();
+  if (k === today()) { const X = x(n), un = uvAt(n) ?? 0, Y = y(un), bw = 84, bx = Math.min(W - R - bw, Math.max(L, X - bw / 2)); g += `<line x1="${X}" x2="${X}" y1="${T - 2}" y2="${y(0)}" stroke="#fff" stroke-width="10" opacity=".18" filter="url(#gl)"/><line x1="${X}" x2="${X}" y1="${T - 2}" y2="${y(0)}" stroke="#fff" stroke-width="3"/><rect x="${bx}" y="${T - 27}" width="${bw}" height="22" rx="11" fill="#fff"/><text x="${bx + bw / 2}" y="${T - 11}" text-anchor="middle" style="fill:#1d0b33;font-weight:800;font-size:12px">Ahora ${fh(n)}</text><circle cx="${X}" cy="${Y}" r="9" fill="#fff" opacity=".35"><animate attributeName="r" values="7;15;7" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="${X}" cy="${Y}" r="6" fill="#fff" stroke="${cat(un).c}" stroke-width="3"/>`; }
+  g += `<g id="dcur" visibility="hidden"><line id="dcl" y1="${T}" y2="${y(0)}" stroke="var(--uv)" stroke-width="2"/><circle id="dcd" r="7" fill="var(--card)" stroke="var(--uv)" stroke-width="3"/></g>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
+  Object.assign(dayChart, { x, y, s0, W, L, R });
+  const bar = svg.nextElementSibling; if (bar) bar.style.margin = `0 ${R}px 0 ${L}px`;
+  dayPoint(dayChart.cur && dayChart.k === k ? dayChart.cur : (k === today() ? n : S?.pt ?? s0 + 13 * 36e5), !!(dayChart.cur && dayChart.k === k));
+  dayChart.k = k;
+  if (!svg.dataset.on) {
+    svg.dataset.on = 1; let sx = 0, sy = 0, lock = null, raf = 0, px = 0, rect = null;
+    const at = cx => { const rc = rect || svg.getBoundingClientRect(), q = (cx - rc.left) / rc.width * dayChart.W; return dayChart.s0 + (q - dayChart.L) / (dayChart.W - dayChart.L - dayChart.R) * 864e5; };
+    const go = cx => { px = cx; if (!raf) raf = requestAnimationFrame(() => { raf = 0; dayChart.cur = at(px); dayPoint(dayChart.cur, true); }); };
+    svg.addEventListener('touchstart', e => { const t = e.touches[0]; rect = svg.getBoundingClientRect(); sx = t.clientX; sy = t.clientY; lock = null; go(t.clientX); }, { passive: true });
+    svg.addEventListener('touchmove', e => { const t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy); if (lock == null && (dx > 5 || dy > 5)) lock = dx >= dy * .8 ? 'x' : 'y'; if (lock === 'x') { if (e.cancelable) e.preventDefault(); go(t.clientX); } }, { passive: false });
+    svg.addEventListener('touchend', () => { lock = null; rect = null; });
+    svg.addEventListener('mousemove', e => { rect = null; go(e.clientX); });
+    svg.addEventListener('click', e => { rect = null; go(e.clientX); });
+  }
+}
+function dayPoint(t, show) {
+  const s0 = dayChart.s0; t = Math.min(s0 + 864e5 - 60000, Math.max(s0, Math.floor((t - s0) / 60000) * 60000 + s0));
+  const u = uvAt(t) ?? 0, D = data?.d?.[tDay.k], night = D ? t < D.sr || t > D.ss : u < .3, uu = night ? 0 : u, c = cat(uu), X = dayChart.x(t), Y = dayChart.y(uu);
+  const cg = $('dcur'); if (cg) { cg.setAttribute('visibility', show ? 'visible' : 'hidden'); $('dcl').setAttribute('x1', X); $('dcl').setAttribute('x2', X); $('dcd').setAttribute('cx', X); $('dcd').setAttribute('cy', Y); }
+  const tr = (tDay.T || []).find(z => t >= z[0] && t <= z[1]), act = tr ? SG[tr[2]][1] : (t > Date.now() + 60000 ? 'Todavía no llega' : 'Sin registro');
+  const col = uu < .3 ? '#b9a8ff' : yellowTxt(c.c);
+  $('dread').innerHTML = `<span class="l1"><strong>${ft(t)}</strong> · UV <strong style="color:${col}">${uu.toFixed(1)}</strong> · <b style="color:${col}">${RIESGO(uu)}</b></span><span class="l2">${act}${tr && tr[2] === 'sol' ? ' · te daba el sol' : ''}</span>`;
 }
 $('tcal').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; tSel = b.dataset.k; tan(); try { if (!$('tsh').open) $('tsh').showModal(); } catch (er) {} $('tsh').scrollTop = 0; });
 const shut = () => { try { $('tsh').close(); } catch (er) {} };
