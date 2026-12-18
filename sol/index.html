@@ -45,7 +45,8 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .lbl{font-size:14px;font-weight:600;text-shadow:0 1px 6px rgba(40,0,60,.8)}
 #cat{font-size:22px;font-weight:800;padding:4px 14px;border-radius:999px;background:#4eb400;color:#fff;box-shadow:0 0 24px rgba(177,76,255,.55)}
 #clk{--g:#4eb400;--p:4s;display:inline-flex;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 16px;border-radius:18px;background:rgba(20,6,40,.45);border:1.5px solid var(--g);box-shadow:0 0 calc(8px + var(--i,0) * 3px) var(--g),inset 0 0 18px rgba(255,255,255,.06);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:glow var(--p) ease-in-out infinite}
-#clk .lbl{display:grid;line-height:1.15}
+#clk{flex-wrap:wrap;row-gap:8px}#clk .lbl{display:grid;line-height:1.15}
+#clkL{flex-basis:100%;display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:600;line-height:1.3;color:rgba(255,255,255,.9);border-top:1px solid rgba(255,255,255,.15);padding-top:8px}#clkL svg{flex:none;margin-top:2px;color:var(--g)}
 #clk .lbl small{color:rgba(255,255,255,.8);font-size:13px}
 #clkT{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.5px;color:#fff;text-shadow:0 0 calc(6px + var(--i,0) * 2px) var(--g),0 0 2px #fff}
 #clkT em{font-style:normal;font-size:18px;font-weight:600;margin-left:4px;opacity:.85}
@@ -57,7 +58,7 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
   <div class="in">
     <div class="top"><span id="loc">Buscando tu ubicación…</span><span id="upd"></span></div>
     <p id="fecha"></p>
-    <div id="clk" role="timer" aria-live="off"><span class="lbl"><b>Hora actual</b><small id="clkS"></small></span><b id="clkT">–</b></div>
+    <div id="clk" role="timer" aria-live="off"><span class="lbl"><b>Hora actual</b><small id="clkS"></small></span><b id="clkT">–</b><span id="clkL"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg><span id="clkLt">Buscando tu ubicación…</span></span></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="heat2" x="-10%" y="-30%" width="120%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.12" numOctaves="1" seed="5" result="n"><animate attributeName="baseFrequency" dur="2.6s" values="0.02 0.12;0.03 0.18;0.02 0.12" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter></svg>
     <div class="big">
       <svg id="uvSvg" viewBox="0 0 200 150" role="img" aria-label="Índice UV">
@@ -502,6 +503,7 @@ function initMap() {
   } catch (e) { $('map').textContent = 'No se pudo cargar el mapa.'; }
 }
 function showLoc() {
+  $('clkLt').textContent = pos.home ? 'Iztapalapa (aproximado) · activa tu ubicación' : `${geoAt && dist(geoAt, pos) < 150 ? geoAt.a : `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`} · ±${Math.max(1, Math.round(pos.acc))}\u00a0m`;
   $('loc').textContent = pos.home ? 'Iztapalapa (aprox.) · activa tu ubicación' : `Tu ubicación · ±${Math.max(1, Math.round(pos.acc))} m`;
   $('cxy').textContent = `${pos.lat.toFixed(5)}, ${pos.lon.toFixed(5)}`;
   $('cacc').textContent = pos.acc ? `Precisión ±${Math.max(1, Math.round(pos.acc))} m` : 'Ubicación aproximada';
