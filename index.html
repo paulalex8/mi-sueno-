@@ -242,7 +242,7 @@ summary::-webkit-details-marker{display:none}
   <p class="lead">Se hace una sola vez. Crea un atajo que abre la app ya con tus datos al momento.</p>
   <button class="pri wide" id="mk">Copiar texto y abrir Atajos</button>
   <ol class="how"><li>Pega el texto donde pide describir el atajo</li><li>Córrelo una vez y elige <b>Permitir siempre</b></li><li>Agrégalo a tu pantalla de inicio y entra siempre desde ahí</li></ol>
-  <details><summary>No me sale dónde pegar</summary><ol class="how"><li>Agrega <b>Obtener archivo</b> y escribe <b>sueno.txt</b></li><li>Agrega otro <b>Obtener archivo</b>, escribe <b>sueno-pc.txt</b> y apaga <b>Error si no se encuentra</b></li><li>Agrega <b>Combinar texto</b> con los dos archivos y <b>Nueva línea</b></li><li>Agrega <b>Codificar URL</b></li><li>Agrega <b>Abrir URL</b>, pega el enlace y junto, sin espacio, pon <b>Texto codificado en URL</b></li></ol><button class="wide" id="mkL">Copiar enlace</button></details>
+  <details><summary>No me sale dónde pegar</summary><ol class="how"><li>Agrega <b>Obtener archivo</b> y escribe <b>sueno.txt</b></li><li>Agrega <b>Codificar URL</b></li><li>Agrega <b>Abrir URL</b>, pega el enlace y junto, sin espacio, pon <b>Texto codificado en URL</b></li></ol><button class="wide" id="mkL">Copiar enlace</button></details>
   <button class="wide" id="byHand">Solo cargar a mano esta vez</button>
 </div></dialog>
 
@@ -773,7 +773,7 @@ $('file').addEventListener('change', e => {
 });
 $('upd').addEventListener('click', () => { if (st.link) location.href = 'shortcuts://run-shortcut?name=Mi%20sue%C3%B1o'; else if (PHONE) $('auto').showModal(); else pick(); });
 const LINK = 'https://paulalex8.github.io/mi-sueno-/#d=';
-const ASK = `Crea un atajo llamado Mi sueño con estas acciones. 1) Obtén el archivo sueno.txt de la carpeta Shortcuts de iCloud Drive, sin mostrar el selector de archivos. 2) Obtén también el archivo sueno-pc.txt de la misma carpeta, sin mostrar el selector y sin marcar error si no existe. 3) Junta el texto de los dos archivos en uno, separados por un salto de línea. 4) Codifica ese texto como URL. 5) Abre la URL ${LINK} seguida, sin espacio, del texto codificado.`;
+const ASK = `Crea un atajo llamado Mi sueño con estas acciones. 1) Obtén el archivo sueno.txt de la carpeta Shortcuts de iCloud Drive, sin mostrar el selector de archivos. 2) Obtén el texto de ese archivo. 3) Codifica ese texto como URL. 4) Abre la URL ${LINK} seguida, sin espacio, del texto codificado.`;
 const copy = (text, then) => { const no = () => say('No se pudo copiar', true); try { navigator.clipboard.writeText(text).then(then, no); } catch (e) { no(); } };
 $('mk').addEventListener('click', () => copy(ASK, () => { $('mk').textContent = 'Copiado, abriendo Atajos…'; setTimeout(() => { $('mk').textContent = 'Copiar texto y abrir Atajos'; }, 4000); location.href = 'shortcuts://create-shortcut'; }));
 $('mkL').addEventListener('click', () => copy(LINK, () => { $('mkL').textContent = 'Enlace copiado'; setTimeout(() => { $('mkL').textContent = 'Copiar enlace'; }, 3000); }));
