@@ -252,8 +252,8 @@ summary::-webkit-details-marker{display:none}
     <label>Termina<input type="time" id="sFin"></label>
     <label>Mínimo sin usarlo (min)<input type="number" id="sMin" min="10" max="600" step="5" inputmode="numeric"></label>
     <label>Varios tramos<select id="sMode"><option value="sum">Sumarlos</option><option value="max">Solo el más largo</option></select></label>
-    <label>Clave de Xbox y PC<input type="password" id="sXbox" autocomplete="off" placeholder="La de GitHub"></label>
   </div>
+  <p class="ma" id="xbK"></p><button class="wide" id="cpK" hidden>Copiar mi llave</button>
   <p class="ma" id="xbSt"></p>
   <div class="act"><button class="pri" id="mkOpen">Que se actualice sola</button><button id="load">Cargar archivo sueno</button><button id="ver">Buscar actualización</button><button id="clear">Borrar datos</button></div>
 </div></dialog>
@@ -261,8 +261,8 @@ summary::-webkit-details-marker{display:none}
 <input type="file" id="file" accept=".txt,.text,text/plain,application/octet-stream" tabindex="-1" aria-hidden="true">
 <button class="toast" id="toast" role="status" hidden></button>
 
-<script src="cielo.js?v=37"></script>
-<script src="rutinas.js?v=37"></script>
+<script src="cielo.js?v=38"></script>
+<script src="rutinas.js?v=38"></script>
 <script>
 {
 /*CORE*/
@@ -891,47 +891,76 @@ $('ver').addEventListener('click', () => {
   try { (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : Promise.resolve()).then(go, go); } catch (e) { go(); }
 });
 
-/* Xbox: GitHub revisa tu Xbox cada 5 min (xbox.mjs) y lo deja cifrado en la rama "datos". Aquí se descifra con tu clave */
-const XKEY = 'mi-sueno-xbox', XURL = 'https://raw.githubusercontent.com/paulalex8/mi-sueno-/datos/xbox.json';
-let xbPass = ''; try { xbPass = localStorage.getItem(XKEY) || ''; } catch (e) {}
-let xbAt = 0, xbBusy = false;
+/* Xbox y PC: este iPhone tiene su propia llave (la privada nunca sale de aquí).
+   La PC y GitHub cifran con la parte pública, que está en enlace.json. La PC además firma lo que manda. */
+const LK = 'mi-sueno-llave', XURL = 'https://raw.githubusercontent.com/paulalex8/mi-sueno-/datos/xbox.json', PCURL = 'https://raw.githubusercontent.com/paulalex8/mi-sueno-/datos-pc/pc.json';
+let xbAt = 0, xbBusy = false, myK = null, enl = null;
 const ub64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
-async function xbOpen(j, pass) {
-  if (j.v === 2) { /* de la PC: AES-CBC + HMAC */
-    const e = new TextEncoder(), m = await crypto.subtle.importKey('raw', e.encode(pass), 'PBKDF2', false, ['deriveBits']);
-    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: ub64(j.s), iterations: 150000, hash: 'SHA-256' }, m, 512));
-    const iv = ub64(j.i), ct = ub64(j.d), msg = new Uint8Array(iv.length + ct.length); msg.set(iv); msg.set(ct, iv.length);
-    const hk = await crypto.subtle.importKey('raw', bits.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
-    if (!await crypto.subtle.verify('HMAC', hk, ub64(j.m), msg)) throw new Error('clave');
-    const ak = await crypto.subtle.importKey('raw', bits.slice(0, 32), { name: 'AES-CBC' }, false, ['decrypt']);
-    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, ak, ct))).x;
+async function llave() {
+  if (myK) return myK;
+  let j = null; try { j = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) {}
+  if (!j || !j.d) {
+    const kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']);
+    j = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    try { localStorage.setItem(LK, JSON.stringify(j)); } catch (e) {}
   }
-  const e = new TextEncoder(), m = await crypto.subtle.importKey('raw', e.encode(pass), 'PBKDF2', false, ['deriveKey']);
-  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: ub64(j.s), iterations: 150000, hash: 'SHA-256' }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(j.i) }, k, ub64(j.d)))).x;
+  const priv = await crypto.subtle.importKey('jwk', { kty: 'RSA', alg: 'RSA-OAEP-256', n: j.n, e: j.e, d: j.d, p: j.p, q: j.q, dp: j.dp, dq: j.dq, qi: j.qi }, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+  return myK = { priv, n: j.n, e: j.e };
 }
-const PCURL = 'https://raw.githubusercontent.com/paulalex8/mi-sueno-/datos-pc/pc.json';
-async function pull1(url, name) {
-  const r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
-  if (!r.ok) return null;
-  let list; try { list = await xbOpen(await r.json(), xbPass); } catch (e) { return 'clave'; }
-  const cut = Math.floor((Date.now() - KEEP) / 1000), add = (Array.isArray(list) ? list : []).filter(t => Number.isFinite(t) && t >= cut && !st.ev.includes(t));
+async function abrir(j, firma) {
+  if (!j || j.v !== 3) throw new Error('formato');
+  if (firma) {
+    const pk = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: firma.n, e: firma.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', pk, ub64(j.g || ''), new TextEncoder().encode(`${j.k}.${j.i}.${j.d}.${j.m}`))) throw new Error('firma');
+  }
+  const kk = new Uint8Array(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, (await llave()).priv, ub64(j.k)));
+  const iv = ub64(j.i), ct = ub64(j.d), msg = new Uint8Array(iv.length + ct.length); msg.set(iv); msg.set(ct, iv.length);
+  const hk = await crypto.subtle.importKey('raw', kk.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  if (!await crypto.subtle.verify('HMAC', hk, ub64(j.m), msg)) throw new Error('mac');
+  const ak = await crypto.subtle.importKey('raw', kk.slice(0, 32), { name: 'AES-CBC' }, false, ['decrypt']);
+  const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, ak, ct)));
+  return (Array.isArray(o.x) ? o.x : []).map(m => (o.b + m) * 60);
+}
+function meter(list, name) {
+  const cut = Math.floor((Date.now() - KEEP) / 1000), add = list.filter(t => Number.isFinite(t) && t >= cut && !st.ev.includes(t));
   for (const t of add) st.app[t] = name;
   if (add.length) st.ev = [...new Set(st.ev.concat(add))].sort((a, b) => a - b);
   return add.length;
 }
+const getR = async u => { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); return r.ok ? r : null; };
 async function xbPull(force) {
-  if (!xbPass || xbBusy || (!force && Date.now() - xbAt < 120000)) return;
+  if (xbBusy || (!force && Date.now() - xbAt < 120000)) return;
   xbBusy = true; xbAt = Date.now();
   try {
-    const [x, p] = await Promise.all([pull1(XURL, 'Xbox'), pull1(PCURL, 'PC')]);
-    const said = (n, v) => v === null ? `${n}: sin datos todavía` : v === 'clave' ? `${n}: la clave no coincide` : `${n} conectada`;
-    $('xbSt').textContent = `${said('Xbox', x)} · ${said('PC', p)} · revisado ${ft(Date.now())}`;
-    if (x > 0 || p > 0) { const now = Date.now(); remember(compute(now), now); save(); render(); }
+    const k = await llave();
+    try { const r = await getR('enlace.json'); if (r) enl = await r.json(); } catch (e) {}
+    const lista = !!(enl && enl.app && enl.app.n === k.n);
+    $('cpK').hidden = lista;
+    $('xbK').innerHTML = lista ? 'Llave de Xbox y PC: <b>lista</b>' : 'Xbox y PC: falta tu llave. Pícale a <b>Copiar mi llave</b> y pégasela a Claude';
+    if (!lista) { $('xbSt').textContent = ''; return; }
+    let nx = null, np = null;
+    try { const r = await getR(XURL); if (r) nx = meter(await abrir(await r.json()), 'Xbox'); } catch (e) { nx = 'err'; }
+    if (enl.pc && enl.t) {
+      const ls = [];
+      try { const r = await getR(PCURL); if (r) ls.push(await abrir(await r.json(), enl.pc)); } catch (e) {}
+      try { /* lo más nuevo, directo del buzón */
+        const r = await fetch(`https://ntfy.sh/${enl.t}/json?poll=1&since=12h`, { cache: 'no-store' });
+        const ms = r.ok ? (await r.text()).split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(m => m && m.event === 'message').sort((a, b) => b.time - a.time) : [];
+        for (const m of ms.slice(0, 8)) { try { ls.push(await abrir(JSON.parse(m.message), enl.pc)); break; } catch (e) {} }
+      } catch (e) {}
+      if (ls.length) np = meter([...new Set(ls.flat())], 'PC');
+    }
+    const tx = (n, v) => v === null ? `${n}: sin datos todavía` : v === 'err' ? `${n}: no se pudo leer` : `${n} conectada`;
+    $('xbSt').textContent = `${tx('Xbox', nx)} · ${tx('PC', np)} · revisado ${ft(Date.now())}`;
+    if (nx > 0 || np > 0) { const now = Date.now(); remember(compute(now), now); save(); render(); }
   } catch (e) { $('xbSt').textContent = 'Xbox y PC: sin internet'; } finally { xbBusy = false; }
 }
-$('sXbox').value = xbPass;
-$('sXbox').addEventListener('change', () => { xbPass = $('sXbox').value.trim(); try { localStorage.setItem(XKEY, xbPass); } catch (e) {} $('xbSt').textContent = xbPass ? 'Xbox y PC: revisando…' : ''; xbPull(true); });
+$('cpK').addEventListener('click', async () => {
+  try {
+    const t = 'Llave de Mi sueño: ' + (await llave()).n;
+    try { await navigator.clipboard.writeText(t); say('Llave copiada. Pégasela a Claude en el chat'); } catch (e) { prompt('Copia esto y pégaselo a Claude', t); }
+  } catch (e) { say('No se pudo crear la llave', true); }
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) xbPull(); });
 
 /* ---------- en vivo ---------- */

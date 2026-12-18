@@ -1,0 +1,54 @@
+name: Datos de PC y Xbox
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: datos
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            enlace.json
+            relevo.mjs
+            xbox.mjs
+          sparse-checkout-cone-mode: false
+      - name: PC (del buzón a la rama datos-pc)
+        id: pc
+        run: |
+          mkdir -p datos-pc
+          if git fetch -q --depth=1 origin datos-pc 2>/dev/null; then git show FETCH_HEAD:pc.json > datos-pc/pc.json 2>/dev/null || rm -f datos-pc/pc.json; fi
+          node relevo.mjs
+      - name: Subir PC
+        if: steps.pc.outputs.cambio == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd datos-pc
+          git init -q -b datos-pc
+          git add pc.json
+          git -c user.name=mi-sueno -c user.email=noreply@github.com commit -qm pc
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" datos-pc
+      - name: Xbox
+        env:
+          XBL_KEY: ${{ secrets.XBL_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -n "$XBL_KEY" ] || exit 0
+          mkdir -p datos
+          if git fetch -q --depth=1 origin datos 2>/dev/null; then git show FETCH_HEAD:xbox.json > datos/xbox.json 2>/dev/null || true; fi
+          node xbox.mjs
+          [ -f datos/xbox.json ] || exit 0
+          cd datos
+          git init -q -b datos
+          git add xbox.json
+          git -c user.name=mi-sueno -c user.email=noreply@github.com commit -qm datos
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" datos
