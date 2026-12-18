@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi sol</title>
+<meta name="theme-color" content="#e8590c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi sol">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ef,#16110d);--ink:light-dark(#2a1a0e,#f6ece2);--mut:light-dark(#7a6656,#b5a394);--card:light-dark(#ffffff,#221a14);--line:light-dark(#efe2d3,#33281f);--acc:#e8590c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 24px) env(safe-area-inset-left)}
+h2{font-size:22px;line-height:1.1;margin:0 0 12px}
+section{max-width:640px;margin:0 auto;padding:22px 18px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+small,.mut{color:var(--mut)}
+button{font:600 16px Outfit,system-ui,sans-serif;min-height:48px;border-radius:14px;border:0;padding:0 18px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{--c:#4eb400;--t:#fff;background:var(--c);color:var(--t);padding:calc(26px + env(safe-area-inset-top)) 22px 30px;margin-top:calc(-1 * env(safe-area-inset-top));transition:background .6s}
+#hero .in{max-width:640px;margin:0 auto}
+#hero .top{display:flex;justify-content:space-between;gap:10px;font-size:14px;opacity:.9}
+#hero .big{display:flex;align-items:flex-end;gap:14px;margin:18px 0 6px}
+#uv{font-size:112px;font-weight:800;line-height:.85;letter-spacing:-3px}
+#cat{font-size:26px;font-weight:800;line-height:1.05;padding-bottom:8px}
+#adv{font-size:19px;line-height:1.35;margin:10px 0 0;max-width:30em}
+#safe{margin-top:16px;font-weight:600;font-size:16px;background:rgba(0,0,0,.14);border-radius:14px;padding:10px 14px;display:inline-block}
+</style>
+<header id="hero">
+  <div class="in">
+    <div class="top"><span id="loc">Buscando tu ubicación…</span><span id="upd"></span></div>
+    <div class="big"><span id="uv">–</span><span id="cat">Índice UV</span></div>
+    <p id="adv">Cargando el sol de hoy…</p>
+    <div id="safe" hidden></div>
+  </div>
+</header>
+
+<style>
+.tl{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:8px}
+.tl div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.tl i{display:block;width:100%;border-radius:6px 6px 3px 3px;min-height:3px}
+.tl b{font-size:13px;font-weight:600}
+.tl span{font-size:11px;color:var(--mut)}
+.tl .now i{outline:2px solid var(--ink);outline-offset:1px}
+</style>
+<section>
+  <h2>Hoy, hora por hora</h2>
+  <div class="card"><div class="tl" id="tl"></div><small id="tlNote">El marco negro es la hora actual.</small></div>
+</section>
+
+<style>
+#bl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#blT{flex:1 1 200px;font-size:18px;font-weight:600;line-height:1.3}
+#blB{background:var(--acc);color:#fff}
+#bl.due{background:#d8001d;color:#fff;border-color:#d8001d}
+#bl.due small{color:#ffe3e3}
+</style>
+<section>
+  <h2>Bloqueador</h2>
+  <div class="card" id="bl"><div id="blT">¿Ya te pusiste bloqueador hoy?<br><small>Dura unas 2 horas, menos si sudas o te mojas.</small></div><button id="blB">Ya me lo puse</button></div>
+</section>
+
+<style>
+.ck{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ck li{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ck li i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.ck li.on i{background:var(--acc)}
+.ck li:not(.on){opacity:.55}
+.ck b{display:block;font-weight:600}
+.ck small{display:block;line-height:1.35}
+</style>
+<section>
+  <h2>Qué usar hoy</h2>
+  <ul class="ck" id="ck"></ul>
+</section>
+
+<style>
+.dy{display:grid;gap:8px}
+.dy div{display:grid;grid-template-columns:5.5em 3em minmax(0,1fr);align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.dy b{font-size:24px;font-weight:800;text-align:center;border-radius:10px;padding:2px 0}
+.dy small{line-height:1.3}
+</style>
+<section>
+  <h2>Próximos días</h2>
+  <div class="dy" id="dy"></div>
+</section>
+
+<style>
+.nt{font-size:14px;color:var(--mut);line-height:1.45}
+.nt p{margin:0 0 8px}
+</style>
+<section class="nt">
+  <p>Las nubes no frenan todo el UV: con día nublado también te puedes broncear. En la CDMX, por la altura, el sol pega más fuerte que a nivel del mar.</p>
+  <p>Si casi nunca te da el sol, pregúntale a tu médico por la vitamina D.</p>
+  <p id="src">Datos: Open-Meteo. Tu ubicación solo se usa para pedir el pronóstico.</p>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const CATS = [
+  { max: 3, n: 'Bajo', c: '#4eb400', t: '#fff', a: 'Puedes salir sin broncearte. Si vas a estar afuera más de una hora, ponte bloqueador.' },
+  { max: 6, n: 'Moderado', c: '#f7e400', t: '#2a1a0e', a: 'Ya broncea. Si sales: bloqueador FPS 50, gorra o sombrero y lentes.' },
+  { max: 8, n: 'Alto', c: '#f88700', t: '#fff', a: 'Te bronceas rápido. Bloqueador, sombrero, manga larga y busca la sombra.' },
+  { max: 11, n: 'Muy alto', c: '#d8001d', t: '#fff', a: 'Mejor no salgas. Si tienes que salir, todo puesto y quédate en la sombra.' },
+  { max: 99, n: 'Extremo', c: '#8f3fd4', t: '#fff', a: 'Quédate adentro. En minutos ya te broncea.' }
+];
+const cat = u => CATS.find(k => u < k.max);
+const pad = v => String(v).padStart(2, '0');
+const ft = t => { const d = new Date(t), h = d.getHours(); return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'am' : 'pm'}`; };
+const lt = s => { const [d, h] = s.split('T'), [y, m, dd] = d.split('-').map(Number), [hh, mi] = (h || '0:0').split(':').map(Number); return new Date(y, m - 1, dd, hh, mi).getTime(); };
+const DK = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+let pos = get('sol-pos') || { lat: 19.363, lon: -99.02, acc: null, home: true };
+let data = get('sol-data'), fetchedAt = 0, fetchedPos = null;
+
+/* UV en un momento: interpolación entre horas */
+function uvAt(t) {
+  if (!data) return null;
+  const T = data.t, U = data.u;
+  for (let i = 0; i < T.length - 1; i++) if (t >= T[i] && t < T[i + 1]) return U[i] + (U[i + 1] - U[i]) * (t - T[i]) / (T[i + 1] - T[i]);
+  return null;
+}
+/* tramo del día con UV de 3 o más */
+function riskWindow(day) {
+  const s = new Date(day); s.setHours(5, 0, 0, 0);
+  let a = null, b = null;
+  for (let t = s.getTime(); t < s.getTime() + 15 * 3600000; t += 300000) { const u = uvAt(t); if (u != null && u >= 3) { if (a == null) a = t; b = t; } }
+  return a == null ? null : [a, b];
+}
+
+function render() {
+  if (!data) return;
+  const now = Date.now(), u = Math.max(0, uvAt(now) ?? 0), k = cat(u), today = DK(new Date());
+  const dayMax = data.d.find(x => x.k === today), night = now < dayMax?.sr || now > dayMax?.ss;
+  const H = $('hero'); H.style.setProperty('--c', night ? '#3b2b4f' : k.c); H.style.setProperty('--t', night ? '#fff' : k.t);
+  $('uv').textContent = night ? '0' : Math.round(u);
+  $('cat').textContent = night ? 'De noche' : k.n;
+  const tm = DK(new Date(now + 86400000)), next = data.d.find(x => x.k === (now > dayMax?.ss ? tm : today));
+  $('adv').textContent = night ? `No hay rayos UV ahora. ${now > dayMax?.ss ? 'Mañana' : 'Hoy'} el máximo será ${Math.round(next?.m ?? 0)} (${cat(next?.m ?? 0).n.toLowerCase()}).` : k.a;
+  const w = riskWindow(now > dayMax?.ss ? now + 86400000 : now), sf = $('safe');
+  if (w) { sf.hidden = false; sf.textContent = now > w[1] ? 'Ya pasó lo fuerte del sol por hoy' : `Evita el sol de ${ft(w[0])} a ${ft(w[1])}`; }
+  else { sf.hidden = false; sf.textContent = 'Hoy el UV no pasa de bajo'; }
+  $('upd').textContent = fetchedAt ? 'Act. ' + ft(fetchedAt) : '';
+
+  /* barras 6 am a 7 pm */
+  const base = new Date(); base.setHours(0, 0, 0, 0); const hn = new Date().getHours();
+  let tl = '';
+  for (let h = 6; h <= 19; h++) {
+    const v = Math.max(0, uvAt(base.getTime() + h * 3600000) ?? 0), c = cat(v);
+    tl += `<div class="${h === hn ? 'now' : ''}"><b>${Math.round(v)}</b><i style="height:${Math.max(2, v / 13 * 100)}%;background:${c.c}"></i><span>${h % 12 || 12}${h < 12 ? 'a' : 'p'}</span></div>`;
+  }
+  $('tl').innerHTML = tl;
+
+  /* qué usar, según el máximo de hoy */
+  const m = dayMax?.m ?? 0;
+  const items = [
+    ['Bloqueador FPS 50+ de amplio espectro', 'En cara, cuello, orejas y manos, 15 min antes de salir. Aunque esté nublado.', 1],
+    ['Gorra o sombrero de ala ancha', 'El de ala ancha tapa también orejas y nuca.', 3],
+    ['Lentes de sol con protección UV', 'Cuidan tus ojos y la piel de alrededor.', 3],
+    ['Manga larga y pantalón', 'La ropa de tela cerrada o con UPF bloquea más que el bloqueador.', 6],
+    ['Camina por la sombra', 'Del lado de la banqueta con sombra o bajo techo.', 6],
+    ['Quédate adentro de 11 am a 4 pm', 'Es cuando el sol pega más fuerte.', 8]
+  ];
+  $('ck').innerHTML = items.map(([a, b, n]) => `<li class="${m >= n ? 'on' : ''}"><i></i><div><b>${a}</b><small>${b}</small></div></li>`).join('');
+
+  /* próximos días */
+  $('dy').innerHTML = data.d.map((x, i) => {
+    const c = cat(x.m), ww = riskWindow(lt(x.k + 'T12:00'));
+    return `<div><span>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIAS[new Date(lt(x.k + 'T12:00')).getDay()]}</span><b style="background:${c.c};color:${c.t}">${Math.round(x.m)}</b><small>${c.n}${ww ? ` · evita el sol de ${ft(ww[0])} a ${ft(ww[1])}` : ' · sin horas de riesgo'}</small></div>`;
+  }).join('');
+
+  renderBl();
+}
+
+/* bloqueador: recordatorio de 2 horas */
+function renderBl() {
+  const at = get('sol-bl'), now = Date.now(), B = $('bl');
+  if (!at || now - at > 10 * 3600000) { B.className = 'card'; $('blT').innerHTML = '¿Ya te pusiste bloqueador hoy?<br><small>Dura unas 2 horas, menos si sudas o te mojas.</small>'; $('blB').textContent = 'Ya me lo puse'; return; }
+  const due = at + 2 * 3600000, left = due - now;
+  if (left <= 0) { B.className = 'card due'; $('blT').innerHTML = 'Toca ponerte bloqueador otra vez<br><small>Te lo pusiste a las ' + ft(at) + '</small>'; $('blB').textContent = 'Ya me lo volví a poner'; return; }
+  B.className = 'card';
+  $('blT').innerHTML = `Vuelve a ponértelo a las ${ft(due)}<br><small>Faltan ${Math.floor(left / 3600000)} h ${pad(Math.floor(left / 60000) % 60)} min</small>`;
+  $('blB').textContent = 'Me lo volví a poner';
+}
+$('blB').addEventListener('click', () => { put('sol-bl', Date.now()); renderBl(); });
+
+/* pronóstico */
+async function load(force) {
+  const moved = fetchedPos ? Math.hypot(pos.lat - fetchedPos.lat, (pos.lon - fetchedPos.lon) * Math.cos(pos.lat * Math.PI / 180)) * 111 : 99;
+  if (!force && Date.now() - fetchedAt < 15 * 60000 && moved < 1) return;
+  try {
+    const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&hourly=uv_index&daily=uv_index_max,sunrise,sunset&timezone=auto&forecast_days=3`;
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q, { cache: 'no-store' }); if (!r.ok) throw 0;
+    const j = await r.json();
+    data = { t: j.hourly.time.map(lt), u: j.hourly.uv_index.map(v => v ?? 0), d: j.daily.time.map((k, i) => ({ k, m: j.daily.uv_index_max[i] ?? 0, sr: lt(j.daily.sunrise[i]), ss: lt(j.daily.sunset[i]) })) };
+    fetchedAt = Date.now(); fetchedPos = { ...pos }; put('sol-data', data);
+  } catch (e) { $('upd').textContent = data ? 'Sin internet' : ''; if (!data) $('adv').textContent = 'No pude cargar el pronóstico. Revisa tu internet.'; }
+  render();
+}
+
+/* ubicación: GPS preciso, se actualiza mientras la app está abierta */
+function showLoc() { $('loc').textContent = pos.home ? 'Iztapalapa (aprox.) · activa tu ubicación' : `Tu ubicación · ±${Math.max(1, Math.round(pos.acc))} m`; }
+function watch() {
+  if (!navigator.geolocation) { showLoc(); return; }
+  navigator.geolocation.watchPosition(p => {
+    pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, home: false };
+    put('sol-pos', pos); showLoc(); load();
+  }, () => showLoc(), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+}
+
+showLoc(); if (data) render(); load(true); watch();
+setInterval(() => { if (!document.hidden) { render(); load(); } }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); load(); } });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
