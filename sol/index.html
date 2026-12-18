@@ -221,6 +221,28 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .tli div{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.35}
 .tli small{flex:none;text-align:end}
 </style>
+<style>
+#fd p{margin:0 0 10px;line-height:1.4}
+#fdSt b{color:var(--ink)}
+#fd .fdk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+#fd .fdk span{background:var(--bg);border-radius:12px;padding:8px 10px;display:grid}#fd .fdk b{font-size:18px}#fd .fdk small{font-size:12px;color:var(--mut)}
+#fd details{margin-top:6px}#fd summary{font-weight:700;cursor:pointer}
+#fd ol{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.4}
+#fd.new{box-shadow:0 0 0 2px #4eb400,0 0 22px rgba(78,180,0,.45)}
+</style>
+<section>
+  <h2>Con Mi sol cerrada</h2>
+  <div class="card" id="fd">
+    <p id="fdSt"></p>
+    <div class="fdk" id="fdK"></div>
+    <details><summary>Cómo dejarlo listo en tu iPhone</summary><ol>
+      <li>Atajo <b>Sol registro</b>: Obtener ubicación actual · Obtener detalles de la red (Nombre de la red de Wi-Fi) · Añadir al archivo de texto <b>sol.txt</b> el texto <b>Fecha actual ; Latitud ; Longitud ; Nombre de la red</b>.</li>
+      <li>Automatizaciones que lo ejecutan solas: al abrir apps, al conectarte o desconectarte del Wi-Fi de tu casa, al llegar y al salir de tu casa.</li>
+      <li>Atajo <b>Sol</b> para abrir: pasos de Salud de los últimos 2 días + el archivo sol.txt, y abre el enlace de abajo con el texto codificado.</li>
+    </ol><button class="wide" id="fdL">Copiar enlace del atajo Sol</button></details>
+  </div>
+</section>
+
 <section>
   <h2>Contador de bronceado</h2>
   <div class="card tz">
@@ -519,7 +541,7 @@ function evaluate(t, gps) {
       const k = DK(new Date(t)), e = expo[k] = expo[k] || { s: 0, d: 0, w: [], p: [] };
       const bl = Date.now() - (get('sol-bl') || 0) < 2 * 3600000, f = bl ? .1 : 1;
       e.s += dt; e.d += u * .025 * dt * f;
-      const w = e.w.at(-1); if (w && t - w[1] < 120000) { w[1] = t; w[2] += dt; w[3] = (w[3] || 0) + u * dt; w[4] = Math.max(w[4] || 0, u); } else e.w.push([t - dt * 1000, t, dt, u * dt, u]);
+      const w = e.w.at(-1); if (w && !w[6] && t - w[1] < 120000) { w[1] = t; w[2] += dt; w[3] = (w[3] || 0) + u * dt; w[4] = Math.max(w[4] || 0, u); } else e.w.push([t - dt * 1000, t, dt, u * dt, u]);
       if (bl) e.w.at(-1)[5] = 1;
       if (gps) { e.p = e.p || []; e.p.push([+here.lat.toFixed(5), +here.lon.toFixed(5)]); if (e.p.length > 3000) e.p.shift(); }
       trim(); put('sol-expo', expo);
@@ -560,6 +582,155 @@ $('exGo').addEventListener('click', async () => {
   exposure();
 });
 
+/* ---------- con Mi sol cerrada: tu iPhone anota dónde estás (Atajos: al abrir apps, Wi-Fi y al llegar/salir de casa)
+   y Salud cuenta tus pasos siempre. El atajo "Sol" trae todo y aquí se rearma tu día: fuera de casa + caminando + de día = sol ---------- */
+const SLINK = 'https://paulalex8.github.io/mi-sueno-/sol/#s=';
+let fondo = get('sol-fondo') || { u: [], p: [], at: 0 };
+const MESF = { ene: 0, jan: 0, feb: 1, mar: 2, abr: 3, apr: 3, may: 4, jun: 5, jul: 6, ago: 7, aug: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11, dec: 11 };
+/* lee la fecha como la escriba tu iPhone: ISO, 18/12/2026 4:31 p.m., 18 dic 2026, 16:31, "a la(s)", etc. */
+function fparse(raw) {
+  const s = String(raw).trim(); if (!s) return null;
+  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})[T ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z(?![\p{L}\d])|[+-]\d{2}:?\d{2})?/iu);
+  if (m) {
+    if (m[7]) { const off = m[7].toUpperCase() === 'Z' ? 'Z' : (m[7].includes(':') ? m[7] : m[7].slice(0, 3) + ':' + m[7].slice(3)); const t = Date.parse(`${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${m[5]}:${m[6] || '00'}${off}`); return isNaN(t) ? null : t; }
+    const q = s.slice(m.index + m[0].length).match(/^\s*([ap])\.?\s?m\b/i), H = +m[4];
+    return new Date(+m[1], m[2] - 1, +m[3], q && /p/i.test(q[1]) && H < 12 ? H + 12 : q && /a/i.test(q[1]) && H === 12 ? 0 : H, +m[5], +(m[6] || 0)).getTime();
+  }
+  const low = s.replace(/\ba la\(s\)\s*/gi, '').replace(/[\u00a0\u202f]/g, ' ').toLowerCase();
+  const ap = /\bp\.?\s?m\b\.?/.test(low) ? 'p' : /\ba\.?\s?m\b\.?/.test(low) ? 'a' : '';
+  let y, mo, d, h, mi, se;
+  m = low.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) { d = +m[1]; mo = m[2] - 1; if (mo > 11 && d <= 12) { mo = d - 1; d = +m[2]; } y = +m[3]; if (y < 100) y += 2000; h = +m[4]; mi = +m[5]; se = +(m[6] || 0); }
+  else {
+    m = low.match(/(\d{1,2})\s+(?:de\s+)?([a-zé]{3,})\.?\s+(?:de\s+)?(\d{4}),?\s*(?:a las\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) { const q = low.match(/([a-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4}),?\s*(?:at\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?/); if (q) m = [q[0], q[2], q[1], q[3], q[4], q[5], q[6]]; }
+    if (!m || !(m[2].slice(0, 3) in MESF)) return null;
+    d = +m[1]; mo = MESF[m[2].slice(0, 3)]; y = +m[3]; h = +m[4]; mi = +m[5]; se = +(m[6] || 0);
+  }
+  if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
+  const t = new Date(y, mo, d, h, mi, se).getTime(); return isNaN(t) ? null : t;
+}
+const coord = v => { const m = String(v ?? '').replace(/\s/g, '').match(/-?\d+(?:[.,]\d+)?/); return m ? parseFloat(m[0].replace(',', '.')) : NaN; };
+function pasosN(v) { let x = String(v ?? '').replace(/\s/g, '').match(/\d[\d.,]*/)?.[0] ?? ''; if (/^\d{1,3}([.,]\d{3})+$/.test(x)) x = x.replace(/[.,]/g, ''); const n = Math.round(parseFloat(x.replace(',', '.'))); return Number.isFinite(n) && n >= 0 && n < 100000 ? n : null; }
+function fondoImport(txt) {
+  const nu = [], np = [];
+  for (const ln of String(txt).split(/[\r\n]+/)) {
+    const q = ln.split(/\s*[;|]\s*/); if (!ln.trim()) continue;
+    if (/^\s*pasos?\b/i.test(q[0])) { const a = fparse(q[1] || ''), b = fparse(q[2] || ''), n = pasosN(q[3]); if (a != null && n != null) np.push([Math.round(a / 1000), Math.round((b ?? a) / 1000), n]); continue; }
+    const t = fparse(q[0]); if (t == null || t > Date.now() + 36e5) continue;
+    const la = coord(q[1]), lo = coord(q[2]), ok = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && (la || lo);
+    nu.push([Math.round(t / 1000), ok ? +la.toFixed(6) : null, ok ? +lo.toFixed(6) : null, (q[3] || '').trim().slice(0, 40)]);
+  }
+  const lim = k0(LIM()) / 1000, U = new Map(fondo.u.map(x => [x[0], x])), P = new Map(fondo.p.map(x => [x[0] + ':' + x[1], x]));
+  for (const x of nu) U.set(x[0], x); for (const x of np) P.set(x[0] + ':' + x[1], x);
+  fondo.u = [...U.values()].filter(x => x[0] >= lim).sort((a, b) => a[0] - b[0]);
+  fondo.p = [...P.values()].filter(x => x[1] >= lim).sort((a, b) => a[0] - b[0]);
+  fondo.at = Date.now(); fondo.nu = nu.length; fondo.np = np.length;
+  casaDeNoche(); put('sol-fondo', fondo); fondoAplicar();
+  return { nu: nu.length, np: np.length };
+}
+/* si todavía no hay casa guardada: donde duermes (de 12 a 6 am) es tu casa */
+function casaDeNoche() {
+  if (casa) return;
+  const N = fondo.u.filter(x => x[1] != null && new Date(x[0] * 1000).getHours() < 6); if (N.length < 3) return;
+  const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1], c = { lat: med(N.map(x => x[1])), lon: med(N.map(x => x[2])) };
+  if (N.filter(x => dist(c, { lat: x[1], lon: x[2] }) < 100).length >= 3) { casa = c; put('sol-casa', casa); }
+}
+/* el Wi-Fi de tu casa se aprende solo: el que más aparece estando en tu casa */
+function wifiCasa() {
+  if (!casa) return '';
+  const c = {}; for (const x of fondo.u) if (x[3] && x[1] != null && dist(casa, { lat: x[1], lon: x[2] }) < 80) c[x[3]] = (c[x[3]] || 0) + 1;
+  const b = Object.entries(c).sort((a, z) => z[1] - a[1])[0]; return b && b[1] >= 2 ? b[0] : '';
+}
+function claseF(x, ws) {
+  if (ws && x[3] === ws) return 'casa';
+  if (x[1] != null && casa) return dist(casa, { lat: x[1], lon: x[2] }) < 100 ? 'casa' : 'fuera';
+  if (ws && x[3] && x[3] !== ws) return 'fuera';
+  return null;
+}
+function restar(A, B) {
+  let out = A.map(x => x.slice());
+  for (const [b0, b1] of B) { const a0 = b0 - 120000, a1 = b1 + 120000, nx = []; for (const x of out) { if (x[1] <= a0 || x[0] >= a1) { nx.push(x); continue; } if (x[0] < a0) nx.push([x[0], a0, x[2]]); if (x[1] > a1) nx.push([a1, x[1], x[2]]); } out = nx; }
+  return out.filter(x => x[1] - x[0] >= 60000);
+}
+const fTiles = { n: 0, t: 0 };
+/* tu día, minuto a minuto, con lo que anotó tu iPhone */
+function fondoDia(k) {
+  if (!fondo.u.length) return [];
+  const s0 = k0(k), s1 = s0 + 864e5, now = Date.now(), fin = Math.min(s1, now), ws = wifiCasa();
+  const pts = fondo.u.filter(x => x[0] * 1000 >= s0 - 9 * 36e5 && x[0] * 1000 <= s1 + 36e5).map(x => ({ t: x[0] * 1000, c: claseF(x, ws), lat: x[1], lon: x[2] })).filter(x => x.c);
+  if (!pts.length) return [];
+  const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000);
+  const fill = (a, b, f) => { for (let m = Math.max(0, mi(a)); m < Math.min(1440, mi(Math.min(b, fin))); m++) f(m); };
+  /* casa o fuera: entre dos anotaciones iguales se queda igual; si cambian, el cambio fue entre las dos */
+  let cur = null; const segs = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], gap = a.c === 'casa' ? 8 * 36e5 : 2 * 36e5;
+    if (cur && cur[2] === a.c && a.t - cur[1] <= gap) cur[1] = a.t;
+    else { cur = [cur && a.t - cur[1] <= gap ? cur[1] : a.t, a.t, a.c]; segs.push(cur); }
+    if (b && b.t - a.t <= gap) cur[1] = b.c === a.c ? b.t : b.t - Math.min((b.t - a.t) / 2, 5 * 60000);
+    else cur[1] = Math.min(fin, a.t + (a.c === 'casa' ? 30 : 10) * 60000);
+  }
+  for (const [a, b, c] of segs) fill(a, b, m => { M[m] = c; });
+  /* pasos de Salud: cuándo caminaste */
+  const W = [];
+  for (const [a, b, n] of fondo.p) {
+    const A = a * 1000, B = Math.max(b * 1000, A + 60000); if (B < s0 || A > s1 || n < 25) continue;
+    const dur = n / ((B - A) / 60000) >= 60 ? B - A : Math.min(B - A, n / 100 * 60000); if (dur >= 60000) W.push([A, A + dur]);
+  }
+  /* en auto: dos anotaciones fuera de casa con más de 22 km/h entre ellas */
+  const F = pts.filter(x => x.c === 'fuera' && x.lat != null);
+  for (let i = 0; i < F.length - 1; i++) { const a = F[i], b = F[i + 1], dt = (b.t - a.t) / 1000; if (dt > 30 && dt < 5400 && dist(a, b) / dt > 6) fill(a.t, b.t, m => { if (M[m] === 'fuera') M[m] = 'auto'; }); }
+  /* caminando fuera de casa: de día es sol, salvo que estuvieras dentro de un edificio o plaza */
+  const near = t => { let best = null; for (const x of F) if (Math.abs(x.t - t) <= 20 * 60000 && (!best || Math.abs(x.t - t) < Math.abs(best.t - t))) best = x; return best; };
+  for (const [a, b] of W) {
+    const p = near((a + b) / 2); let ind = false;
+    if (p && (uvAt(a) ?? 0) >= .3) { const ps = bld.tiles[tileOf(p)]; if (!ps) { if (fTiles.n < 8) { fTiles.n++; loadTile(tileOf(p)); fTiles.t = 1; } } else ind = ps.some(P => inPoly(p, P) && edgeM(p, P) > 8); }
+    fill(a, b, m => { if (M[m] === 'fuera' || M[m] === 'auto') M[m] = (uvAt(s0 + m * 60000) ?? 0) >= .3 ? (ind ? 'adentro' : 'sol') : 'nosol'; });
+  }
+  for (let m = 0; m < 1440; m++) if (M[m] === 'fuera' && (uvAt(s0 + m * 60000) ?? 0) < .3) M[m] = 'nosol';
+  const out = []; for (let m = 0; m < Math.min(1440, mi(fin)); m++) { const c = M[m]; if (!c) continue; const z = out.at(-1), t = s0 + m * 60000; if (z && z[2] === c && z[1] === t) z[1] = t + 60000; else out.push([t, t + 60000, c]); }
+  return out;
+}
+/* suma al contador lo que caminaste al sol con la app cerrada (sin contar dos veces lo que la app ya midió abierta) */
+function fondoAplicar() {
+  if (!data) return;
+  const t = today(), blAt = get('sol-bl') || 0; let ch = false;
+  for (let k = LIM(); k <= t; k = addDay(k, 1)) {
+    if (!hasDay(k)) continue;
+    const D = fondoDia(k), live = (slog[k] || []).map(x => [x[0], x[1]]), F = restar(D, live).filter(x => x[2] === 'sol');
+    if (D.some(x => x[2] === 'casa')) mark(k, 'h'); if (D.some(x => x[2] !== 'casa')) mark(k, 'a');
+    const e0 = expo[k], old = e0 ? e0.w.filter(w => w[6]) : [];
+    if (!F.length && !old.length) continue;
+    const e = expo[k] = expo[k] || { s: 0, d: 0, w: [] };
+    for (const w of old) { e.s -= w[2]; e.d -= (w[3] || 0) * .025 * (w[5] ? .1 : 1); }
+    e.w = e.w.filter(w => !w[6]);
+    for (const [a, b] of F) {
+      let us = 0, um = 0; for (let m = a; m < b; m += 60000) { const u = uvAt(m + 30000) ?? 0; us += u * Math.min(60, (b - m) / 1000); um = Math.max(um, u); }
+      const sg = (b - a) / 1000, bl = a - blAt >= 0 && a - blAt < 2 * 36e5;
+      e.w.push([a, b, sg, us, um, bl ? 1 : 0, 1]); e.s += sg; e.d += us * .025 * (bl ? .1 : 1);
+    }
+    e.s = Math.max(0, e.s); e.d = Math.max(0, e.d); e.w.sort((x, y) => x[0] - y[0]); ch = true;
+  }
+  if (ch) put('sol-expo', expo);
+  if (fTiles.t) { fTiles.t = 0; setTimeout(() => { fondoAplicar(); render(); }, 8000); }
+}
+function fondoUI(nuevo) {
+  const k = today(), s0 = k0(k) / 1000, hoyU = fondo.u.filter(x => x[0] >= s0).length, D = fondoDia(k), ws = wifiCasa();
+  const camina = Math.round(D.filter(x => ['sol', 'adentro', 'nosol'].includes(x[2])).reduce((a, x) => a + x[1] - x[0], 0) / 60000), fuera = Math.round(D.filter(x => x[2] !== 'casa').reduce((a, x) => a + x[1] - x[0], 0) / 60000);
+  $('fdSt').innerHTML = !fondo.at ? 'Todavía no llega nada de tu iPhone. Cuando armes los atajos, Mi sol va a saber dónde estuviste y si caminaste aunque esté cerrada.' : `Tu iPhone mandó datos a las <b>${ft(fondo.at)}</b>${nuevo ? ` · llegaron <b>${fondo.nu}</b> ubicaciones y <b>${fondo.np}</b> registros de pasos` : ''}.${ws ? ` Wi-Fi de tu casa: <b>${esc(ws)}</b>.` : ''}`;
+  $('fdK').innerHTML = fondo.at ? `<span><b>${hoyU}</b><small>Ubicaciones hoy</small></span><span><b>${hmin(fuera)}</b><small>Fuera de casa hoy</small></span><span><b>${hmin(camina)}</b><small>Caminando fuera hoy</small></span>` : '';
+  $('fd').classList.toggle('new', !!nuevo); if (nuevo) setTimeout(() => $('fd').classList.remove('new'), 4000);
+}
+function fromHash() {
+  const h = location.hash; if (!h.startsWith('#s=')) return;
+  let t = h.slice(3); try { t = decodeURIComponent(t); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  fondoImport(t); fondoUI(true); render();
+}
+$('fdL').addEventListener('click', async () => { try { await navigator.clipboard.writeText(SLINK); $('fdL').textContent = 'Enlace copiado'; } catch (e) { prompt('Copia este enlace', SLINK); } setTimeout(() => { $('fdL').textContent = 'Copiar enlace del atajo Sol'; }, 2500); });
+addEventListener('hashchange', fromHash);
+
 /* ---------- contador de bronceado: casa, sol, y el detalle de cada día ---------- */
 const dosis = k => expo[k] ? expo[k].d / med : 0;
 const verd = q => q >= .5 ? 'Te bronceaste' : q >= .15 ? 'Bronceado leve posible' : 'Sin bronceado';
@@ -597,6 +768,7 @@ function tramos(k) {
   const s0 = k0(k), s1 = s0 + 86400000, now = Date.now(), fin = k === today() ? now : s1;
   const P = places.filter(p => (p.e || p.t) >= s0 && p.t < s1).map(p => [Math.max(p.t, s0), Math.min(p.e || p.t, s1), casa && dist(casa, p) < 150 ? 'casa' : 'fuera']);
   let L = (slog[k] || []).map(x => [x[0], x[1], x[2]]);
+  L = L.concat(restar(fondoDia(k), L));
   if (L.length) { const f = L[0][0]; L = P.filter(x => x[0] < f).map(x => [x[0], Math.min(x[1], f), x[2]]).concat(L); } else L = P;
   /* une tramos iguales; en casa aguanta pausas largas (app cerrada en casa), lo demás 10 min */
   const out = [];
@@ -671,7 +843,8 @@ function Fused(p, svgId, readId, o) {
       cols += `<rect x="${xa}" y="${T}" width="${wd}" height="${Pb - T}" fill="${col}" mask="url(#${p}colm)" opacity="${sun ? 1 : .8}"/>`;
       if (sun) cols += `<rect x="${xa}" y="${T}" width="${wd}" height="${Pb - T}" fill="${col}" opacity=".35" filter="url(#${p}gl)"/>`;
       strip += `<rect x="${xa}" y="${Pb - SB}" width="${wd}" height="${SB}" fill="${col}"/>`;
-      if (wd > 64 * f) strip += `<text x="${xa + wd / 2}" y="${Pb - SB / 2 - 2}" text-anchor="middle" style="fill:#fff;font-weight:800;font-size:${13 * f}px;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:3px">${SHT[z[2]]}</text><text x="${xa + wd / 2}" y="${Pb - SB / 2 + 14 * f}" text-anchor="middle" style="fill:#fff;opacity:.9;font-size:${11 * f}px;font-weight:600">${hmin(Math.round((z[1] - z[0]) / 60000))}</text>`;
+      { const nm = SHT[z[2]], du = hmin(Math.round((z[1] - z[0]) / 60000)), wn = nm.length * .56 * 13 * f + 6, wdu = du.length * .5 * 11 * f + 6;
+        if (wd > wn) strip += `<text x="${xa + wd / 2}" y="${wd > wdu ? Pb - SB / 2 - 2 : Pb - SB / 2 + 5}" text-anchor="middle" style="fill:#fff;font-weight:800;font-size:${13 * f}px;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:3px">${nm}</text>${wd > wdu ? `<text x="${xa + wd / 2}" y="${Pb - SB / 2 + 14 * f}" text-anchor="middle" style="fill:#fff;opacity:.9;font-size:${11 * f}px;font-weight:600">${du}</text>` : ''}`; }
     }
     if (fin - c0 >= 300000) cols += `<rect x="${x(c0)}" y="${T}" width="${x(fin) - x(c0)}" height="${Pb - T}" fill="url(#${p}hat)"/>`;
     g += `<g clip-path="url(#${p}rev)">${cols}<g>${strip}</g></g>`;
@@ -733,7 +906,7 @@ $('tprev').addEventListener('click', () => { const [Y, M] = tMes.split('-').map(
 $('tnext').addEventListener('click', () => { const [Y, M] = tMes.split('-').map(Number), d = new Date(Y, M, 1); tMes = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; tan(); });
 
 /* ---------- pronóstico ---------- */
-function render() { if (!data) return; hero(); drawHome(); lists(); renderBl(); exposure(); tan(); }
+function render() { if (!data) return; hero(); drawHome(); lists(); renderBl(); exposure(); tan(); fondoUI(); }
 async function load(force) {
   /* cada que cambias de lugar (más de 200 m) se vuelve a pedir todo para donde estás; si no, cada 15 min */
   const moved = fetchedPos ? dist(pos, fetchedPos) : 1e9, age = Date.now() - fetchedAt;
@@ -748,7 +921,7 @@ async function load(force) {
     j.daily.time.forEach((k, i) => { d[k] = { sr: lt(j.daily.sunrise[i]), ss: lt(j.daily.sunset[i]) }; });
     data = { q0: lt(m.time[0]), st: 900000, u: m.uv_index.map(v => v ?? 0), d };
     fetchedAt = Date.now(); fetchedPos = { ...pos }; put('sol-data5', data); load.moved = byMove;
-    hero(); drawHome(); lists(); renderBl(); exposure(); tan();
+    fondoAplicar(); hero(); drawHome(); lists(); renderBl(); exposure(); tan(); fondoUI();
   } catch (e) { $('upd').textContent = data ? 'Sin internet' : ''; if (!data) $('upd').textContent = 'Sin internet'; render(); }
   load.busy = false;
 }
@@ -831,7 +1004,7 @@ function watch() {
 
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) try { $('uvSvg').pauseAnimations(); } catch (e) {}
 try { for (const k of ['sol-data', 'sol-data2', 'sol-data3', 'sol-hist']) localStorage.removeItem(k); } catch (e) {}
-trim(); initMap(); showLoc(); if (data) render(); load(true); watch();
+trim(); initMap(); showLoc(); fondoUI(); if (data) { fondoAplicar(); render(); } fromHash(); load(true); watch();
 setInterval(() => { if (!document.hidden) { hero(); renderBl(); exposure(); load(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); load(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
