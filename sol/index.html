@@ -109,6 +109,11 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 #ex .big2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 #exMin{font-size:56px;font-weight:900;line-height:1;background:linear-gradient(135deg,#d08bff,#ff4fd8 55%,#ffb703);-webkit-background-clip:text;background-clip:text;color:transparent}
 #exSt{display:inline-block;font-size:14px;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--line);margin:0 0 10px}
+.det{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.det em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--mut)}
+.det span{display:grid;gap:1px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px 9px;line-height:1.2}
+.det span small{font-size:12px}.det span b{font-size:14px;font-weight:600}
+.det span.ok{border-color:#ff7a1a;box-shadow:0 0 10px rgba(255,122,26,.35)}
 #exSt.on{background:#ff7a1a;color:#fff;box-shadow:0 0 16px rgba(255,122,26,.6)}
 .dose{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:10px 0 4px}
 .dose i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#f2d500,#f88700,#d8001d)}
@@ -125,6 +130,7 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
   <h2>Sol que tomaste hoy</h2>
   <div class="card" id="ex">
     <span id="exSt">Esperando tu ubicación</span>
+    <div class="det" id="det"></div>
     <div class="big2"><span id="exMin">0 min</span><span class="mut">caminando al sol</span></div>
     <div class="dose"><i id="exBar" style="width:0%"></i></div>
     <small id="exDose"></small>
@@ -424,55 +430,141 @@ $('blB').addEventListener('click', () => { put('sol-bl', Date.now()); renderBl()
 
 /* ---------- sol que tomaste: caminando fuera de casa, de día ---------- */
 let casa = get('sol-casa'), expo = get('sol-expo') || {}, dias = get('sol-dias') || {}, last = null, fastAt = 0, state = '', wake = null;
+/* pasos con el sensor de movimiento: caminar da golpes parejos de 1 a 3 por segundo; el coche no */
+let steps = [], mot = { on: false, base: 9.8, last: 0, up: false }, det = { walk: null, away: null, ind: null };
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  mot.on = true;
+  const g = Math.hypot(a.x, a.y, a.z), t = performance.now();
+  mot.base = mot.base * .92 + g * .08;
+  const d = g - mot.base;
+  if (!mot.up && d > 1.1 && t - mot.last > 280) { mot.up = true; mot.last = t; steps.push(Date.now()); if (steps.length > 40) steps.shift(); }
+  else if (mot.up && d < .2) mot.up = false;
+}
+function stepping() {
+  const n = Date.now(), q = steps.filter(x => n - x < 8000);
+  if (q.length < 7) return false;
+  const iv = q.slice(1).map((x, i) => x - q[i]), m = iv.reduce((a, b) => a + b, 0) / iv.length;
+  if (m < 300 || m > 1000) return false;
+  return Math.sqrt(iv.reduce((a, b) => a + (b - m) ** 2, 0) / iv.length) < m * .35;
+}
+async function motionOn() {
+  try { if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') { if (await DeviceMotionEvent.requestPermission() !== 'granted') return; } } catch (e) { return; }
+  if (!motionOn.done) { addEventListener('devicemotion', onMotion); motionOn.done = true; }
+}
+if (typeof DeviceMotionEvent === 'undefined' || typeof DeviceMotionEvent.requestPermission !== 'function') motionOn();
+else addEventListener('click', function once() { removeEventListener('click', once); motionOn(); });
+
+/* dentro de edificios y plazas: los contornos vienen de OpenStreetMap; señal de GPS muy débil también cuenta como adentro */
+const bld = { tiles: {}, busy: {} };
+const tileOf = p => `${(Math.round(p.lat / .003) * .003).toFixed(3)},${(Math.round(p.lon / .003) * .003).toFixed(3)}`;
+async function loadTile(key) {
+  if (bld.tiles[key] || bld.busy[key]) return; bld.busy[key] = 1;
+  const [la, lo] = key.split(',').map(Number), A = `(around:260,${la},${lo})`;
+  const q = `[out:json][timeout:20];(way["building"]${A};relation["building"]${A};way["shop"="mall"]${A};relation["shop"="mall"]${A};way["covered"="yes"]${A};way["amenity"="marketplace"]["covered"="yes"]${A};);out geom;`;
+  try {
+    const j = await (await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) })).json(), ps = [];
+    for (const el of j.elements || []) {
+      if (el.type === 'way' && el.geometry && el.geometry.length > 3) ps.push(el.geometry.map(g => [g.lat, g.lon]));
+      if (el.type === 'relation') for (const m of el.members || []) if (m.role === 'outer' && m.geometry && m.geometry.length > 3) ps.push(m.geometry.map(g => [g.lat, g.lon]));
+    }
+    bld.tiles[key] = ps;
+  } catch (e) { setTimeout(() => { delete bld.busy[key]; }, 60000); return; }
+  delete bld.busy[key];
+}
+function inPoly(p, P) { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ai, bi] = P[i], [aj, bj] = P[j]; if ((ai > p.lat) !== (aj > p.lat) && p.lon < (bj - bi) * (p.lat - ai) / (aj - ai) + bi) o = !o; } return o; }
+function edgeM(p, P) {
+  const k = Math.cos(p.lat * Math.PI / 180) * 111320, X = q => [(q[1] - p.lon) * k, (q[0] - p.lat) * 110540]; let m = 1e9;
+  for (let i = 0; i < P.length - 1; i++) { const [x1, y1] = X(P[i]), [x2, y2] = X(P[i + 1]), dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / L)); m = Math.min(m, Math.hypot(x1 + t * dx, y1 + t * dy)); }
+  return m;
+}
+function indoor(p, acc) {
+  if (acc > 35) return 'gps';
+  const ps = bld.tiles[tileOf(p)]; if (!ps) { loadTile(tileOf(p)); return ''; }
+  for (const P of ps) if (inPoly(p, P) && edgeM(p, P) > Math.min(12, Math.max(4, acc * .6))) return 'edif';
+  return '';
+}
+
 function trim() { const lim = addDay(today(), -400), lp = addDay(today(), -6); for (const k of Object.keys(expo)) { if (k < lim) delete expo[k]; else if (k < lp) delete expo[k].p; } }
 function mark(k, f) { const d = dias[k] = dias[k] || {}; if (!d[f]) { d[f] = 1; put('sol-dias', dias); } }
+/* Cadena de cada revisión: ¿en casa? → ¿en auto o en tráfico? → ¿bajo techo? → ¿caminando? Solo caminando en la calle, de día, suma sol */
+let fix = null, inCar = false, carT = 0, walkSince = 0, lastCount = 0, checkedAt = 0;
 function track(p) {
-  const c = p.coords, t = Date.now(), hereP = { lat: c.latitude, lon: c.longitude };
-  if (!casa && c.accuracy <= 40) { casa = { ...hereP }; put('sol-casa', casa); }
+  const c = p.coords, t = Date.now(), here = { lat: c.latitude, lon: c.longitude };
+  if (c.accuracy > 100) return; /* lectura mala del GPS: se ignora */
+  if (!casa && c.accuracy <= 40) { casa = { ...here }; put('sol-casa', casa); }
   let v = c.speed != null && c.speed >= 0 ? c.speed : null;
-  if (last) {
-    const dt = (t - last.t) / 1000, dd = dist(last, hereP);
-    if (v == null && dt >= 4 && dd > c.accuracy) v = dd / dt;
-    if (v != null && v > 5) fastAt = t;
-    const away = casa && dist(casa, hereP) > Math.max(80, c.accuracy * 1.5), u = uvAt(t) ?? 0, car = t - fastAt < 180000;
-    const walking = v != null && v >= .4 && v <= 3.3 && c.accuracy <= 60;
-    state = !casa ? 'nocasa' : !away ? 'casa' : car ? 'coche' : u < .3 ? 'nosol' : walking ? 'sol' : 'quieto';
-    if (state === 'sol' && dt > 0 && dt <= 30) {
+  if (fix) { const dt = (t - fix.t) / 1000, dd = dist(fix, here); if (v == null && dt >= 4 && dd > c.accuracy) v = dd / dt; }
+  if (v != null && v > 5) { inCar = true; carT = t; walkSince = 0; }
+  fix = { ...here, acc: c.accuracy, v, t };
+  evaluate(t, true);
+}
+function evaluate(t, gps) {
+  checkedAt = t;
+  if (!fix) { exposure(); return; }
+  const here = fix, away = !!casa && dist(casa, here) > Math.max(80, here.acc * 1.5), stp = mot.on ? stepping() : null;
+  const v = t - fix.t < 15000 ? fix.v : 0;
+  /* te bajas del auto cuando caminas 20 s seguidos; sin sensor de pasos, a los 3 min sin ir rápido */
+  if (inCar) {
+    if (!away) inCar = false;
+    else if (stp === true) { if (!walkSince) walkSince = t; if (t - walkSince > 20000) inCar = false; }
+    else { walkSince = 0; if (stp === null && t - carT > 180000) inCar = false; }
+  }
+  const walking = !inCar && here.acc <= 60 && (stp === true || (stp === null && v != null && v >= .4 && v <= 3.3));
+  const ind = away && !inCar ? indoor(here, here.acc) : '', u = uvAt(t) ?? 0;
+  state = !casa ? 'nocasa' : !away ? 'casa' : inCar ? ((v ?? 0) < 2 ? 'trafico' : 'auto') : ind ? 'adentro' : u < .3 ? 'nosol' : walking ? 'sol' : 'quieto';
+  det = { away, car: inCar ? ((v ?? 0) < 2 ? 'trafico' : 'auto') : '', walk: walking, stp, ind };
+  if (state === 'sol') {
+    const dt = lastCount ? Math.min(30, (t - lastCount) / 1000) : 0;
+    if (dt > 0) {
       const k = DK(new Date(t)), e = expo[k] = expo[k] || { s: 0, d: 0, w: [], p: [] };
-      e.s += dt; e.d += u * .025 * dt;
+      const bl = Date.now() - (get('sol-bl') || 0) < 2 * 3600000, f = bl ? .1 : 1;
+      e.s += dt; e.d += u * .025 * dt * f;
       const w = e.w.at(-1); if (w && t - w[1] < 120000) { w[1] = t; w[2] += dt; w[3] = (w[3] || 0) + u * dt; w[4] = Math.max(w[4] || 0, u); } else e.w.push([t - dt * 1000, t, dt, u * dt, u]);
-      e.p.push([+c.latitude.toFixed(5), +c.longitude.toFixed(5)]); if (e.p.length > 3000) e.p.shift();
+      if (bl) e.w.at(-1)[5] = 1;
+      if (gps) { e.p = e.p || []; e.p.push([+here.lat.toFixed(5), +here.lon.toFixed(5)]); if (e.p.length > 3000) e.p.shift(); }
       trim(); put('sol-expo', expo);
     }
-  } else state = !casa ? 'nocasa' : dist(casa, hereP) > Math.max(80, c.accuracy * 1.5) ? 'quieto' : 'casa';
-  last = { ...hereP, t };
+    lastCount = t;
+  } else lastCount = 0;
   if (state === 'casa') mark(DK(new Date(t)), 'h'); else if (state && state !== 'nocasa') mark(DK(new Date(t)), 'a');
   exposure(); tan();
 }
+setInterval(() => { if (fix) evaluate(Date.now(), false); }, 10000);
 function exposure() {
   const k = today(), e = expo[k] || { s: 0, d: 0, w: [] }, pct = Math.round(e.d / med * 100);
-  const ST = { sol: 'Midiendo · vas caminando al sol', casa: 'En casa · no cuenta', coche: 'En coche · no cuenta', quieto: 'Fuera de casa, sin caminar · no cuenta', nosol: 'Sin sol ahora · no cuenta', nocasa: 'Esperando un GPS preciso para guardar tu casa' };
+  const ST = { casa: 'Estás en casa · sin sol', auto: 'Vas en auto · no te da el sol', trafico: 'En auto con tráfico · no te da el sol', adentro: 'Dentro de un edificio · no te da el sol', sol: 'Vas caminando en la calle · te está dando el sol', quieto: 'En la calle sin caminar · no cuenta', nosol: 'En la calle, pero ya no hay sol', nocasa: 'Esperando un GPS preciso para guardar tu casa' };
   $('exSt').textContent = ST[state] || 'Abre la app cuando salgas para medir'; $('exSt').className = state === 'sol' ? 'on' : '';
   $('exMin').textContent = hmin(Math.round(e.s / 60));
   $('exBar').style.width = Math.min(100, pct) + '%';
-  $('exDose').textContent = e.s ? `Llevas el ${pct}% del sol que te quema sin bloqueador${pct >= 100 ? '. Ya no te expongas más hoy.' : pct >= 50 ? '. Ya busca la sombra.' : '.'}` : 'Todavía no tomas sol hoy.';
+  $('exDose').textContent = e.s ? `Dosis de hoy: ${pct}% de lo que te quema · ${verd(e.d / med)}${pct >= 100 ? '. Ya no te expongas más hoy.' : pct >= 15 ? '. Busca la sombra.' : '.'}` : 'Todavía no tomas sol hoy.';
   $('walks').innerHTML = e.w.slice(-5).reverse().map(w => `<div><span>${ft(w[0])} – ${ft(w[1])}</span><b>${Math.max(1, Math.round(w[2] / 60))} min</b></div>`).join('');
   $('casaT').textContent = casa ? `Tu casa está guardada${casa.a ? ': ' + casa.a : ''}. Fuera de ahí, caminando, se suma.` : 'Tu casa se guarda sola en cuanto el GPS sea preciso.';
+  const D = !fix ? [] : [
+    ['¿En casa?', det.away ? 'No' : 'Sí', !det.away],
+    ['¿En auto?', det.car === 'trafico' ? 'Sí, con tráfico' : det.car ? 'Sí' : det.away ? 'No' : '–', false],
+    ['¿Caminando?', det.walk ? 'Sí' : 'No', det.walk],
+    ['¿Bajo techo?', det.ind === 'edif' ? 'Sí, en un edificio' : det.ind === 'gps' ? 'Sí, señal débil' : det.away && !det.car ? 'No, en la calle' : '–', false]
+  ];
+  $('det').innerHTML = D.map(([a, b, ok]) => `<span class="${ok ? 'ok' : ''}"><small>${a}</small><b>${b}</b></span>`).join('') + (fix ? `<em>Revisado ${(d => `${d.getHours() % 12 || 12}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${d.getHours() < 12 ? 'am' : 'pm'}`)(new Date(checkedAt))} · pasos ${mot.on ? (det.stp ? 'detectados' : 'sin pasos') : 'por GPS (toca Medir mi caminata para el sensor)'}</em>` : '');
   $('exGo').textContent = wake ? 'Dejar de medir' : 'Medir mi caminata'; $('exGo').classList.toggle('on', !!wake);
   if (map && path) path.setLatLngs(e.p || []);
 }
 $('piel').value = String(med);
 $('piel').addEventListener('change', () => { med = +$('piel').value; put('sol-piel', med); hero(); chart(); lists(); exposure(); });
 $('exGo').addEventListener('click', async () => {
+  motionOn();
   if (wake) { try { await wake.release(); } catch (e) {} wake = null; exposure(); return; }
   try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; exposure(); }); } catch (e) { $('exSt').textContent = 'Deja la app abierta con la pantalla encendida mientras caminas'; }
   exposure();
 });
 
 /* ---------- contador de bronceado: casa, sol, y el detalle de cada día ---------- */
-const TC = { sol: ['#ff7a1a', 'Saliste al sol'], fuera: ['#b8a4ff', 'Saliste sin sol'], casa: ['#5fb0ff', 'En casa'] };
+const TC = { sol: ['#ff7a1a', 'Te bronceaste'], poco: ['#ffd166', 'Sol sin broncearte'], fuera: ['#b8a4ff', 'Saliste sin sol'], casa: ['#5fb0ff', 'En casa'] };
 let tMes = null, tSel = null;
-function tipo(k) { const e = expo[k], d = dias[k] || {}; if (e && e.s >= 60) return 'sol'; if (d.a) return 'fuera'; if (d.h) return 'casa'; return ''; }
+const dosis = k => expo[k] ? expo[k].d / med : 0;
+const verd = q => q >= .5 ? 'Te bronceaste' : q >= .15 ? 'Bronceado leve posible' : 'Sin bronceado';
+function tipo(k) { const e = expo[k], d = dias[k] || {}; if (dosis(k) >= .15) return 'sol'; if (e && e.s >= 60) return 'poco'; if (d.a) return 'fuera'; if (d.h) return 'casa'; return ''; }
 function tan() {
   const t = today();
   /* racha: días con registro sin sol, hacia atrás desde hoy; los días sin registro no cuentan ni la rompen */
@@ -480,7 +572,7 @@ function tan() {
   $('tanN').textContent = n; $('tanL').textContent = n === 1 ? 'día seguido sin broncearte' : 'días seguidos sin broncearte';
   if (!tMes) tMes = t.slice(0, 7);
   const [Y, M] = tMes.split('-').map(Number), first = new Date(Y, M - 1, 1), nd = new Date(Y, M, 0).getDate(), off = (first.getDay() + 6) % 7;
-  const cnt = { sol: 0, fuera: 0, casa: 0 }, mins = [0];
+  const cnt = { sol: 0, poco: 0, fuera: 0, casa: 0 }, mins = [0];
   let h = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span class="w">${x}</span>`).join('') + '<span></span>'.repeat(off);
   for (let d = 1; d <= nd; d++) {
     const k = `${Y}-${pad(M)}-${pad(d)}`, y = tipo(k); if (y) cnt[y]++; if (expo[k]) mins[0] += expo[k].s;
@@ -495,8 +587,8 @@ function tan() {
 function tDay() {
   const k = tSel, B = $('tday'); if (!k) { B.innerHTML = '<small>Toca un día para ver dónde estuviste, a qué horas y con cuánto UV.</small>'; return; }
   const y = tipo(k), e = expo[k], s0 = k0(k), s1 = s0 + 86400000;
-  let h = `<h3>${fecha(k)}</h3><div class="it"><span>${y ? `<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${TC[y][0]};margin-right:6px"></i>${TC[y][1]}` : 'Sin registro: la app no se abrió ese día'}</span><small>${e ? `${hmin(Math.round(e.s / 60))} al sol · ${Math.round(e.d / med * 100)}% de lo que te quema` : ''}</small></div>`;
-  if (e && e.w.length) h += '<b>Al sol</b>' + e.w.map(w => { const u = w[3] ? w[3] / w[2] : (uvAt((w[0] + w[1]) / 2) ?? 0), c = cat(u); return `<div class="it"><span>${ft(w[0])} – ${ft(w[1])} · ${Math.max(1, Math.round(w[2] / 60))} min</span><small style="color:${yellowTxt(c.c)};font-weight:700">UV ${u.toFixed(1)} · ${c.n}${w[4] ? ` (máx ${w[4].toFixed(1)})` : ''}</small></div>`; }).join('');
+  let h = `<h3>${fecha(k)}</h3><div class="it"><span>${y ? `<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${TC[y][0]};margin-right:6px"></i>${TC[y][1]}` : 'Sin registro: la app no se abrió ese día'}</span><small>${e ? `${hmin(Math.round(e.s / 60))} al sol · dosis ${Math.round(e.d / med * 100)}%<br><b>${verd(e.d / med)}</b>` : ''}</small></div>`;
+  if (e && e.w.length) h += '<b>Al sol</b>' + e.w.map(w => { const u = w[3] ? w[3] / w[2] : (uvAt((w[0] + w[1]) / 2) ?? 0), c = cat(u); return `<div class="it"><span>${ft(w[0])} – ${ft(w[1])} · ${Math.max(1, Math.round(w[2] / 60))} min</span><small style="color:${yellowTxt(c.c)};font-weight:700">UV ${u.toFixed(1)} · ${c.n}${w[4] ? ` (máx ${w[4].toFixed(1)})` : ''}${w[5] ? '<br>con bloqueador' : ''}</small></div>`; }).join('');
   const pl = places.filter(p => (p.e || p.t) >= s0 && p.t < s1);
   if (pl.length) h += '<b>Dónde estuviste</b>' + pl.map(p => { const a = Math.max(p.t, s0), b = Math.min(p.e || p.t, s1 - 60000), u = uvAt(a) ?? 0; return `<div class="it"><span>${esc(p.a || `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`)}${casa && dist(casa, p) < 150 ? ' (casa)' : ''}</span><small>${ft(a)}${b - a >= 60000 ? ' – ' + ft(b) : ''}<br>UV al llegar ${u.toFixed(1)}</small></div>`; }).join('');
   B.innerHTML = h;
