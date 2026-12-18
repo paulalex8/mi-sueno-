@@ -170,21 +170,31 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .dd:disabled{opacity:.3;cursor:default}
 .ws{align-self:stretch;border-radius:12px;background:var(--bg);display:grid;place-items:center;align-content:center;gap:1px;font-size:10px;color:var(--mut);border-bottom:3px solid var(--line);min-height:50px}
 .ws b{font-size:13px;color:var(--ink)}
-#tday{margin-top:16px;border-radius:18px;padding:14px;background:var(--bg);display:grid;gap:12px}
-#tday:empty{display:none}
+#tsh{margin:auto auto 0;width:100%;max-width:680px;max-height:94vh;border:0;border-radius:26px 26px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(110% 50% at 100% 0%,rgba(255,122,26,.18),transparent 60%),var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+#tsh[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(40%);opacity:0}}
+#tsh::backdrop{background:rgba(6,2,14,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.shh{position:sticky;top:-8px;z-index:2;display:flex;justify-content:center;align-items:center;padding:6px 0 4px;background:inherit}
+.shh .grab{width:44px;height:5px;border-radius:3px;background:var(--line)}
+.shh button{position:absolute;right:0;top:4px;width:40px;min-height:40px;padding:0;border-radius:50%;font-size:16px}
+#tday{display:grid;gap:14px}
+#tsh .tst span,#tsh .tli div,#tsh .dl{background:rgba(255,255,255,.06)}
+:root[data-theme=light] #tsh .tst span,:root[data-theme=light] #tsh .tli div,:root[data-theme=light] #tsh .dl{background:rgba(0,0,0,.05)}
+.tdh h3{font-size:22px!important}
 .tdh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .tdh h3{margin:0;font-size:18px}
 .vch{font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px}
 .tst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tst span{background:var(--card);border-radius:12px;padding:8px 10px;display:grid}
 .tst b{font-size:20px;font-weight:800;line-height:1.1}.tst small{font-size:12px;color:var(--mut)}
-.d24{display:grid;gap:0}.duv{display:block;width:100%;height:34px;margin-bottom:-2px}
-.dl{position:relative;height:30px;border-radius:10px;background:var(--card);overflow:hidden}
+.d24{display:grid;gap:0}.duv{display:block;width:100%;height:84px;margin-bottom:-2px}
+.dl{position:relative;height:56px;border-radius:14px;background:var(--card);overflow:hidden}
 .dl i{position:absolute;top:0;bottom:0}
 .dl .c{background:#2a6fb3;opacity:.55}.dl .f{background:#b8a4ff;opacity:.45}
-.dl .s{top:4px;bottom:4px;border-radius:5px;box-shadow:0 0 10px currentColor}
-.dl .n{width:2px;background:var(--ink)}
-.dlx{position:relative;height:14px;font-size:11px;color:var(--mut)}.dlx span{position:absolute;transform:translateX(-50%)}
+.dl .s{top:6px;bottom:6px;border-radius:6px;box-shadow:0 0 12px currentColor}
+.dl .u{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 6px,transparent 6px 12px)}
+.dl .n{z-index:2}.dl .nb{position:absolute;top:-1px;bottom:-1px;width:14px;margin-left:-6px;background:radial-gradient(closest-side,rgba(255,255,255,.55),transparent);z-index:1}
+.dl .n{width:3px;margin-left:-1px;background:#fff;border-radius:2px}
+.dlx{position:relative;height:18px;margin-top:4px;font-size:13px;font-weight:600;color:var(--mut)}.dlx span{position:absolute;transform:translateX(-50%)}
 .dlg{display:flex;gap:12px;font-size:12px;color:var(--mut);flex-wrap:wrap}.dlg span{display:flex;align-items:center;gap:5px}.dlg i{width:10px;height:10px;border-radius:3px}
 .tli{display:grid;gap:6px}
 .tli div{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.35}
@@ -198,9 +208,9 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
     <div class="tnav"><button id="tprev" aria-label="Mes anterior">‹</button><b id="tmes"></b><button id="tnext" aria-label="Mes siguiente">›</button></div>
     <p id="tsub"></p>
     <div class="tcal" id="tcal"></div>
-    <div id="tday"></div>
   </div>
 </section>
+<dialog id="tsh" aria-label="Detalle del día"><div class="shh"><span class="grab"></span><button id="tshX" aria-label="Cerrar">✕</button></div><div id="tday"></div></dialog>
 
 <style>
 #bl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -348,7 +358,7 @@ tick(); setInterval(tick, 1000);
 /* ---------- gráfica del día, cada media hora ---------- */
 const H0 = 6, H1 = 19.5;
 function chart() {
-  const svg = $('ch'), W = svg.clientWidth || 340, H = 430, L = 34, R = 10, T = 30, B = 34;
+  const svg = $('ch'), W = svg.clientWidth || 340, H = 430, L = 34, R = 10, T = 40, B = 34;
   const s = k0(sel), x = t => L + (t - s - H0 * 3600000) / ((H1 - H0) * 3600000) * (W - L - R);
   const S = hasDay(sel) ? sumDay(sel) : null;
   const top = Math.max(9, Math.ceil(((S?.m ?? 0) + 1.2))), y = u => T + (1 - Math.min(u, top) / top) * (H - T - B);
@@ -377,16 +387,23 @@ function chart() {
   g += `<path d="${line}" fill="none" stroke="url(#ug)" stroke-width="8" opacity=".35" filter="url(#gl)"/><path d="${line}" fill="none" stroke="url(#ug)" stroke-width="3.5" stroke-linejoin="round"/>`;
   g += pts.filter((p, i) => i % 2 === 0).map(([t, u], i) => `<circle cx="${x(t).toFixed(1)}" cy="${y(u).toFixed(1)}" r="${i % 2 ? 2 : 3.2}" fill="url(#ug)"/>`).join('');
   if (S?.pt) { const X = x(S.pt), Y = y(S.m); g += `<circle cx="${X}" cy="${Y}" r="11" fill="#b14cff" opacity=".25"><animate attributeName="r" values="8;15;8" dur="2.4s" repeatCount="indefinite"/></circle><circle cx="${X}" cy="${Y}" r="6" fill="#b14cff" stroke="#fff" stroke-width="2"/><text x="${Math.min(W - R - 60, Math.max(L + 60, X))}" y="${Math.max(16, Y - 16)}" text-anchor="middle" style="fill:#b14cff;font-weight:800;font-size:14px">Máx ${S.m.toFixed(1)} · ${ft(S.pt)}</text>`; }
-  if (sel === today()) { const n = Date.now(); if (n > s + H0 * 3600000 && n < s + H1 * 3600000) { const near = S?.pt && Math.abs(x(n) - x(S.pt)) < 70; g += `<line x1="${x(n)}" x2="${x(n)}" y1="${T - 4}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 3"/>${near ? '' : `<text x="${x(n)}" y="${T - 10}" text-anchor="middle" style="fill:var(--ink);font-weight:600">ahora</text>`}`; } }
+  if (sel === today()) { const n = Date.now(); if (n > s + H0 * 3600000 && n < s + H1 * 3600000) {
+    /* momento actual: línea sólida que brilla, etiqueta arriba y punto que late sobre la curva */
+    const X = x(n), un = uvAt(n) ?? 0, Y = y(un), lab = `Ahora ${fh(n)}`, bw = 92, bx = Math.min(W - R - bw, Math.max(L, X - bw / 2));
+    g += `<line x1="${X}" x2="${X}" y1="${T - 2}" y2="${y(0)}" stroke="#fff" stroke-width="10" opacity=".18" filter="url(#gl)"/><line x1="${X}" x2="${X}" y1="${T - 2}" y2="${y(0)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+    g += `<rect x="${bx}" y="${T - 28}" width="${bw}" height="24" rx="12" fill="#fff"/><text x="${bx + bw / 2}" y="${T - 11}" text-anchor="middle" style="fill:#1d0b33;font-weight:800;font-size:13px">${lab}</text>`;
+    g += `<circle cx="${X}" cy="${Y}" r="9" fill="#fff" opacity=".35"><animate attributeName="r" values="7;16;7" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;0;.45" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="${X}" cy="${Y}" r="6" fill="#fff" stroke="${cat(un).c}" stroke-width="3"/>`;
+  } }
   g += `<g id="cur" visibility="hidden"><line id="cl" y1="${T - 4}" y2="${y(0)}" stroke="var(--uv)" stroke-width="2"/><circle id="cd" r="8" fill="var(--card)" stroke="var(--uv)" stroke-width="3.5"/><g id="bub"><rect id="br" width="104" height="30" rx="10" fill="var(--uv)"/><text id="bt" x="52" y="20" text-anchor="middle" style="fill:#fff;font-weight:800;font-size:14px"></text></g></g>`;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
   Object.assign(chart, { x, y, s, W, L, R });
   if (cur != null) point(cur);
 }
+let curUser = false;
 function point(t) {
   const s = chart.s; t = Math.min(s + H1 * 3600000, Math.max(s + H0 * 3600000, Math.round((t - s) / 60000) * 60000 + s)); cur = t;
   const u = uvAt(t) ?? 0, k = cat(u), X = chart.x(t), Y = chart.y(u);
-  $('cur').setAttribute('visibility', 'visible'); for (const a of ['x1', 'x2']) $('cl').setAttribute(a, X); $('cd').setAttribute('cx', X); $('cd').setAttribute('cy', Y);
+  $('cur').setAttribute('visibility', !curUser && sel === today() && Math.abs(t - Date.now()) < 90000 ? 'hidden' : 'visible'); for (const a of ['x1', 'x2']) $('cl').setAttribute(a, X); $('cd').setAttribute('cx', X); $('cd').setAttribute('cy', Y);
   const bx = Math.min(chart.W - chart.R - 104, Math.max(chart.L, X - 52)), by = Y > 70 ? Y - 46 : Y + 16;
   $('bub').setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)})`); $('br').setAttribute('fill', k.c === '#f2d500' ? '#b39b00' : k.c);
   $('bt').textContent = `${fh(t)} · ${u.toFixed(1)}`;
@@ -399,6 +416,7 @@ function drawDay(keepCur) {
   $('dayT').textContent = fecha(sel);
   $('prev').disabled = !hasDay(addDay(sel, -1)); $('next').disabled = !hasDay(addDay(sel, 1));
   const S = hasDay(sel) ? sumDay(sel) : null, n = Date.now();
+  if (!keepCur) curUser = false;
   if (!keepCur) cur = sel === today() && n > k0(sel) + H0 * 3600000 && n < k0(sel) + H1 * 3600000 ? n : S?.pt ?? k0(sel) + 13 * 3600000;
   chart();
 }
@@ -406,7 +424,7 @@ function drawDay(keepCur) {
   /* el dedo manda: si arrastras de lado, la gráfica te sigue; si vas hacia arriba o abajo, la página se mueve */
   const svg = $('ch'); let rect = null, sx = 0, sy = 0, lock = null, raf = 0, px = 0;
   const at = cx => { const r = rect || svg.getBoundingClientRect(), q = (cx - r.left) / r.width * chart.W; return chart.s + H0 * 3600000 + (q - chart.L) / (chart.W - chart.L - chart.R) * (H1 - H0) * 3600000; };
-  const go = cx => { px = cx; if (!raf) raf = requestAnimationFrame(() => { raf = 0; point(at(px)); }); };
+  const go = cx => { px = cx; curUser = true; if (!raf) raf = requestAnimationFrame(() => { raf = 0; point(at(px)); }); };
   svg.addEventListener('touchstart', e => { const t = e.touches[0]; rect = svg.getBoundingClientRect(); sx = t.clientX; sy = t.clientY; lock = null; go(t.clientX); }, { passive: true });
   svg.addEventListener('touchmove', e => {
     const t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy);
@@ -627,13 +645,17 @@ function tan() {
 const SG = { casa: ['#2a6fb3', 'En casa'], sol: ['', 'En la calle, caminando al sol'], quieto: ['#d9ccff', 'En la calle, sin caminar'], nosol: ['#8c7fb8', 'En la calle, sin sol'], auto: ['#8a94a6', 'En auto'], trafico: ['#8a94a6', 'En auto con tráfico'], adentro: ['#b8a4ff', 'Dentro de un edificio'], fuera: ['#b8a4ff', 'Fuera de casa'] };
 const h12 = t => { const d = new Date(t), h = d.getHours(); return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'am' : 'pm'}`; };
 function tramos(k) {
-  const s0 = k0(k), s1 = s0 + 86400000; let L = (slog[k] || []).map(x => [x[0], x[1], x[2]]);
-  if (!L.length) L = places.filter(p => (p.e || p.t) >= s0 && p.t < s1).map(p => [Math.max(p.t, s0), Math.min(p.e || p.t, s1), casa && dist(casa, p) < 150 ? 'casa' : 'fuera']);
-  /* une tramos iguales seguidos y alarga cada uno hasta el siguiente si la pausa es corta */
+  const s0 = k0(k), s1 = s0 + 86400000, now = Date.now(), fin = k === today() ? now : s1;
+  const P = places.filter(p => (p.e || p.t) >= s0 && p.t < s1).map(p => [Math.max(p.t, s0), Math.min(p.e || p.t, s1), casa && dist(casa, p) < 150 ? 'casa' : 'fuera']);
+  let L = (slog[k] || []).map(x => [x[0], x[1], x[2]]);
+  if (L.length) { const f = L[0][0]; L = P.filter(x => x[0] < f).map(x => [x[0], Math.min(x[1], f), x[2]]).concat(L); } else L = P;
+  /* une tramos iguales; en casa aguanta pausas largas (app cerrada en casa), lo demás 10 min */
   const out = [];
-  for (const x of L.sort((a, b) => a[0] - b[0])) { const z = out.at(-1); if (z && z[2] === x[2] && x[0] - z[1] < 600000) z[1] = Math.max(z[1], x[1]); else out.push(x); }
+  for (const x of L.filter(x => x[1] >= x[0]).sort((a, b) => a[0] - b[0])) { const z = out.at(-1); if (z && z[2] === x[2] && x[0] - z[1] < (x[2] === 'casa' ? 6 * 3600000 : 600000)) z[1] = Math.max(z[1], x[1]); else out.push(x); }
   for (let i = 0; i < out.length - 1; i++) if (out[i + 1][0] - out[i][1] < 600000) out[i][1] = out[i + 1][0];
-  return out.filter(x => x[1] - x[0] >= 60000 || x[2] === 'sol');
+  /* hoy: el tramo de ahorita se va llenando hasta este minuto mientras la app sigue abierta */
+  const z = out.at(-1); if (k === today() && z && fix && now - fix.t < 300000 && (z[2] === state || (z[2] === 'fuera' && state !== 'casa'))) z[1] = Math.max(z[1], fin);
+  return out.filter(x => x[1] - x[0] >= 60000 || x[2] === 'sol').map(x => [x[0], Math.min(x[1], fin), x[2]]);
 }
 function uvRange(a, b) { let m = 0; for (let t = a; t <= b; t += 900000) m = Math.max(m, uvAt(t) ?? 0); return Math.max(m, uvAt(b) ?? 0); }
 function doseIn(k, a, b) { const e = expo[k]; if (!e) return 0; let d = 0; for (const w of e.w) { const o = Math.min(b, w[1]) - Math.max(a, w[0]); if (o > 0) d += (w[3] || 0) * .025 * (w[5] ? .1 : 1) * Math.min(1, o / Math.max(1, w[1] - w[0])); } return d / med; }
@@ -647,11 +669,13 @@ function tDay() {
   /* 24 horas: curva del UV arriba, tramos abajo */
   let uv = '';
   if (hasDay(k)) { const P = []; for (let m = 0; m <= 1440; m += 15) P.push([m / 14.4, 100 - Math.min(1, (uvAt(s0 + m * 60000) ?? 0) / 12) * 100]); uv = `<svg class="duv" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="ug2" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="0"><stop offset="0" stop-color="#4eb400"/><stop offset=".24" stop-color="#4eb400"/><stop offset=".25" stop-color="#f2d500"/><stop offset=".49" stop-color="#f2d500"/><stop offset=".5" stop-color="#f88700"/><stop offset=".66" stop-color="#f88700"/><stop offset=".67" stop-color="#d8001d"/><stop offset=".91" stop-color="#d8001d"/><stop offset=".92" stop-color="#9d3fe0"/></linearGradient></defs><path d="M0 100L${P.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L')}L100 100Z" fill="url(#ug2)" opacity=".55"/></svg>`; }
-  let seg = '';
+  let seg = '', cur0 = s0; const fin = k === today() ? Date.now() : s1;
+  for (const x of T) { if (x[0] - cur0 >= 300000) seg += `<i class="u" style="left:${pc(cur0)}%;width:${(pc(x[0]) - pc(cur0)).toFixed(3)}%"></i>`; cur0 = Math.max(cur0, x[1]); }
+  if (fin - cur0 >= 300000) seg += `<i class="u" style="left:${pc(cur0)}%;width:${(pc(fin) - pc(cur0)).toFixed(3)}%"></i>`;
   for (const x of T) { const c = x[2] === 'sol' ? cat(uvRange(x[0], x[1])).c : SG[x[2]][0]; seg += `<i class="${x[2] === 'sol' ? 's' : 'c'}" style="left:${pc(x[0])}%;width:${Math.max(.4, pc(x[1]) - pc(x[0])).toFixed(3)}%;background:${c};color:${c};opacity:${x[2] === 'sol' ? 1 : .6}"></i>`; }
-  if (k === today()) seg += `<i class="n" style="left:${pc(Date.now())}%"></i>`;
+  if (k === today()) seg += `<i class="nb" style="left:${pc(Date.now())}%"></i><i class="n" style="left:${pc(Date.now())}%"></i>`;
   h += `<div class="d24">${uv}<div class="dl">${seg}</div><div class="dlx">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(x => `<span style="left:${(x / 24 * 100).toFixed(2)}%">${x % 12 || 12}${x < 12 || x === 24 ? 'a' : 'p'}</span>`).join('')}</div></div>`;
-  h += `<div class="dlg"><span><i style="background:#2a6fb3"></i>En casa</span><span><i style="background:linear-gradient(90deg,#4eb400,#f2d500,#f88700)"></i>Calle al sol</span><span><i style="background:#b8a4ff"></i>Fuera sin sol</span><span><i style="background:#8a94a6"></i>En auto</span></div>`;
+  h += `<div class="dlg"><span><i style="background:#2a6fb3"></i>En casa</span><span><i style="background:linear-gradient(90deg,#4eb400,#f2d500,#f88700)"></i>Calle al sol</span><span><i style="background:#b8a4ff"></i>Fuera sin sol</span><span><i style="background:#8a94a6"></i>En auto</span><span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 3px,transparent 3px 6px)"></i>Sin registro</span></div>`;
   /* intervalos */
   if (T.length) h += '<div class="tli">' + T.map(x => {
     const um = uvRange(x[0], x[1]), c = cat(um), q = x[2] === 'sol' ? doseIn(k, x[0], x[1]) : 0, sun = x[2] === 'sol';
@@ -660,7 +684,13 @@ function tDay() {
   }).join('') + '</div>';
   B.innerHTML = h;
 }
-$('tcal').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; tSel = tSel === b.dataset.k ? null : b.dataset.k; tan(); });
+$('tcal').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; tSel = b.dataset.k; tan(); try { if (!$('tsh').open) $('tsh').showModal(); } catch (er) {} $('tsh').scrollTop = 0; });
+const shut = () => { try { $('tsh').close(); } catch (er) {} };
+$('tshX').addEventListener('click', shut);
+$('tsh').addEventListener('click', e => { if (e.target === $('tsh')) shut(); });
+$('tsh').addEventListener('close', () => { tSel = null; tan(); });
+/* la hoja de hoy se va llenando sola, minuto a minuto */
+setInterval(() => { if ($('tsh').open && tSel === today() && !document.hidden) tDay(); }, 30000);
 $('tprev').addEventListener('click', () => { const [Y, M] = tMes.split('-').map(Number), d = new Date(Y, M - 2, 1); tMes = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; tan(); });
 $('tnext').addEventListener('click', () => { const [Y, M] = tMes.split('-').map(Number), d = new Date(Y, M, 1); tMes = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; tan(); });
 
