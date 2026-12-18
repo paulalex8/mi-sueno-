@@ -45,6 +45,13 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .lbl{font-size:14px;font-weight:600;text-shadow:0 1px 6px rgba(40,0,60,.8)}
 #cat{font-size:22px;font-weight:800;padding:4px 14px;border-radius:999px;background:#4eb400;color:#fff;box-shadow:0 0 24px rgba(177,76,255,.55)}
 #adv{font-size:19px;line-height:1.35;margin:4px 0 0;max-width:30em;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+#clk{--g:#4eb400;--p:4s;display:inline-flex;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 16px;border-radius:18px;background:rgba(20,6,40,.45);border:1.5px solid var(--g);box-shadow:0 0 calc(8px + var(--i,0) * 3px) var(--g),inset 0 0 18px rgba(255,255,255,.06);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:glow var(--p) ease-in-out infinite}
+#clk .lbl{display:grid;line-height:1.15}
+#clk .lbl small{color:rgba(255,255,255,.8);font-size:13px}
+#clkT{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.5px;color:#fff;text-shadow:0 0 calc(6px + var(--i,0) * 2px) var(--g),0 0 2px #fff}
+#clkT em{font-style:normal;font-size:18px;font-weight:600;margin-left:4px;opacity:.85}
+#clk.hot #clkT{filter:url(#heat2)}
+@keyframes glow{50%{box-shadow:0 0 calc(18px + var(--i,0) * 5px) var(--g),inset 0 0 26px rgba(255,255,255,.1)}}
 #safe{margin-top:14px;font-weight:600;background:rgba(20,6,40,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 14px;display:inline-block}
 </style>
 <header id="hero">
@@ -52,6 +59,8 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
   <div class="in">
     <div class="top"><span id="loc">Buscando tu ubicación…</span><span id="upd"></span></div>
     <p id="fecha"></p>
+    <div id="clk" role="timer" aria-live="off"><span class="lbl"><b>Hora actual</b><small id="clkS"></small></span><b id="clkT">–</b></div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="heat2" x="-10%" y="-30%" width="120%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.12" numOctaves="1" seed="5" result="n"><animate attributeName="baseFrequency" dur="2.6s" values="0.02 0.12;0.03 0.18;0.02 0.12" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter></svg>
     <div class="big">
       <svg id="uvSvg" viewBox="0 0 200 150" role="img" aria-label="Índice UV">
         <defs>
@@ -292,6 +301,21 @@ function hero() {
   here();
 }
 
+/* ---------- hora actual: el brillo sigue a los rayos UV ---------- */
+function tick() {
+  const n = Date.now(), d = new Date(n), h = d.getHours(), D = data?.d?.[today()], night = D ? n < D.sr || n > D.ss : (h < 7 || h >= 18);
+  const u = night ? 0 : uvAt(n) ?? 0, k = cat(u), C = $('clk');
+  $('clkT').innerHTML = `${h % 12 || 12}:${pad(d.getMinutes())}:${pad(d.getSeconds())}<em>${h < 12 ? 'am' : 'pm'}</em>`;
+  if (tick.u === Math.round(u * 10) && tick.n === night) return;
+  tick.u = Math.round(u * 10); tick.n = night;
+  C.style.setProperty('--g', night ? '#9a7bff' : k.c);
+  C.style.setProperty('--i', Math.min(12, u).toFixed(1));
+  C.style.setProperty('--p', (night ? 6 : Math.max(.9, 4.5 - u * .35)).toFixed(2) + 's');
+  C.classList.toggle('hot', !night && u >= 6);
+  $('clkS').textContent = night ? 'Sin rayos UV' : u < .3 ? 'Casi sin rayos UV' : `Rayos UV ${k.n.toLowerCase()} · ${u.toFixed(1)}`;
+}
+tick(); setInterval(tick, 1000);
+
 /* ---------- gráfica del día, cada media hora ---------- */
 const H0 = 6, H1 = 19.5;
 function chart() {
@@ -524,7 +548,7 @@ function watch() {
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) try { $('uvSvg').pauseAnimations(); } catch (e) {}
 try { for (const k of ['sol-data', 'sol-data2', 'sol-hist']) localStorage.removeItem(k); } catch (e) {}
 trim(); initMap(); showLoc(); if (data) render(); load(true); watch();
-setInterval(() => { if (!document.hidden) { hero(); renderBl(); exposure(); load(); } }, 60000);
+setInterval(() => { if (!document.hidden) { hero(); if (sel === today()) chart(); renderBl(); exposure(); load(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); load(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
