@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@300;400;500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* Noche apagada: pizarra de fondo, los tres de la aurora: azul = dormido, verde = apps, violeta = celular apagado. Sin neón */
-:root{color-scheme:dark;--bg:#081226;--deep:#050c1a;--panel:#0c1a33;--line:#1f3d61;--ink:#e6edf3;--mute:#92a8bd;--sleep:#4a8dff;--sleep2:#b5d2ff;--use:#ffb547;--off:#9fb3d9;--track:#12274a;--cy:#41708f;
+:root{color-scheme:dark;--bg:#081226;--deep:#050c1a;--panel:#0c1a33;--line:#1f3d61;--ink:#e6edf3;--mute:#92a8bd;--sleep:#3a668f;--sleep2:#8fb0ca;--use:#528d79;--off:#4e3660;--zs:#4a8dff;--zu:#ffb547;--zo:#9fb3d9;--track:#12274a;--cy:#41708f;
 --h1:#152d48;--h2:#1d3952;--h3:#274868;--h4:#33597d;--h5:#416d94}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -89,13 +89,13 @@ text{font:500 11.5px Oxanium,system-ui,sans-serif;fill:#8fadc2;text-anchor:middl
 .tr{position:relative;height:66px;border-radius:14px;background:var(--track);overflow:hidden;cursor:pointer;touch-action:pan-y}
 .tr b{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#3a7ce8,#5ea2ff);display:grid;place-items:center;font:700 15px/1 Oxanium,system-ui,sans-serif;color:#eaf0f5;white-space:nowrap;overflow:hidden}
 .tr b span{position:relative;z-index:2;background:#4a8dff;padding:3px 5px;border-radius:6px}.tr b.q span,.tr b.no span{background:none}
-.tr b.q{background:none;border-radius:8px;border:2px dashed var(--sleep);color:var(--sleep2)}
-.tr b.no{background:var(--off);color:#fff}
-.tr u{position:absolute;top:0;bottom:0;background:var(--use);min-width:2px}
+.tr b.q{background:none;border-radius:8px;border:2px dashed var(--zs);color:#b5d2ff}
+.tr b.no{background:var(--zo);color:#fff}
+.tr u{position:absolute;top:0;bottom:0;background:var(--zu);min-width:2px}
 .tr em{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.07) 5px 10px)}
 .tr s{position:absolute;top:0;bottom:0;width:2px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.75) 0 5px,transparent 5px 10px);z-index:1}
-.tr i{position:absolute;top:0;bottom:0;background:var(--off)}
-.lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:var(--ink)}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:12px;height:12px;border-radius:4px;background:var(--sleep)}.lg .u{background:var(--use)}.lg .o{background:var(--off)}
+.tr i{position:absolute;top:0;bottom:0;background:var(--zo)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:var(--ink)}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:12px;height:12px;border-radius:4px;background:var(--zs)}.lg .u{background:var(--zu)}.lg .o{background:var(--zo)}
 .bx{position:relative;height:20px;margin-top:6px;font-size:13px;color:var(--mute)}
 .tip{position:absolute;z-index:3;top:-12px;transform:translateX(-50%);background:#e6edf3;color:#06101f;font-weight:700;font-size:14px;padding:6px 10px;border-radius:10px;white-space:nowrap;pointer-events:none}
 /* calendario */
@@ -234,7 +234,7 @@ summary::-webkit-details-marker{display:none}
 <path d="M0 348.0L9 344.7L18 342.4L25 340.3L36 336.2L43 334.1L52 332.0L61 335.6L70 337.6L77 339.5L88 341.9L96 344.0L106 346.1L113 348.4L123 350.6L131 351.5L141 354.9L150 356.0L160 357.7L169 358.8L178 359.2L187 360.5L194 362.7L204 363.0L211 363.8L220 367.5L228 368.0L236 370.1L245 371.5L254 372.9L262 375.0V374H0z" fill="#07152a"/><path d="M340 376.0L350 374.2L359 372.6L368 370.1L376 367.0L385 362.1L395 362.1L403 358.7L414 354.0L422 351.9L432 350.2L440 346.2L451 345.2L458 345.0L468 342.0L476 340.7L484 337.6L496 333.0L502 331.4L512 330.0L523 333.3L533 332.4L541 334.9L552 335.3L560 338.0V376H340z" fill="#07152a"/>
 <g><path d="M170 372v8M182 372v9M196 372v9M210 372v8" stroke="#050d1a" stroke-width="2.400"/><path d="M165 350h50v23h-50z" fill="#74382f"/><path d="M161 351l29-19 29 19z" fill="#14233a"/><path d="M161 351l29-19 29 19" fill="none" stroke="#8fa8bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><path d="M173 356h9v9h-9zM197 356h9v9h-9z" fill="#c99a5e"/><path d="M177.500 356v9M201.500 356v9" stroke="#74382f" stroke-width="1"/><path d="M176 386h5M174 393h8M177 400h4M200 386h5M198 394h8M201 401h4" stroke="#c99a5e" stroke-width="1.600" stroke-linecap="round" opacity=".42"/></g></g></svg></footer>
 
-<dialog id="calm" aria-label="Rutina de hoy"><button class="ico" data-x aria-label="Cerrar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="aur" aria-hidden="true"><canvas width="420" height="260"></canvas></div><div class="cw" aria-hidden="true"><svg id="calmSky" viewBox="-108 -108 216 216"></svg></div><svg class="cf" viewBox="0 220 560 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#fj"/></svg><div class="orb" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="-100 -100 200 200" fill="none"><circle r="98" stroke="#41708f" stroke-width=".7" opacity=".3"/><circle id="calmP" r="98" stroke="#b5d2ff" stroke-width="1.3" stroke-linecap="round" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000" opacity=".8"/></svg></div><p id="calmT" role="status" tabindex="-1"></p><p id="calmL" aria-live="polite"></p><div class="ci" id="calmI"></div></dialog>
+<dialog id="calm" aria-label="Rutina de hoy"><button class="ico" data-x aria-label="Cerrar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="aur" aria-hidden="true"><canvas width="420" height="260"></canvas></div><div class="cw" aria-hidden="true"><svg id="calmSky" viewBox="-108 -108 216 216"></svg></div><svg class="cf" viewBox="0 220 560 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#fj"/></svg><div class="orb" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="-100 -100 200 200" fill="none"><circle r="98" stroke="#41708f" stroke-width=".7" opacity=".3"/><circle id="calmP" r="98" stroke="#8fb0ca" stroke-width="1.3" stroke-linecap="round" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000" opacity=".8"/></svg></div><p id="calmT" role="status" tabindex="-1"></p><p id="calmL" aria-live="polite"></p><div class="ci" id="calmI"></div></dialog>
 
 <dialog id="day" aria-labelledby="dT"><div class="sh"><div class="shh"><h2 id="dT" tabindex="-1" autofocus></h2><button class="ico" data-x aria-label="Cerrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="dB"></div></div></dialog>
 
@@ -261,8 +261,8 @@ summary::-webkit-details-marker{display:none}
 <input type="file" id="file" accept=".txt,.text,text/plain,application/octet-stream" tabindex="-1" aria-hidden="true">
 <button class="toast" id="toast" role="status" hidden></button>
 
-<script src="cielo.js?v=34"></script>
-<script src="rutinas.js?v=34"></script>
+<script src="cielo.js?v=35"></script>
+<script src="rutinas.js?v=35"></script>
 <script>
 {
 /*CORE*/
