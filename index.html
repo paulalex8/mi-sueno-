@@ -252,15 +252,17 @@ summary::-webkit-details-marker{display:none}
     <label>Termina<input type="time" id="sFin"></label>
     <label>Mínimo sin usarlo (min)<input type="number" id="sMin" min="10" max="600" step="5" inputmode="numeric"></label>
     <label>Varios tramos<select id="sMode"><option value="sum">Sumarlos</option><option value="max">Solo el más largo</option></select></label>
+    <label>Clave de Xbox<input type="password" id="sXbox" autocomplete="off" placeholder="La de GitHub"></label>
   </div>
+  <p class="ma" id="xbSt"></p>
   <div class="act"><button class="pri" id="mkOpen">Que se actualice sola</button><button id="load">Cargar archivo sueno</button><button id="ver">Buscar actualización</button><button id="clear">Borrar datos</button></div>
 </div></dialog>
 
 <input type="file" id="file" accept=".txt,.text,text/plain,application/octet-stream" tabindex="-1" aria-hidden="true">
 <button class="toast" id="toast" role="status" hidden></button>
 
-<script src="cielo.js?v=31"></script>
-<script src="rutinas.js?v=31"></script>
+<script src="cielo.js?v=32"></script>
+<script src="rutinas.js?v=32"></script>
 <script>
 {
 /*CORE*/
@@ -889,6 +891,35 @@ $('ver').addEventListener('click', () => {
   try { (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : Promise.resolve()).then(go, go); } catch (e) { go(); }
 });
 
+/* Xbox: GitHub revisa tu Xbox cada 5 min (xbox.mjs) y lo deja cifrado en la rama "datos". Aquí se descifra con tu clave */
+const XKEY = 'mi-sueno-xbox', XURL = 'https://raw.githubusercontent.com/paulalex8/mi-sueno-/datos/xbox.json';
+let xbPass = ''; try { xbPass = localStorage.getItem(XKEY) || ''; } catch (e) {}
+let xbAt = 0, xbBusy = false;
+const ub64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+async function xbOpen(j, pass) {
+  const e = new TextEncoder(), m = await crypto.subtle.importKey('raw', e.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: ub64(j.s), iterations: 150000, hash: 'SHA-256' }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(j.i) }, k, ub64(j.d)))).x;
+}
+async function xbPull(force) {
+  if (!xbPass || xbBusy || (!force && Date.now() - xbAt < 120000)) return;
+  xbBusy = true; xbAt = Date.now();
+  try {
+    const r = await fetch(XURL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) { $('xbSt').textContent = 'Xbox: todavía no hay datos de GitHub'; return; }
+    let list; try { list = await xbOpen(await r.json(), xbPass); } catch (e) { $('xbSt').textContent = 'Xbox: la clave no coincide con la de GitHub'; return; }
+    const cut = Math.floor((Date.now() - KEEP) / 1000), add = (Array.isArray(list) ? list : []).filter(t => Number.isFinite(t) && t >= cut);
+    $('xbSt').textContent = `Xbox conectada · revisada a las ${ft(Date.now())}`;
+    const fresh = add.filter(t => !st.ev.includes(t)); if (!fresh.length) return;
+    for (const t of fresh) st.app[t] = 'Xbox';
+    st.ev = [...new Set(st.ev.concat(fresh))].sort((a, b) => a - b);
+    const now = Date.now(); remember(compute(now), now); save(); render();
+  } catch (e) { $('xbSt').textContent = 'Xbox: sin internet'; } finally { xbBusy = false; }
+}
+$('sXbox').value = xbPass;
+$('sXbox').addEventListener('change', () => { xbPass = $('sXbox').value.trim(); try { localStorage.setItem(XKEY, xbPass); } catch (e) {} $('xbSt').textContent = xbPass ? 'Xbox: revisando…' : ''; xbPull(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) xbPull(); });
+
 /* ---------- en vivo ---------- */
 const leave = () => { if (ses) { ses[1] = Math.max(ses[1], Date.now()); save(); } };
 document.addEventListener('visibilitychange', () => {
@@ -909,7 +940,7 @@ setInterval(() => {
   render(); save();
 }, 1000);
 { const now = Date.now(); visit(); if (st.loadedAt) remember(compute(now), now); }
-render(); save(); fromLink();
+render(); save(); fromLink(); xbPull(true);
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); } catch (e) {} }
 }
 </script>
