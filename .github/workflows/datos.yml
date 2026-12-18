@@ -1,5 +1,8 @@
 name: Datos de PC y Xbox
 on:
+  push:
+    branches: [main]
+    paths: [enlace.json, relevo.mjs, xbox.mjs, .github/workflows/datos.yml]
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
