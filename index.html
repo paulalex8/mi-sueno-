@@ -261,8 +261,8 @@ summary::-webkit-details-marker{display:none}
 <input type="file" id="file" accept=".txt,.text,text/plain,application/octet-stream" tabindex="-1" aria-hidden="true">
 <button class="toast" id="toast" role="status" hidden></button>
 
-<script src="cielo.js?v=35"></script>
-<script src="rutinas.js?v=35"></script>
+<script src="cielo.js?v=36"></script>
+<script src="rutinas.js?v=36"></script>
 <script>
 {
 /*CORE*/
@@ -771,7 +771,7 @@ $('file').addEventListener('change', e => {
   f.text().then(ingest).catch(() => say('No pude abrir ese archivo', true));
   e.target.value = ''; for (const id of ['cfg', 'auto']) if ($(id).open) $(id).close();
 });
-$('upd').addEventListener('click', () => { if (st.link) location.href = 'shortcuts://run-shortcut?name=Mi%20sue%C3%B1o'; else if (PHONE) $('auto').showModal(); else pick(); });
+$('upd').addEventListener('click', () => { if (st.link) location.href = 'shortcuts://run-shortcut?name=Sue%C3%B1o'; else if (PHONE) $('auto').showModal(); else pick(); });
 const LINK = 'https://paulalex8.github.io/mi-sueno-/#d=';
 const ASK = `Crea un atajo llamado Mi sueño con estas acciones. 1) Obtén el archivo sueno.txt de la carpeta Shortcuts de iCloud Drive, sin mostrar el selector de archivos. 2) Obtén el texto de ese archivo. 3) Codifica ese texto como URL. 4) Abre la URL ${LINK} seguida, sin espacio, del texto codificado.`;
 const copy = (text, then) => { const no = () => say('No se pudo copiar', true); try { navigator.clipboard.writeText(text).then(then, no); } catch (e) { no(); } };
