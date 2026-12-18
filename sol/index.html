@@ -181,7 +181,7 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
   <div class="dy" id="dy"></div>
 </section>
 <section>
-  <h2>Últimos 3 días</h2>
+  <h2>Últimos 5 días</h2>
   <div class="dy" id="hist"></div>
 </section>
 
@@ -233,7 +233,7 @@ const burn = u => u < 0.3 ? null : Math.round(med / (u * 0.025 * 60));
 const yellowTxt = c => c === '#f2d500' ? '#b39b00' : c;
 
 let pos = get('sol-pos') || { lat: 19.363, lon: -99.02, acc: null, home: true, t: 0 };
-let data = get('sol-data3'), fetchedAt = 0, fetchedPos = null;
+let data = get('sol-data5'), fetchedAt = 0, fetchedPos = null;
 let sel = today(), cur = null;
 
 /* ---------- UV ---------- */
@@ -372,8 +372,8 @@ function lists() {
     ['Quédate adentro de 11 am a 4 pm', 'Es cuando el sol pega más fuerte.', 8]
   ];
   $('ck').innerHTML = items.map(([a, b, n]) => `<li class="${S.m >= n ? 'on' : ''}"><i></i><div><b>${a}</b><small>${b}</small></div></li>`).join('');
-  $('dy').innerHTML = [t, addDay(t, 1), addDay(t, 2)].filter(hasDay).map(k => row(k)).join('');
-  $('hist').innerHTML = [addDay(t, -1), addDay(t, -2), addDay(t, -3)].filter(hasDay).map(k => row(k, true)).join('') || '<p class="mut">Todavía no hay datos.</p>';
+  $('dy').innerHTML = [0, 1, 2, 3, 4, 5].map(n => addDay(t, n)).filter(hasDay).map(k => row(k)).join('');
+  $('hist').innerHTML = [1, 2, 3, 4, 5].map(n => addDay(t, -n)).filter(hasDay).map(k => row(k, true)).join('') || '<p class="mut">Todavía no hay datos.</p>';
 }
 function row(k, past) {
   const S = sumDay(k), c = cat(S.m), e = expo[k], b = burn(S.m);
@@ -394,7 +394,7 @@ $('blB').addEventListener('click', () => { put('sol-bl', Date.now()); renderBl()
 
 /* ---------- sol que tomaste: caminando fuera de casa, de día ---------- */
 let casa = get('sol-casa'), expo = get('sol-expo') || {}, last = null, fastAt = 0, state = '', wake = null;
-function trim() { const lim = addDay(today(), -4); for (const k of Object.keys(expo)) if (k < lim) delete expo[k]; }
+function trim() { const lim = addDay(today(), -6); for (const k of Object.keys(expo)) if (k < lim) delete expo[k]; }
 function track(p) {
   const c = p.coords, t = Date.now(), hereP = { lat: c.latitude, lon: c.longitude };
   if (!casa && c.accuracy <= 40) { casa = { ...hereP }; put('sol-casa', casa); }
@@ -447,12 +447,12 @@ async function load(force) {
   const byMove = !force && fetchedPos && moved >= 200;
   load.busy = true;
   try {
-    const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&minutely_15=uv_index&daily=sunrise,sunset&timezone=auto&past_days=3&forecast_days=3`;
+    const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&minutely_15=uv_index&daily=sunrise,sunset&timezone=auto&past_days=5&forecast_days=6`;
     const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q, { cache: 'no-store' }); if (!r.ok) throw 0;
     const j = await r.json(), m = j.minutely_15, d = {};
     j.daily.time.forEach((k, i) => { d[k] = { sr: lt(j.daily.sunrise[i]), ss: lt(j.daily.sunset[i]) }; });
     data = { q0: lt(m.time[0]), st: 900000, u: m.uv_index.map(v => v ?? 0), d };
-    fetchedAt = Date.now(); fetchedPos = { ...pos }; put('sol-data3', data); load.moved = byMove;
+    fetchedAt = Date.now(); fetchedPos = { ...pos }; put('sol-data5', data); load.moved = byMove;
     const first = cur == null; if (first) sel = today();
     hero(); drawDay(!first); lists(); renderBl(); exposure();
   } catch (e) { $('upd').textContent = data ? 'Sin internet' : ''; if (!data) $('upd').textContent = 'Sin internet'; render(); }
@@ -536,7 +536,7 @@ function watch() {
 }
 
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) try { $('uvSvg').pauseAnimations(); } catch (e) {}
-try { for (const k of ['sol-data', 'sol-data2', 'sol-hist']) localStorage.removeItem(k); } catch (e) {}
+try { for (const k of ['sol-data', 'sol-data2', 'sol-data3', 'sol-hist']) localStorage.removeItem(k); } catch (e) {}
 trim(); initMap(); showLoc(); if (data) render(); load(true); watch();
 setInterval(() => { if (!document.hidden) { hero(); if (sel === today()) chart(); renderBl(); exposure(); load(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); load(); } });
