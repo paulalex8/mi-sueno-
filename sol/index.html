@@ -477,7 +477,8 @@ async function motionOn() {
   if (!motionOn.done) { addEventListener('devicemotion', onMotion); motionOn.done = true; }
 }
 if (typeof DeviceMotionEvent === 'undefined' || typeof DeviceMotionEvent.requestPermission !== 'function') motionOn();
-else addEventListener('click', function once() { removeEventListener('click', once); motionOn(); });
+/* en iPhone el permiso se pide con un toque; solo se pide fuera de casa, que es cuando sirven los pasos. En casa nunca pregunta */
+else addEventListener('click', function once() { if (mot.on || !state || state === 'casa' || state === 'nocasa') return; removeEventListener('click', once); motionOn(); });
 
 /* dentro de edificios y plazas: los contornos vienen de OpenStreetMap; señal de GPS muy débil también cuenta como adentro */
 const bld = { tiles: {}, busy: {} };
