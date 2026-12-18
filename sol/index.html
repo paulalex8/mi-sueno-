@@ -149,32 +149,47 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 
 <style>
 #tanN{font-size:64px;font-weight:900;line-height:1;background:linear-gradient(135deg,#9fd0ff,#d08bff 55%,#ff4fd8);-webkit-background-clip:text;background-clip:text;color:transparent}
-.tsum{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.tsum span{display:flex;align-items:center;gap:6px;font-size:14px;background:var(--bg);border-radius:999px;padding:5px 12px}
-.tsum i,.tcal i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.tnav{display:flex;align-items:center;gap:8px;margin:6px 0}
-.tnav b{flex:1;text-align:center;font-size:17px}
+.tnav{display:flex;align-items:center;gap:8px;margin:14px 0 2px}
+.tnav b{flex:1;font-size:22px;font-weight:800}
 .tnav button{width:44px;padding:0;font-size:22px}
-.tcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
-.tcal .w{font-size:12px;color:var(--mut);padding:4px 0}
-.tcal button{min-height:48px;padding:4px 0;border-radius:12px;background:transparent;display:grid;justify-items:center;align-content:center;gap:3px;font-weight:600;font-size:15px}
-.tcal button:disabled{opacity:.35}
-.tcal button.hoy{outline:2px solid var(--ink);outline-offset:-2px}
-.tcal button.on{background:var(--line)}
-#tday{margin-top:12px;display:grid;gap:8px}
-#tday h3{margin:0;font-size:18px}
-#tday .it{display:flex;justify-content:space-between;gap:10px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.35}
+#tsub{margin:0 0 14px;font-size:15px;color:var(--mut)}#tsub b{color:var(--ink)}
+.tcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px 5px}
+.tcal>span{text-align:center;font-size:13px;color:var(--mut);margin-bottom:-6px}
+.tcal em{margin:-6px;border:2.5px solid var(--c);border-radius:18px;pointer-events:none}
+.tcal button{min-height:62px;padding:7px 0 8px;border-radius:12px;border:1.5px solid transparent;background:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;color:var(--mut)}
+.tcal button b{font-size:12px;font-weight:800}
+.tcal button:disabled{cursor:default;opacity:.45}
+.tcal button.v{color:#fff}
+.tcal .k1{background:#2a6fb3}.tcal .k2{background:#d99a00}.tcal .k3{background:#e8590c}
+.tcal .k2,.tcal .k2 b{color:#241400}
+.tcal button.hoy{border:2px solid var(--ink)}
+.tcal button.on{box-shadow:0 0 0 3px var(--uv);transform:scale(1.04)}
+.tleg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px;font-size:14px}
+.tleg span{display:flex;align-items:center;gap:7px}.tleg i{width:12px;height:12px;border-radius:4px}
+#tday{margin-top:14px;display:grid;gap:8px;background:var(--bg);border-radius:18px;padding:14px}
+#tday:empty{display:none}
+#tday h3{margin:0;font-size:19px}
+#tday .it{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.35}
 #tday .it small{flex:none;text-align:end}
+#twk{display:grid;gap:10px;margin-top:16px}
+#twk .w{border:2.5px solid var(--c);border-radius:18px;padding:12px 14px;display:grid;gap:8px}
+#twk .wt{display:flex;justify-content:space-between;gap:8px}#twk .wt strong{font-size:17px}
+#twk .wb{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+#twk .wb i{display:block;height:100%}
+#twk .ws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#twk .ws b{display:block;font-size:20px;font-weight:800;line-height:1.1}#twk .ws small{font-size:13px}
 </style>
 <section>
   <h2>Contador de bronceado</h2>
   <div class="card">
     <div><span id="tanN">0</span> <span class="mut" id="tanL">días seguidos sin broncearte</span></div>
-    <div class="tsum" id="tsum"></div>
     <div class="tnav"><button id="tprev" aria-label="Mes anterior">‹</button><b id="tmes"></b><button id="tnext" aria-label="Mes siguiente">›</button></div>
+    <p id="tsub"></p>
     <div class="tcal" id="tcal"></div>
+    <div class="tleg"><span><i style="background:#2a6fb3"></i>No te bronceaste</span><span><i style="background:#d99a00"></i>Medio bronceado</span><span><i style="background:#e8590c"></i>Muy bronceado</span></div>
     <div id="tday"></div>
   </div>
+  <div id="twk"></div>
 </section>
 
 <style>
@@ -560,34 +575,56 @@ $('exGo').addEventListener('click', async () => {
 });
 
 /* ---------- contador de bronceado: casa, sol, y el detalle de cada día ---------- */
-const TC = { sol: ['#ff7a1a', 'Te bronceaste'], poco: ['#ffd166', 'Sol sin broncearte'], fuera: ['#b8a4ff', 'Saliste sin sol'], casa: ['#5fb0ff', 'En casa'] };
-let tMes = null, tSel = null;
 const dosis = k => expo[k] ? expo[k].d / med : 0;
 const verd = q => q >= .5 ? 'Te bronceaste' : q >= .15 ? 'Bronceado leve posible' : 'Sin bronceado';
-function tipo(k) { const e = expo[k], d = dias[k] || {}; if (dosis(k) >= .15) return 'sol'; if (e && e.s >= 60) return 'poco'; if (d.a) return 'fuera'; if (d.h) return 'casa'; return ''; }
+/* tres niveles por la dosis de UV del día contra tu piel: nada, medio, mucho */
+const KC = { 1: ['#2a6fb3', 'No te bronceaste'], 2: ['#d99a00', 'Medio bronceado'], 3: ['#e8590c', 'Muy bronceado'] };
+const nivel = k => { const e = expo[k], d = dias[k]; if (!e && !d) return 0; const q = dosis(k); return q >= .5 ? 3 : q >= .15 ? 2 : 1; };
+let tMes = null, tSel = null;
 function tan() {
   const t = today();
-  /* racha: días con registro sin sol, hacia atrás desde hoy; los días sin registro no cuentan ni la rompen */
-  let n = 0; for (let i = 0, k = t; i < 400; i++, k = addDay(k, -1)) { const y = tipo(k); if (y === 'sol') break; if (y) n++; }
+  /* racha: días con registro sin broncearte, de hoy hacia atrás; los días sin registro no cuentan ni la rompen */
+  let n = 0; for (let i = 0, k = t; i < 400; i++, k = addDay(k, -1)) { const y = nivel(k); if (y >= 2) break; if (y) n++; }
   $('tanN').textContent = n; $('tanL').textContent = n === 1 ? 'día seguido sin broncearte' : 'días seguidos sin broncearte';
   if (!tMes) tMes = t.slice(0, 7);
-  const [Y, M] = tMes.split('-').map(Number), first = new Date(Y, M - 1, 1), nd = new Date(Y, M, 0).getDate(), off = (first.getDay() + 6) % 7;
-  const cnt = { sol: 0, poco: 0, fuera: 0, casa: 0 }, mins = [0];
-  let h = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span class="w">${x}</span>`).join('') + '<span></span>'.repeat(off);
+  const [Y, M] = tMes.split('-').map(Number), nd = new Date(Y, M, 0).getDate(), lead = (new Date(Y, M - 1, 1).getDay() + 6) % 7;
+  const at = d => [2 + Math.floor((lead + d - 1) / 7), 1 + (lead + d - 1) % 7], cnt = [0, 0, 0, 0];
+  let h = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x, i) => `<span style="grid-area:1/${i + 1}">${x}</span>`).join('');
+  /* marco de cada semana con el color de su peor día */
+  for (let w = 0; w < 6; w++) {
+    const a = Math.max(1, 1 - lead + 7 * w), z = Math.min(nd, 7 - lead + 7 * w); if (a > nd) break;
+    let top = 0; for (let d = a; d <= z; d++) top = Math.max(top, nivel(`${Y}-${pad(M)}-${pad(d)}`));
+    if (top) h += `<em style="grid-area:${at(a)[0]}/${at(a)[1]}/auto/${at(z)[1] + 1};--c:${KC[top][0]}"></em>`;
+  }
   for (let d = 1; d <= nd; d++) {
-    const k = `${Y}-${pad(M)}-${pad(d)}`, y = tipo(k); if (y) cnt[y]++; if (expo[k]) mins[0] += expo[k].s;
-    h += `<button data-k="${k}" class="${k === t ? 'hoy' : ''}${k === tSel ? ' on' : ''}" ${k > t ? 'disabled' : ''}>${d}<i style="background:${y ? TC[y][0] : 'transparent'}"></i></button>`;
+    const k = `${Y}-${pad(M)}-${pad(d)}`, y = nivel(k), e = expo[k]; cnt[y]++;
+    const v = y ? (e && e.s >= 60 ? `${Math.round(e.s / 60)}m` : '0m') : '';
+    h += `<button style="grid-area:${at(d).join('/')}" data-k="${k}" class="${y ? 'v k' + y : ''}${k === t ? ' hoy' : ''}${k === tSel ? ' on' : ''}" ${k > t ? 'disabled' : ''}><span>${d}</span><b>${v}</b></button>`;
   }
   $('tcal').innerHTML = h;
   $('tmes').textContent = `${MESES[M - 1][0].toUpperCase() + MESES[M - 1].slice(1)} ${Y}`;
   $('tnext').disabled = tMes >= t.slice(0, 7);
-  $('tsum').innerHTML = Object.keys(TC).map(y => `<span><i style="background:${TC[y][0]}"></i>${TC[y][1]}: <b>${cnt[y]}</b></span>`).join('') + `<span>Sol del mes: <b>${hmin(Math.round(mins[0] / 60))}</b></span>`;
-  tDay();
+  const tot = cnt[1] + cnt[2] + cnt[3];
+  $('tsub').innerHTML = tot ? `<b>${cnt[1]}</b> sin broncearte · <b>${cnt[2]}</b> medio · <b>${cnt[3]}</b> muy bronceado` : 'Todavía sin días registrados este mes';
+  tDay(); weeks();
+}
+/* tarjetas por semana, como en Mi sueño */
+function weeks() {
+  const t = today(), d0 = new Date(k0(t)), mon = addDay(t, -((d0.getDay() + 6) % 7)); let h = '';
+  for (let w = 0; w < 4; w++) {
+    const a = addDay(mon, -7 * w), ks = [0, 1, 2, 3, 4, 5, 6].map(i => addDay(a, i)).filter(k => k <= t), lv = ks.map(nivel), got = lv.filter(Boolean);
+    if (!got.length && w) continue;
+    const top = Math.max(0, ...lv), mins = ks.reduce((s, k) => s + (expo[k]?.s || 0), 0) / 60, dz = ks.reduce((s, k) => s + dosis(k), 0);
+    const da = new Date(k0(a)), dz7 = new Date(k0(addDay(a, 6))), range = `${da.getDate()}${da.getMonth() !== dz7.getMonth() ? ' ' + MESES[da.getMonth()].slice(0, 3) : ''}–${dz7.getDate()} ${MESES[dz7.getMonth()].slice(0, 3)}`;
+    const bar = [1, 2, 3].map(y => { const c = lv.filter(x => x === y).length; return c ? `<i style="width:${c / 7 * 100}%;background:${KC[y][0]}"></i>` : ''; }).join('');
+    h += `<div class="w" style="--c:${top ? KC[top][0] : 'var(--line)'}"><div class="wt"><strong>${w ? 'Semana' : 'Esta semana'}</strong><span class="mut">${range}</span></div><div class="wb">${bar}</div><div class="ws"><span><b>${Math.round(mins)} min</b><small class="mut">Sol al caminar</small></span><span><b>${got.length ? Math.round(dz / got.length * 100) : 0}%</b><small class="mut">Dosis promedio</small></span><span><b>${lv.filter(x => x >= 2).length}</b><small class="mut">Días bronceado</small></span></div></div>`;
+  }
+  $('twk').innerHTML = h;
 }
 function tDay() {
-  const k = tSel, B = $('tday'); if (!k) { B.innerHTML = '<small>Toca un día para ver dónde estuviste, a qué horas y con cuánto UV.</small>'; return; }
-  const y = tipo(k), e = expo[k], s0 = k0(k), s1 = s0 + 86400000;
-  let h = `<h3>${fecha(k)}</h3><div class="it"><span>${y ? `<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${TC[y][0]};margin-right:6px"></i>${TC[y][1]}` : 'Sin registro: la app no se abrió ese día'}</span><small>${e ? `${hmin(Math.round(e.s / 60))} al sol · dosis ${Math.round(e.d / med * 100)}%<br><b>${verd(e.d / med)}</b>` : ''}</small></div>`;
+  const k = tSel, B = $('tday'); if (!k) { B.innerHTML = ''; return; }
+  const y = nivel(k), e = expo[k], s0 = k0(k), s1 = s0 + 86400000, d = dias[k] || {};
+  let h = `<h3>${fecha(k)}</h3><div class="it"><span>${y ? `<i style="display:inline-block;width:12px;height:12px;border-radius:4px;background:${KC[y][0]};margin-right:7px"></i><b>${KC[y][1]}</b><br><small class="mut">${e && e.s >= 60 ? 'Caminaste al sol' : d.a ? 'Saliste, sin sol' : 'Estuviste en casa'}</small>` : 'Sin registro: la app no se abrió ese día'}</span><small>${e ? `${hmin(Math.round(e.s / 60))} al sol · dosis ${Math.round(e.d / med * 100)}%<br><b>${verd(e.d / med)}</b>` : ''}</small></div>`;
   if (e && e.w.length) h += '<b>Al sol</b>' + e.w.map(w => { const u = w[3] ? w[3] / w[2] : (uvAt((w[0] + w[1]) / 2) ?? 0), c = cat(u); return `<div class="it"><span>${ft(w[0])} – ${ft(w[1])} · ${Math.max(1, Math.round(w[2] / 60))} min</span><small style="color:${yellowTxt(c.c)};font-weight:700">UV ${u.toFixed(1)} · ${c.n}${w[4] ? ` (máx ${w[4].toFixed(1)})` : ''}${w[5] ? '<br>con bloqueador' : ''}</small></div>`; }).join('');
   const pl = places.filter(p => (p.e || p.t) >= s0 && p.t < s1);
   if (pl.length) h += '<b>Dónde estuviste</b>' + pl.map(p => { const a = Math.max(p.t, s0), b = Math.min(p.e || p.t, s1 - 60000), u = uvAt(a) ?? 0; return `<div class="it"><span>${esc(p.a || `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`)}${casa && dist(casa, p) < 150 ? ' (casa)' : ''}</span><small>${ft(a)}${b - a >= 60000 ? ' – ' + ft(b) : ''}<br>UV al llegar ${u.toFixed(1)}</small></div>`; }).join('');
