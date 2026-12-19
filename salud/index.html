@@ -102,6 +102,42 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .metas button.on{border-color:var(--uv);box-shadow:0 0 0 1px var(--uv) inset}
 .metas b{font-size:19px}.metas small{color:var(--mut);font-size:12px}
 .err{color:#ff7b77;font-size:13px;margin-top:6px}
+/* caminar: calendario del mes */
+.calNav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calNav b{font-size:18px;text-transform:capitalize}
+.calNav button{width:42px;height:42px;border-radius:12px;background:var(--card2);font-size:24px;line-height:1}
+.calNav button:disabled{opacity:.25}
+.calG{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calH{text-align:center;font-size:12px;color:var(--mut);font-weight:700;padding-bottom:2px}
+.calD{background:var(--card2);border-radius:12px;padding:4px 0 5px;display:grid;justify-items:center;gap:1px;border:1.5px solid transparent;min-width:0}
+.calD small{font-size:11px;color:var(--mut);font-weight:700;line-height:1.1}
+.calD svg{width:30px;height:30px;transform:rotate(-90deg)}
+.calD em{font-style:normal;font-size:10.5px;font-weight:800;line-height:1.1;white-space:nowrap}
+.calD.hoy{border-color:var(--uv)}
+.calD.sel{border-color:#fff;background:#3a2860}
+.calD.fut{opacity:.3}
+.calRes{font-size:13px;color:var(--mut);margin-top:10px}
+.calSel{margin-top:12px;background:var(--card2);border-radius:16px;padding:12px 14px;border-left:5px solid var(--c);display:grid;gap:6px}
+.calSel .n{font-size:32px;font-weight:900;line-height:1}.calSel .n span{font-size:15px;color:var(--mut);font-weight:600}
+.calSel .chip{justify-self:start}
+/* caminar: últimos 7 días en círculos y promedio por semana */
+.sG{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.sD{background:var(--card2);border-radius:12px;padding:6px 0;display:grid;justify-items:center;gap:1px;min-width:0}
+.sD small{font-size:11px;color:var(--mut);font-weight:700;line-height:1.1}
+.sD>span{font-size:13px;font-weight:800;line-height:1.1}
+.sD svg{width:38px;height:38px;transform:rotate(-90deg);margin:2px 0}
+.sD em{font-style:normal;font-size:11px;font-weight:800;line-height:1.1;white-space:nowrap}
+.sD i{font-style:normal;font-size:9.5px;font-weight:700;line-height:1.1;white-space:nowrap}
+.w{background:var(--card);border:2px solid var(--c);border-radius:18px;padding:14px 16px 15px;margin-top:10px}
+.wt{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.wt strong{font-size:17px;font-weight:800}
+.wt em{font-style:normal;font-weight:800;color:var(--c);font-size:14px}
+.wsub{font-size:13px;color:var(--mut);margin-top:2px}
+.wb{height:10px;border-radius:5px;background:var(--card2);margin:12px 0 14px;overflow:hidden}
+.wb i{display:block;height:100%;border-radius:5px;background:var(--c)}
+.ws{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px}
+.ws b{display:block;font-size:18px;font-weight:800;line-height:1.2;white-space:nowrap}
+.ws span{font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -257,7 +293,7 @@ function nivelPasos(p, k) {
   if (p >= Math.min(5000, M) * f) return 'poco';
   return 'riesgo';
 }
-function evalCaminar() { if (!hayPasos()) return null; const k = today(), p = pasosDia(k), n = PL[nivelPasos(p, k)]; return { v: num(p), u: 'pasos hoy', l: n.l, c: n.c, n: n.n, p }; }
+function evalCaminar() { if (!hayPasos()) return null; diasPasos(); const k = today(), p = pasosDia(k), n = PL[nivelPasos(p, k)]; return { v: num(p), u: 'pasos hoy', l: n.l, c: n.c, n: n.n, p }; }
 /* el anillo: se llena hasta la meta y luego da otra vuelta encima con otro color */
 function anillo(p, M, nv) {
   const r = 100, W = 22, C = 2 * Math.PI * r, q = p / M, n = Math.floor(q);
@@ -271,12 +307,120 @@ function anillo(p, M, nv) {
   const em = p >= M ? (n >= 1 && fr > .002 ? `Vuelta ${n + 1} · ${Math.round(q * 100)}%` : `${Math.round(q * 100)}% de tu meta`) : `${Math.round(q * 100)}% de ${num(M)}`;
   return `<div class="anillo" style="--c:${p >= M ? col : nv.c}"><svg viewBox="0 0 240 240">${g}</svg><div><b id="cPasos">${num(p)}</b><small>pasos hoy</small><em>${em}</em></div></div>`;
 }
+/* registro diario de pasos: el iPhone solo recuerda 7 días, así que aquí se guarda cada día (para el calendario) */
+let firmaDias = '';
+function diasPasos() {
+  const f = fondo(), D = get('salud-pasos-dias') || {}, firma = `${f.at || 0}|${f.p.length}|${today()}`;
+  if (firma !== firmaDias && f.p.length) {
+    firmaDias = firma; let cambio = false;
+    const ks = new Set(); for (const x of f.p) { ks.add(DK(new Date(x[0] * 1000))); ks.add(DK(new Date(x[1] * 1000))); }
+    for (const k of ks) { if (k > today()) continue; const v = Math.round(pasosDia(k)); if (v > (D[k] || 0)) { D[k] = v; cambio = true; } }
+    const lim = addDay(today(), -400); for (const k of Object.keys(D)) if (k < lim) { delete D[k]; cambio = true; }
+    if (cambio) put('salud-pasos-dias', D);
+  }
+  return D;
+}
+const pasosDe = (k, D) => Math.max((D || diasPasos())[k] || 0, k >= addDay(today(), -12) ? Math.round(pasosDia(k)) : 0);
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIASL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const kc = v => v >= 10000 ? (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v));
+function miniAnillo(p, M, c) {
+  const r = 13, W = 4.5, C = 2 * Math.PI * r, q = p / M, n = Math.floor(q);
+  let g = `<circle cx="17" cy="17" r="${r}" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="${W}"/>`, col = c, fr = q;
+  if (p >= M) { col = VUELTA[n % VUELTA.length]; fr = q - n; g += `<circle cx="17" cy="17" r="${r}" fill="none" stroke="${VUELTA[(n - 1) % VUELTA.length]}" stroke-width="${W}"/>`; }
+  if (fr > .01) g += `<circle cx="17" cy="17" r="${r}" fill="none" stroke="${col}" stroke-width="${W}" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C * (1 - fr)).toFixed(2)}"/>`;
+  return `<svg viewBox="0 0 34 34">${g}</svg>`;
+}
+/* ¿bueno o malo? */
+function veredicto(k, p, M) {
+  if (k === today()) {
+    const nv = PL[nivelPasos(p, k)];
+    if (p >= M) return { c: p >= 2 * M ? VUELTA[1] : VUELTA[0], r: nv.c, t: p >= 2 * M ? 'Excelente' : 'Bueno', m: p >= 2 * M ? '🔥 Hoy ya diste más de una vuelta a tu meta' : '✅ Hoy ya cumpliste tu meta' };
+    return { c: nv.c, r: nv.c, t: 'Hoy · ' + nv.n, m: `⏳ El día sigue: te faltan ${num(M - p)} para tu meta` };
+  }
+  const nk = nivelPasos(p, 'x'), c = PL[nk].c;
+  if (nk === 'meta') return p >= 2 * M ? { c: VUELTA[1], r: c, t: 'Excelente', m: '🔥 Diste más de una vuelta a tu meta' } : { c, r: c, t: 'Bueno', m: '✅ Cumpliste tu meta' };
+  if (nk === 'movido') return { c, r: c, t: 'Regular', m: `🟡 Bien para tu salud, pero te faltaron ${num(M - p)} para tu meta` };
+  if (nk === 'poco') return { c, r: c, t: 'Malo', m: `❌ Poco activo: te faltaron ${num(M - p)} para tu meta` };
+  return { c, r: c, t: 'Muy malo', m: `❌ Día sedentario: menos de ${num(Math.min(5000, M))} pasos` };
+}
+const corto = { Excelente: '🔥 Top', Bueno: 'Bien', Regular: 'Regular', Malo: 'Mal', 'Muy malo': 'Muy mal' };
+/* los 7 días antes de hoy, cada uno con su círculo, y su promedio */
+function sieteDias(D, M) {
+  const k = today(), L = Array.from({ length: 7 }, (_, i) => addDay(k, i - 7));
+  let con = 0, bien = 0, suma = 0;
+  const cel = L.map(d => {
+    const p = pasosDe(d, D), v = p > 0 ? veredicto(d, p, M) : null, dt = new Date(k0(d));
+    if (p > 0) { con++; suma += p; if (p >= M) bien++; }
+    return `<button class="sD" data-k="${d}" aria-label="${DIASL[dt.getDay()]} ${dt.getDate()}: ${p > 0 ? num(p) + ' pasos, ' + v.t : 'sin datos'}"><small>${DIAS[dt.getDay()]}</small><span>${dt.getDate()}</span>${miniAnillo(p, M, v ? v.r : '#5a4a7a')}<em style="color:${v ? v.c : 'var(--mut)'}">${p > 0 ? kc(p) : '–'}</em><i style="color:${v ? v.c : 'var(--mut)'}">${v ? corto[v.t] : 'Sin datos'}</i></button>`;
+  }).join('');
+  const prom = con ? suma / con : 0, vp = con ? veredicto('x', prom, M) : null;
+  let h = `<div class="card" id="siete"><h3>Últimos 7 días <span class="mut" style="font-weight:600">· sin contar hoy</span></h3><div class="sG">${cel}</div>`;
+  h += `<div class="row3" style="margin-top:12px"><div class="stat"><b style="color:${vp ? vp.c : 'inherit'}">${con ? num(prom) : '–'}</b><small>Promedio al día</small></div><div class="stat"><b>${con ? bien + ' de ' + con : '–'}</b><small>Días con meta</small></div><div class="stat"><b>${con ? num(suma) : '–'}</b><small>Total</small></div></div>`;
+  if (vp) h += `<p class="calRes">${['Bueno', 'Excelente'].includes(vp.t) ? '✅' : vp.t === 'Regular' ? '🟡' : '❌'} Tu semana fue <b style="color:${vp.c}">${vp.t.toLowerCase()}</b>${prom < M ? `: en promedio te faltaron ${num(M - prom)} al día para tu meta.` : ': en promedio cumpliste tu meta.'}</p>`;
+  return h + '</div>';
+}
+/* promedio semana por semana (lunes a domingo) del mes que ves en el calendario, como en Mi sueño */
+function semanas(D, M) {
+  const el = $('semanas'); if (!el) return;
+  const [y, m] = calMes.split('-').map(Number), hoy = today(), fin = new Date(y, m, 0), rows = [], mm = d => MESES[d.getMonth()].slice(0, 3);
+  for (let a = new Date(y, m - 1, 1 - (new Date(y, m - 1, 1).getDay() + 6) % 7); a <= fin; a = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7)) {
+    const ks = Array.from({ length: 7 }, (_, i) => DK(new Date(a.getFullYear(), a.getMonth(), a.getDate() + i)));
+    if (ks[0] > hoy) continue;
+    const here = ks.includes(hoy), ps = ks.filter(k => k < hoy).map(k => pasosDe(k, D)).filter(p => p > 0);
+    if (!ps.length && !here) continue;
+    rows.push({ a, z: new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6), ps, here, hoyP: here ? pasosDe(hoy, D) : 0 });
+  }
+  const cell = (b, t) => `<div><b>${b}</b><span>${t}</span></div>`;
+  el.innerHTML = `<h2>Promedio por semana</h2><p class="mut" style="font-size:13px">${MESES[m - 1]} ${y} · cambia con el calendario</p>` + (rows.length ? rows.reverse().map(r => {
+    const n = r.ps.length, suma = r.ps.reduce((x, q) => x + q, 0), avg = n ? suma / n : 0, bien = r.ps.filter(p => p >= M).length, v = n ? veredicto('x', avg, M) : null;
+    const range = r.a.getMonth() === r.z.getMonth() ? `${r.a.getDate()}–${r.z.getDate()} ${mm(r.z)}` : `${r.a.getDate()} ${mm(r.a)} – ${r.z.getDate()} ${mm(r.z)}`;
+    return `<div class="w" style="--c:${v ? v.c : 'var(--line)'}"><div class="wt"><strong>${r.here ? 'Esta semana' : range}</strong><em>${v ? v.t : 'Empieza hoy'}</em></div>${r.here ? `<p class="wsub">${range} · ${n ? 'sin contar hoy' : 'hoy llevas ' + num(r.hoyP)}</p>` : ''}<div class="wb"><i style="width:${Math.min(100, avg / M * 100).toFixed(1)}%"></i></div><div class="ws">${cell(n ? num(avg) : '–', 'Promedio al día')}${cell(n ? bien + ' de ' + n : '–', 'Días con meta')}${cell(n ? num(suma) : '–', 'Total')}</div></div>`;
+  }).join('') : '<p class="mut" style="margin-top:8px">Todavía no hay semanas guardadas en este mes.</p>');
+}
+let calMes = null, calSel = null;
+function calendario() {
+  const el = $('cal'); if (!el) return;
+  const M = meta(), D = diasPasos(), hoy = today(), mesHoy = hoy.slice(0, 7);
+  if (!calMes || calMes > mesHoy) calMes = mesHoy;
+  const [y, m] = calMes.split('-').map(Number), ndias = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const ks = Object.keys(D).sort(), mesAnt = DK(new Date(y, m - 2, 1)).slice(0, 7), mesSig = DK(new Date(y, m, 1)).slice(0, 7);
+  const tope = [ks[0] ? ks[0].slice(0, 7) : mesHoy, DK(new Date(+hoy.slice(0, 4), +hoy.slice(5, 7) - 2, 1)).slice(0, 7)].sort()[0];
+  let g = '<div class="calG">' + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span class="calH">${x}</span>`).join('') + '<span></span>'.repeat(off);
+  let con = 0, bien = 0, suma = 0, mejor = null;
+  for (let d = 1; d <= ndias; d++) {
+    const k = `${y}-${pad(m)}-${pad(d)}`;
+    if (k > hoy) { g += `<span class="calD fut"><small>${d}</small>${miniAnillo(0, M, '#5a4a7a')}<em>&nbsp;</em></span>`; continue; }
+    const p = pasosDe(k, D), v = p > 0 ? veredicto(k, p, M) : null;
+    if (p > 0 && k !== hoy) { con++; suma += p; if (p >= M) bien++; if (!mejor || p > mejor.p) mejor = { k, p }; }
+    g += `<button class="calD${k === hoy ? ' hoy' : ''}${k === calSel ? ' sel' : ''}" data-k="${k}" aria-label="${d} de ${MESES[m - 1]}: ${p > 0 ? num(p) + ' pasos, ' + v.t : 'sin datos'}"><small>${d}</small>${miniAnillo(p, M, v ? v.r : '#5a4a7a')}<em style="color:${v ? v.c : 'var(--mut)'}">${p > 0 ? kc(p) : '–'}</em></button>`;
+  }
+  g += '</div>';
+  let h = `<div class="calNav"><button data-nav="-1" aria-label="Mes anterior" ${mesAnt >= tope ? '' : 'disabled'}>‹</button><b>${MESES[m - 1]} ${y}</b><button data-nav="1" aria-label="Mes siguiente" ${mesSig <= mesHoy ? '' : 'disabled'}>›</button></div>` + g;
+  h += `<div class="leg"><span><i style="background:${VUELTA[1]}"></i>Excelente</span><span><i style="background:#4eb400"></i>Bueno</span><span><i style="background:#a6d608"></i>Regular</span><span><i style="background:#f2a900"></i>Malo</span><span><i style="background:#e0332e"></i>Muy malo</span></div>`;
+  h += `<p class="calRes">${con ? `Cumpliste tu meta <b style="color:var(--ink)">${bien} de ${con}</b> días · promedio ${num(suma / con)}${mejor ? ` · mejor día: ${num(mejor.p)} (${+mejor.k.slice(8)} de ${MESES[m - 1]})` : ''}` : 'Todavía no hay días guardados en este mes.'}</p>`;
+  const sel = calSel && calSel.startsWith(calMes) ? calSel : hoy.startsWith(calMes) ? hoy : null;
+  if (sel) {
+    const p = pasosDe(sel, D), dt = new Date(k0(sel)), v = p > 0 ? veredicto(sel, p, M) : null;
+    h += v ? `<div class="calSel" style="--c:${v.c}"><b>${sel === hoy ? 'Hoy, ' : ''}${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</b><div class="n">${num(p)} <span>pasos</span></div><span class="chip" style="background:${v.c};color:${['#a6d608', '#f2a900', '#ffd23f'].includes(v.c) ? '#1f1600' : '#fff'}">${v.t}</span><p>${v.m}</p></div>`
+      : `<div class="calSel" style="--c:var(--line)"><b>${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</b><p class="mut">Sin datos de ese día.</p></div>`;
+  } else h += '<p class="calRes">Toca un día para ver sus pasos.</p>';
+  h += '<p class="calRes" style="font-size:12px">El iPhone solo guarda 7 días de pasos; Mi salud guarda cada día desde ahora para siempre. Ábrela al menos una vez por semana para no perder días.</p>';
+  el.innerHTML = `<h3 style="margin-bottom:10px">Calendario</h3>` + h;
+  semanas(D, M);
+  el.onclick = e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.nav) { const [yy, mm] = calMes.split('-').map(Number); calMes = DK(new Date(yy, mm - 1 + +b.dataset.nav, 1)).slice(0, 7); calSel = null; }
+    else if (b.dataset.k) calSel = b.dataset.k;
+    calendario();
+  };
+}
 let mapa = null, capa = null, animar = true, editMeta = false, errMeta = '';
 const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [12000, 'Cuerpo delgado y abdomen plano ★'], [15000, 'Más rápido']];
 function vCaminar() {
   const M = meta(), k = today(), A = pasosMin(k), p = A.reduce((a, v) => a + v, 0), nk = nivelPasos(p, k), nv = PL[nk], hn = new Date().getHours(), f = avance();
   const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
-  const sem = Array.from({ length: 7 }, (_, i) => { const d = addDay(k, i - 6), v = pasosDia(d); return [DIAS[new Date(k0(d)).getDay()], v, PL[nivelPasos(v, d === k ? k : 'x')].c]; });
+  const DD = diasPasos();
   const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0);
   const prevIn = $('mIn') ? $('mIn').value : '';
   let sub;
@@ -295,8 +439,9 @@ function vCaminar() {
     h += `<div class="metas">${PRESETS.map(([v, t]) => `<button data-m="${v}" class="${v === M ? 'on' : ''}"><b>${num(v)}</b><small>${t}</small></button>`).join('')}</div>`;
     h += `<div class="form"><input id="mIn" type="number" inputmode="numeric" min="1000" max="60000" step="500" placeholder="Otra meta" value="${esc(prevIn || M)}"><button class="btn" id="mOk">Guardar</button></div>${errMeta ? `<p class="err">${errMeta}</p>` : ''}</div>`;
   }
+  h += sieteDias(DD, M);
+  h += '<div class="card" id="cal"></div><div id="semanas" style="margin-bottom:12px"></div>';
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
-  h += `<div class="card"><h3>Últimos 7 días</h3>${barras(sem, { meta: M, metaTxt: 'Meta ' + num(M), cada: 1 })}</div>`;
   h += `<h2>La ruta que agarraste hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
   h += tips(nv.l, 'Caminar 12,000 pasos al día es la meta pensada para un cuerpo delgado y abdomen plano: quema grasa de todo el cuerpo (el abdomen se aplana cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes.');
   const filas = [['#4eb400', `${num(M)} pasos o más`, 'Meta cumplida', 'meta']];
@@ -306,6 +451,8 @@ function vCaminar() {
   h += escala(filas, filas.findIndex(x => x[3] === nk));
   h += `<p class="foot">Al pasar tu meta el círculo sigue dando vueltas: la 2.ª es rosa, la 3.ª morada, la 4.ª azul y la 5.ª dorada.<br>Durante el día se compara con lo que deberías llevar a esa hora (de 7 am a 9 pm).</p>`;
   $('v-caminar').innerHTML = h;
+  calendario();
+  $('siete').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; calSel = b.dataset.k; calMes = calSel.slice(0, 7); calendario(); $('cal').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('mBtn').onclick = () => { editMeta = !editMeta; errMeta = ''; vCaminar(); };
   if (editMeta) {
     const guardar = v => { v = Math.round(+v); if (!(v >= 1000 && v <= 60000)) { errMeta = 'Pon un número entre 1,000 y 60,000.'; vCaminar(); return; } put('salud-meta-pasos', v); editMeta = false; errMeta = ''; animar = true; $('mIn').value = ''; vCaminar(); badges(); };
