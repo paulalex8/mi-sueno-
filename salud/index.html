@@ -85,6 +85,23 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .lst button{background:none;color:var(--mut);font-size:18px;padding:0 4px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut);margin-top:6px}.leg span{display:flex;align-items:center;gap:5px}.leg i{width:10px;height:10px;border-radius:3px}
 .foot{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
+/* caminar: anillo de pasos */
+.pasos{display:grid;justify-items:center;gap:10px;margin:2px 0 18px;text-align:center}
+.pasos .chip{justify-self:center}
+.anillo{position:relative;width:min(270px,74vw);aspect-ratio:1}
+.anillo svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.anillo>div{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2px}
+.anillo b{font-size:clamp(36px,13vw,54px);font-weight:900;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.anillo small{color:var(--mut);font-weight:600;font-size:15px}
+.anillo em{font-style:normal;font-size:13px;font-weight:800;color:var(--c);margin-top:4px}
+.dot{opacity:0;transition:opacity .3s 1.1s}.dot.ya{opacity:1}
+.metaBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:15px;color:var(--ink)}
+.metaBtn b{font-weight:800}
+.metas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.metas button{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:start;display:grid;line-height:1.25}
+.metas button.on{border-color:var(--uv);box-shadow:0 0 0 1px var(--uv) inset}
+.metas b{font-size:19px}.metas small{color:var(--mut);font-size:12px}
+.err{color:#ff7b77;font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -146,7 +163,7 @@ const TABS = [['panel', '📊', 'Panel'], ['sueno', '🌙', 'Sueño'], ['sol', '
 let tab = get('salud-tab') || 'panel'; if (!TABS.some(t => t[0] === tab)) tab = 'panel';
 $('tabs').innerHTML = TABS.map(([id, ic, n]) => `<button data-t="${id}" aria-label="${n}"><i>${ic}</i>${n}<b hidden></b></button>`).join('');
 function go(t) {
-  tab = t; put('salud-tab', t);
+  tab = t; put('salud-tab', t); if (t === 'caminar') animar = true;
   for (const [id] of TABS) { $('v-' + id).classList.toggle('on', id === t); $('tabs').querySelector(`[data-t="${id}"]`).classList.toggle('on', id === t); }
   $('tabs').querySelector(`[data-t="${t}"]`).scrollIntoView({ inline: 'nearest', block: 'nearest' });
   draw(t);
@@ -215,23 +232,94 @@ function linea(pts, { H = 200, banda, bandaTxt, fmtY = v => v.toFixed(1), fmtX, 
 const hLab = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
 
 /* ================= CAMINAR: pasos contados + la ruta que agarraste ================= */
-const META = 8000;
-const nivelPasos = (p, k) => { const prog = k === today() ? Math.min(1, Math.max(.2, (new Date().getHours() - 6) / 15)) : 1; return p >= META * prog ? 0 : p >= 5000 * prog ? 1 : 2; };
-function evalCaminar() { if (!hayPasos()) return null; const k = today(), p = pasosDia(k); return { v: num(p), u: 'pasos hoy', l: nivelPasos(p, k), p }; }
-let mapa = null, capa = null;
+/* La meta viene pensada para un cuerpo delgado y abdomen plano (12,000); se cambia tocando "Meta" */
+const META_DEF = 12000;
+const meta = () => { const m = +get('salud-meta-pasos'); return m >= 1000 && m <= 60000 ? Math.round(m) : META_DEF; };
+/* colores del círculo; l = semáforo para el Panel (0 bien, 1 medio, 2 riesgo) */
+const PL = {
+  riesgo: { c: '#e0332e', n: 'Riesgo · sedentario', l: 2 },
+  poco: { c: '#f2a900', n: 'Poco activo', l: 1, osc: 1 },
+  movido: { c: '#a6d608', n: 'Movido', l: 1, osc: 1 },
+  tiempo: { c: '#4eb400', n: 'Vas a tiempo', l: 0 },
+  meta: { c: '#4eb400', n: '¡Meta cumplida!', l: 0 },
+  temprano: { c: '#8f7bbf', n: 'Empieza tu día', l: 0 }
+};
+/* al pasar la meta el círculo sigue dando vueltas: 1.ª verde, 2.ª rosa, 3.ª morada, 4.ª azul, 5.ª dorada… */
+const VUELTA = ['#4eb400', '#ff4fd8', '#b14cff', '#5ea2ff', '#ffd23f'];
+/* qué parte del día ya pasó para la meta: 7 am = 0, 9 pm = 1 */
+const avance = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h < 7 ? 0 : Math.min(1, Math.max(.1, (h - 7) / 14)); };
+function nivelPasos(p, k) {
+  const M = meta(), hoy = k === today(), f = hoy ? avance() : 1;
+  if (p >= M) return 'meta';
+  if (f === 0) return 'temprano';
+  if (hoy && f < 1 && p >= M * f) return 'tiempo';
+  if (p >= Math.min(8000, M) * f) return 'movido';
+  if (p >= Math.min(5000, M) * f) return 'poco';
+  return 'riesgo';
+}
+function evalCaminar() { if (!hayPasos()) return null; const k = today(), p = pasosDia(k), n = PL[nivelPasos(p, k)]; return { v: num(p), u: 'pasos hoy', l: n.l, c: n.c, n: n.n, p }; }
+/* el anillo: se llena hasta la meta y luego da otra vuelta encima con otro color */
+function anillo(p, M, nv) {
+  const r = 100, W = 22, C = 2 * Math.PI * r, q = p / M, n = Math.floor(q);
+  let g = `<circle cx="120" cy="120" r="${r}" fill="none" stroke="${p >= M ? VUELTA[0] : nv.c}" stroke-opacity=".18" stroke-width="${W}"/>`, col, fr;
+  if (p < M) { col = nv.c; fr = q; }
+  else { col = VUELTA[n % VUELTA.length]; fr = q - n; g += `<circle cx="120" cy="120" r="${r}" fill="none" stroke="${VUELTA[(n - 1) % VUELTA.length]}" stroke-width="${W}"/>`; }
+  if (fr > .002) {
+    g += `<circle class="arc" cx="120" cy="120" r="${r}" fill="none" stroke="${col}" stroke-width="${W}" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" style="stroke-dashoffset:${(C * (1 - fr)).toFixed(2)};filter:drop-shadow(0 0 6px ${col})"/>`;
+    if (n >= 1) { const a = fr * 2 * Math.PI; g += `<circle class="dot" cx="${(120 + r * Math.cos(a)).toFixed(1)}" cy="${(120 + r * Math.sin(a)).toFixed(1)}" r="${W / 2}" fill="${col}" style="filter:drop-shadow(3px 0 3px rgba(0,0,0,.55))"/>`; }
+  }
+  const em = p >= M ? (n >= 1 && fr > .002 ? `Vuelta ${n + 1} · ${Math.round(q * 100)}%` : `${Math.round(q * 100)}% de tu meta`) : `${Math.round(q * 100)}% de ${num(M)}`;
+  return `<div class="anillo" style="--c:${p >= M ? col : nv.c}"><svg viewBox="0 0 240 240">${g}</svg><div><b id="cPasos">${num(p)}</b><small>pasos hoy</small><em>${em}</em></div></div>`;
+}
+let mapa = null, capa = null, animar = true, editMeta = false, errMeta = '';
+const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [12000, 'Cuerpo delgado y abdomen plano ★'], [15000, 'Más rápido']];
 function vCaminar() {
-  const k = today(), A = pasosMin(k), p = A.reduce((a, v) => a + v, 0), l = nivelPasos(p, k), hn = new Date().getHours();
+  const M = meta(), k = today(), A = pasosMin(k), p = A.reduce((a, v) => a + v, 0), nk = nivelPasos(p, k), nv = PL[nk], hn = new Date().getHours(), f = avance();
   const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
-  const sem = Array.from({ length: 7 }, (_, i) => { const d = addDay(k, i - 6), v = pasosDia(d); return [DIAS[new Date(k0(d)).getDay()], v, LV[nivelPasos(v, d === k ? k : 'x')].c]; });
+  const sem = Array.from({ length: 7 }, (_, i) => { const d = addDay(k, i - 6), v = pasosDia(d); return [DIAS[new Date(k0(d)).getDay()], v, PL[nivelPasos(v, d === k ? k : 'x')].c]; });
   const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0);
-  let h = hero('Caminar', num(p), 'pasos hoy', hayPasos() ? l : null, hayPasos() ? (p >= META ? '¡Ya llegaste a tu meta de 8,000!' : `Te faltan ${num(META - p)} para 8,000 · ${hmin(caminado)} caminando`) : 'Los pasos llegan de Salud cuando abres Mi salud con el atajo.');
+  const prevIn = $('mIn') ? $('mIn').value : '';
+  let sub;
+  if (!hayPasos()) sub = 'Los pasos llegan solos del iPhone cuando abres Mi salud.';
+  else if (p >= M) sub = `Llevas ${num(p - M)} pasos extra · ${hmin(caminado)} caminando`;
+  else sub = `Te faltan ${num(M - p)} para tu meta · ${hmin(caminado)} caminando` + (f > 0 && f < 1 ? `<br>A esta hora deberías llevar ${num(M * f)}` : '');
+  let h = `<div class="hero"><h1>Caminar</h1></div><div class="pasos">${anillo(p, M, nv)}`;
+  if (hayPasos()) {
+    let cc = nv.c, ct = nv.n, osc = nv.osc;
+    if (p >= M) { const n = Math.floor(p / M), extra = p / M - n > .002; cc = VUELTA[(extra ? n : n - 1) % VUELTA.length]; ct = extra ? '¡Meta cumplida! · vuelta extra' : '¡Meta cumplida!'; osc = cc === '#ffd23f'; }
+    h += `<span class="chip" style="background:${cc};color:${osc ? '#1f1600' : '#fff'}">${ct}</span>`;
+  }
+  h += `<p class="mut">${sub}</p><button class="metaBtn" id="mBtn">🎯 Meta: <b>${num(M)}</b> pasos · ${editMeta ? 'Cerrar' : 'Cambiar'}</button></div>`;
+  if (editMeta) {
+    h += `<div class="card"><h3>Tu meta de pasos al día</h3><p class="mut">12,000 es la que viene pensada para un cuerpo delgado y abdomen plano. Pon la que tú quieras.</p>`;
+    h += `<div class="metas">${PRESETS.map(([v, t]) => `<button data-m="${v}" class="${v === M ? 'on' : ''}"><b>${num(v)}</b><small>${t}</small></button>`).join('')}</div>`;
+    h += `<div class="form"><input id="mIn" type="number" inputmode="numeric" min="1000" max="60000" step="500" placeholder="Otra meta" value="${esc(prevIn || M)}"><button class="btn" id="mOk">Guardar</button></div>${errMeta ? `<p class="err">${errMeta}</p>` : ''}</div>`;
+  }
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
-  h += `<div class="card"><h3>Últimos 7 días</h3>${barras(sem, { meta: META, metaTxt: 'Meta 8,000', cada: 1 })}</div>`;
+  h += `<div class="card"><h3>Últimos 7 días</h3>${barras(sem, { meta: M, metaTxt: 'Meta ' + num(M), cada: 1 })}</div>`;
   h += `<h2>La ruta que agarraste hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
-  h += tips(l, 'Caminar mejora la circulación, que se nota en el color de tu piel, y tonifica piernas y glúteos. Caminar a la sombra o temprano te cuida del sol.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes.');
-  h += escala([[0, '8,000 pasos o más', 'Activo'], [1, '5,000 a 7,999', 'Poco activo'], [2, 'Menos de 5,000', 'Sedentario']], l);
-  h += '<p class="foot">Durante el día la meta se compara con lo que va del día.</p>';
+  h += tips(nv.l, 'Caminar 12,000 pasos al día es la meta pensada para un cuerpo delgado y abdomen plano: quema grasa de todo el cuerpo (el abdomen se aplana cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes.');
+  const filas = [['#4eb400', `${num(M)} pasos o más`, 'Meta cumplida', 'meta']];
+  if (M > 8000) filas.push(['#a6d608', `8,000 a ${num(M - 1)}`, 'Movido', 'movido']);
+  if (M > 5000) filas.push(['#f2a900', `5,000 a ${num(Math.min(8000, M) - 1)}`, 'Poco activo', 'poco']);
+  filas.push(['#e0332e', `Menos de ${num(Math.min(5000, M))}`, 'Riesgo · sedentario', 'riesgo']);
+  h += escala(filas, filas.findIndex(x => x[3] === nk));
+  h += `<p class="foot">Al pasar tu meta el círculo sigue dando vueltas: la 2.ª es rosa, la 3.ª morada, la 4.ª azul y la 5.ª dorada.<br>Durante el día se compara con lo que deberías llevar a esa hora (de 7 am a 9 pm).</p>`;
   $('v-caminar').innerHTML = h;
+  $('mBtn').onclick = () => { editMeta = !editMeta; errMeta = ''; vCaminar(); };
+  if (editMeta) {
+    const guardar = v => { v = Math.round(+v); if (!(v >= 1000 && v <= 60000)) { errMeta = 'Pon un número entre 1,000 y 60,000.'; vCaminar(); return; } put('salud-meta-pasos', v); editMeta = false; errMeta = ''; animar = true; $('mIn').value = ''; vCaminar(); badges(); };
+    $('v-caminar').querySelectorAll('[data-m]').forEach(b => b.onclick = () => guardar(b.dataset.m));
+    $('mOk').onclick = () => guardar(String($('mIn').value).replace(/[^\d]/g, ''));
+    $('mIn').onkeydown = e => { if (e.key === 'Enter') $('mOk').click(); };
+  }
+  if (animar) {
+    animar = false;
+    const a = $('v-caminar').querySelector('.arc'), d = $('v-caminar').querySelector('.dot'), b = $('cPasos');
+    if (a) { const fin = a.style.strokeDashoffset; a.style.strokeDashoffset = a.getAttribute('stroke-dasharray'); a.getBoundingClientRect(); a.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)'; a.style.strokeDashoffset = fin; }
+    if (d) requestAnimationFrame(() => d.classList.add('ya'));
+    if (b && p > 0) { const t0 = performance.now(); const paso = t => { const x = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - x, 3); b.textContent = num(p * e); if (x < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
+  } else { const d = $('v-caminar').querySelector('.dot'); if (d) d.classList.add('ya'); }
   ruta(k);
 }
 function ruta(k) {
@@ -416,7 +504,7 @@ function vPanel() {
   const d = new Date();
   let h = `<div class="hero"><h1>Mi salud</h1><p class="mut">${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()]} ${d.getDate()} de ${d.toLocaleDateString('es-MX', { month: 'long' })} · ${ft(Date.now())}</p></div>`;
   h += `<div class="score"><div class="ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="var(--line)" stroke-width="16"/><circle cx="95" cy="95" r="80" fill="none" stroke="${LV[l].c}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - (sc ?? 0) / 100)}" style="filter:drop-shadow(0 0 8px ${LV[l].c})"/></svg><div><b>${sc ?? '–'}</b><small>de 100 hoy</small></div></div>${chip(l, sc == null ? 'Sin datos' : sc >= 80 ? 'Vas muy bien' : sc >= 60 ? 'Puedes mejorar' : 'Cuídate hoy')}</div>`;
-  h += `<div class="grid">${R.map(r => `<button class="tile" data-go="${r.id}" style="--c:${r.e ? LV[r.e.l].c : 'var(--line)'}"><i>${r.ic}</i><b>${r.e ? r.e.v : '–'}</b><small>${r.n}${r.e ? ' · ' + r.e.u : ''}</small><em>${r.e ? LV[r.e.l].n : 'Sin datos'}</em></button>`).join('')}</div>`;
+  h += `<div class="grid">${R.map(r => `<button class="tile" data-go="${r.id}" style="--c:${r.e ? (r.e.c || LV[r.e.l].c) : 'var(--line)'}"><i>${r.ic}</i><b>${r.e ? r.e.v : '–'}</b><small>${r.n}${r.e ? ' · ' + r.e.u : ''}</small><em>${r.e ? (r.e.n || LV[r.e.l].n) : 'Sin datos'}</em></button>`).join('')}</div>`;
   const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
   h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
   const llego = get('salud-llego');
@@ -428,14 +516,14 @@ function vPanel() {
 /* puntito de color en cada pestaña */
 function badges(R) {
   R = R || AREAS.map(([id, , , f]) => { let e = null; try { e = f(); } catch (er) {} return { id, e }; });
-  for (const r of R) { const b = $('tabs').querySelector(`[data-t="${r.id}"] b`); if (!b) continue; b.hidden = !r.e; if (r.e) b.style.background = LV[r.e.l].c; }
+  for (const r of R) { const b = $('tabs').querySelector(`[data-t="${r.id}"] b`); if (!b) continue; b.hidden = !r.e; if (r.e) b.style.background = r.e.c || LV[r.e.l].c; }
 }
 
 const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, peso: vPeso, cafe: vCafe, sentado: vSentado };
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
 clima(true);
-setInterval(() => { if (document.hidden) return; clima(); if (!['peso', 'cafe'].includes(tab) || !document.activeElement || document.activeElement.tagName !== 'INPUT') draw(tab); else badges(); }, 60000);
+setInterval(() => { if (document.hidden) return; clima(); const escribe = document.activeElement && document.activeElement.tagName === 'INPUT'; if (escribe || (tab === 'caminar' && editMeta)) badges(); else draw(tab); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { clima(); draw(tab); } });
 }
 </script>
