@@ -307,7 +307,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-s';
+const VSUB = '2026-12-19-t';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -760,15 +760,46 @@ function kmRuta(P) { let km = 0, a = P[0]; for (let i = 1; i < P.length; i++) { 
 function puntosDia(k) {
   const s0 = k0(k) / 1000;
   const P = fondo().u.filter(x => x[0] >= s0 && x[0] < s0 + 86400 && x[1] != null).map(x => ({ t: x[0] * 1000, lat: x[1], lon: x[2] }));
-  for (const q of get('sol-lugares') || []) if (q.t >= s0 * 1000 && q.t < (s0 + 86400) * 1000) P.push({ t: q.t, lat: q.lat, lon: q.lon });
-  if (rutaV.k === k) for (const q of rutaV.p) P.push({ t: q[0], lat: q[1], lon: q[2], v: q[4] });
+  /* lugares solo si son lecturas precisas (las viejas sin precisión pueden estar a cientos de metros) */
+  for (const q of get('sol-lugares') || []) if (q.acc != null && q.acc <= 40 && q.t >= s0 * 1000 && q.t < (s0 + 86400) * 1000) P.push({ t: q.t, lat: q.lat, lon: q.lon, acc: q.acc });
+  if (rutaV.k === k) for (const q of rutaV.p) P.push({ t: q[0], lat: q[1], lon: q[2], acc: q[3], v: q[4] });
   P.sort((a, b) => a.t - b.t);
   return P.filter((q, i) => !i || q.t - P[i - 1].t > 900 || dm(q, P[i - 1]) > 3);
+}
+/* ===== pegado a las calles, como Waze: cada punto del GPS se pasa a la calle o banqueta más cercana (mapa de OpenStreetMap) ===== */
+const CALLES = {}, callesPide = {};
+const tileC = (lat, lon) => `${Math.floor(lat / .01)},${Math.floor(lon / .01)}`;
+async function cargaCalles(key) {
+  if (CALLES[key] || callesPide[key]) return; callesPide[key] = 1;
+  const [a, b] = key.split(',').map(Number), S = +(a * .01).toFixed(4), W = +(b * .01).toFixed(4);
+  const q = `[out:json][timeout:25];way["highway"](${S},${W},${(S + .01).toFixed(4)},${(W + .01).toFixed(4)});out geom;`;
+  try {
+    const j = await (await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) })).json();
+    CALLES[key] = (j.elements || []).filter(x => x.geometry && x.geometry.length > 1).map(x => x.geometry.map(g => [g.lat, g.lon]));
+  } catch (e) { setTimeout(() => { delete callesPide[key]; }, 60000); return; }
+  delete callesPide[key];
+}
+function pegar(P) {
+  return P.map(q => {
+    const L = CALLES[tileC(q.lat, q.lon)]; if (!L) return q;
+    const kx = Math.cos(q.lat * Math.PI / 180) * 111320, ky = 110540, lim = Math.max(12, Math.min(25, q.acc || 15));
+    let best = null, bd = lim;
+    for (const Wy of L) for (let i = 0; i < Wy.length - 1; i++) {
+      const x1 = (Wy[i][1] - q.lon) * kx, y1 = (Wy[i][0] - q.lat) * ky, x2 = (Wy[i + 1][1] - q.lon) * kx, y2 = (Wy[i + 1][0] - q.lat) * ky, dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / L2)), px = x1 + t * dx, py = y1 + t * dy, d = Math.hypot(px, py);
+      if (d < bd) { bd = d; best = { ...q, lat: q.lat + py / ky, lon: q.lon + px / kx }; }
+    }
+    return best || q;
+  });
 }
 let capaVivo = null, marcaAhora = null, rutaHasta = 0;
 function ruta(k) {
   if (!window.L) { $('mapT').textContent = 'No se pudo cargar el mapa.'; return; }
-  const A = pasosMin(k), casa = get('sol-casa'), P = puntosDia(k);
+  const A = pasosMin(k), casa = get('sol-casa'), P0 = puntosDia(k);
+  /* calles de la zona: al llegar, se vuelve a dibujar ya pegada a las calles */
+  const tiles = [...new Set(P0.map(q => tileC(q.lat, q.lon)))].slice(0, 16), falta = tiles.filter(t => !CALLES[t]);
+  if (falta.length) Promise.all(falta.map(cargaCalles)).then(() => { if (mapa && $('map') && falta.some(t => CALLES[t])) ruta(k); });
+  const P = pegar(P0);
   const el = $('map');
   if (mapa) { mapa.remove(); mapa = null; } capaVivo = null; marcaAhora = null;
   const c = P.length ? [P.at(-1).lat, P.at(-1).lon] : [pos().lat, pos().lon];
@@ -798,8 +829,9 @@ function rutaVivo() {
   const k = today(); if (!mapa || !$('mapT')) return;
   const P = puntosDia(k); if (!P.length) return;
   if (!capaVivo) { ruta(k); return; }
-  for (const q of P) if (q.t > rutaHasta) capaVivo.addLatLng([q.lat, q.lon]);
-  rutaHasta = P.at(-1).t; marcaAhora.setLatLng([P.at(-1).lat, P.at(-1).lon]);
+  const N = pegar(P.filter(q => q.t > rutaHasta));
+  for (const q of N) capaVivo.addLatLng([q.lat, q.lon]);
+  rutaHasta = P.at(-1).t; if (N.length) marcaAhora.setLatLng([N.at(-1).lat, N.at(-1).lon]);
   textoRuta(k, P);
 }
 
@@ -1292,7 +1324,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-s';
+const VER = '2026-12-19-t';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

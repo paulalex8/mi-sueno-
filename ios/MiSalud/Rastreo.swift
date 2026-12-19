@@ -19,6 +19,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     private let cola = DispatchQueue(label: "misalud.registro")
     private var reloj: Timer?
     private var ultimoPunto: CLLocation?
+    private let filtro = FiltroGPS()
     private var enLlamada = false
     private var quieto = false
     private var ultLlamada = Date.distantPast
@@ -73,7 +74,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
         gps.delegate = self
         ajustarPrecision()
         gps.distanceFilter = kCLDistanceFilterNone
-        gps.activityType = .other
+        gps.activityType = .otherNavigation
         gps.pausesLocationUpdatesAutomatically = false
         gps.showsBackgroundLocationIndicator = false
         llamadas.setDelegate(self, queue: nil)
@@ -92,6 +93,9 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
             actividad.startActivityUpdates(to: .main) { [weak self] a in
                 guard let self = self, let a = a, a.confidence != .low else { return }
                 self.quieto = a.stationary && !a.walking && !a.running && !a.automotive && !a.cycling
+                /* el modo del GPS según lo que haces: en auto se pega a las calles (como Waze); caminando, modo peatón */
+                let modo: CLActivityType = a.automotive ? .automotiveNavigation : (a.walking || a.running || a.cycling) ? .fitness : .otherNavigation
+                if self.gps.activityType != modo { self.gps.activityType = modo }
             }
         }
         permisos()
@@ -116,6 +120,11 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     }
 
     func permisos() {
+        /* si en Ajustes está apagada la "Ubicación exacta", la pide (sin ella el GPS tiene cientos de metros de error) */
+        if gps.authorizationStatus == .authorizedAlways || gps.authorizationStatus == .authorizedWhenInUse,
+           gps.accuracyAuthorization == .reducedAccuracy {
+            gps.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "MiSalud")
+        }
         switch gps.authorizationStatus {
         case .notDetermined: gps.requestWhenInUseAuthorization()
         case .authorizedWhenInUse: gps.requestAlwaysAuthorization(); arrancar()
@@ -137,7 +146,9 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         let c = Control.actual
         Control.revisar { [weak self] _ in self?.aplicarControl() }
-        for l in locations where l.horizontalAccuracy > 0 && l.horizontalAccuracy <= c.precisionMax {
+        for crudo in locations where crudo.horizontalAccuracy > 0 && crudo.horizontalAccuracy <= c.precisionMax {
+            /* cada lectura pasa por el filtro: sin temblor y sin saltos imposibles */
+            guard let l = filtro.filtrar(crudo) else { continue }
             alMoverse?(l)
             Envio.shared.punto(l)
             /* en movimiento se guarda cada movSeg; quieto, cada quietoSeg o si te moviste más que el margen de error */

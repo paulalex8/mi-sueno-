@@ -9,7 +9,7 @@
   "precisionMax": 100,
   "llamadaSeg": 240,
   "diasGuardar": 10,
-  "aPaginaSeg": 5,
+  "aPaginaSeg": 1,
   "recargaSeg": 90,
   "revisarHoras": 3
 }
