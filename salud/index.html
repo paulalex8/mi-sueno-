@@ -905,13 +905,14 @@ function vCafe() {
 function sentadoDia(k) {
   const s0 = k0(k), now = Date.now(), fin = Math.min(now, s0 + 864e5), st = suenoSt(), A = pasosMin(k);
   const nom = {}; for (const v of st.ev || []) nom[v * 1000] = (st.app || {})[v];
-  for (const v of get('salud-pc-uso') || []) nom[v * 1000] = 'PC';
+  const band = new Set(); for (const v of get('salud-pc-uso') || []) { nom[v * 1000] = 'PC'; band.add(v * 1000); }
   const ev = Object.keys(nom).map(Number).filter(t => t >= s0 + 5 * 36e5 && t < fin).sort((a, b) => a - b);
   if (!ev.length && !hayPasos()) return null;
-  const ini = Math.min(ev[0] ?? fin, ...Array.from(A.keys()).filter(m => A[m] > 0 && m >= 300).slice(0, 1).map(m => s0 + m * 60000));
+  const ini = Math.min(ev.length ? ev[0] - 10 * 60000 : fin, ...Array.from(A.keys()).filter(m => A[m] > 0 && m >= 300).slice(0, 1).map(m => s0 + m * 60000));
   const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000);
   for (let m = Math.max(0, mi(ini)); m < Math.min(1440, mi(fin)); m++) M[m] = 'quieto';
-  for (const t of ev) { const nm = nom[t]; if (nm === 'PC' || nm === 'Xbox') for (let m = Math.max(0, mi(t) - 10); m < Math.min(1440, mi(t)); m++) if (M[m]) M[m] = nm; }
+  /* cada marca cubre los 10 min antes (y las de la bandeja, que llegan cada 5 min, también los 5 min después) */
+  for (const t of ev) { const nm = nom[t]; if (nm === 'PC' || nm === 'Xbox') for (let m = Math.max(0, mi(t) - 10); m < Math.min(1440, mi(fin), mi(t) + (band.has(t) ? 5 : 0)); m++) if (M[m]) M[m] = nm; }
   for (const x of (get('sol-estados') || {})[k] || []) if (x[2] === 'auto' || x[2] === 'trafico') for (let m = Math.max(0, mi(x[0])); m < Math.min(1440, mi(x[1]) + 1); m++) if (M[m]) M[m] = 'auto';
   for (let m = 0; m < 1440; m++) if (M[m] && A[m] >= 15) M[m] = 'mueve';
   const cnt = { quieto: 0, PC: 0, Xbox: 0, auto: 0, mueve: 0 }; let racha = 0, cur = 0, rachas = 0;
@@ -1125,7 +1126,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { es
 setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-k';
+const VER = '2026-12-19-l';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
