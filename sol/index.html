@@ -585,7 +585,7 @@ $('exGo').addEventListener('click', async () => {
 /* ---------- con Mi sol cerrada: tu iPhone anota dónde estás (Atajos: al abrir apps, Wi-Fi y al llegar/salir de casa)
    y Salud cuenta tus pasos siempre. El atajo "Sol" trae todo y aquí se rearma tu día: fuera de casa + caminando + de día = sol ---------- */
 const SLINK = 'https://paulalex8.github.io/mi-sueno-/sol/#s=';
-let fondo = get('sol-fondo') || { u: [], p: [], at: 0 };
+let fondo = get('sol-fondo') || { u: [], p: [], at: 0 }; fondo.a = fondo.a || [];
 const MESF = { ene: 0, jan: 0, feb: 1, mar: 2, abr: 3, apr: 3, may: 4, jun: 5, jul: 6, ago: 7, aug: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11, dec: 11 };
 /* lee la fecha como la escriba tu iPhone: ISO, 18/12/2026 4:31 p.m., 18 dic 2026, 16:31, "a la(s)", etc. */
 function fparse(raw) {
@@ -613,19 +613,22 @@ function fparse(raw) {
 const coord = v => { const m = String(v ?? '').replace(/\s/g, '').match(/-?\d+(?:[.,]\d+)?/); return m ? parseFloat(m[0].replace(',', '.')) : NaN; };
 function pasosN(v) { let x = String(v ?? '').replace(/\s/g, '').match(/\d[\d.,]*/)?.[0] ?? ''; if (/^\d{1,3}([.,]\d{3})+$/.test(x)) x = x.replace(/[.,]/g, ''); const n = Math.round(parseFloat(x.replace(',', '.'))); return Number.isFinite(n) && n >= 0 && n < 100000 ? n : null; }
 function fondoImport(txt) {
-  const nu = [], np = [];
+  const nu = [], np = [], na = [];
   for (const ln of String(txt).split(/[\r\n]+/)) {
     const q = ln.split(/\s*[;|]\s*/); if (!ln.trim()) continue;
+    if (/^\s*actividad\b/i.test(q[0])) { const a = fparse(q[1] || ''), b = fparse(q[2] || ''), ty = (q[3] || '').trim(); if (a != null && b != null && /^(auto|camina|corre|bici)$/.test(ty)) na.push([Math.round(a / 1000), Math.round(b / 1000), ty]); continue; }
     if (/^\s*pasos?\b/i.test(q[0])) { const a = fparse(q[1] || ''), b = fparse(q[2] || ''), n = pasosN(q[3]); if (a != null && n != null) np.push([Math.round(a / 1000), Math.round((b ?? a) / 1000), n]); continue; }
     const t = fparse(q[0]); if (t == null || t > Date.now() + 36e5) continue;
     const la = coord(q[1]), lo = coord(q[2]), ok = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && (la || lo);
     nu.push([Math.round(t / 1000), ok ? +la.toFixed(6) : null, ok ? +lo.toFixed(6) : null, (q[3] || '').trim().slice(0, 40)]);
   }
-  const lim = k0(LIM()) / 1000, U = new Map(fondo.u.map(x => [x[0], x])), P = new Map(fondo.p.map(x => [x[0] + ':' + x[1], x]));
-  for (const x of nu) U.set(x[0], x); for (const x of np) P.set(x[0] + ':' + x[1], x);
+  /* lo crudo (ubicaciones, pasos, actividad) se guarda 10 días; lo que ya se calculó de cada día se queda el mes */
+  const lim = k0(addDay(today(), -9)) / 1000, U = new Map(fondo.u.map(x => [x[0], x])), P = new Map(fondo.p.map(x => [x[0] + ':' + x[1], x])), A2 = new Map(fondo.a.map(x => [x[0] + ':' + x[2], x]));
+  for (const x of nu) U.set(x[0], x); for (const x of np) P.set(x[0] + ':' + x[1], x); for (const x of na) A2.set(x[0] + ':' + x[2], x);
+  fondo.a = [...A2.values()].filter(x => x[1] >= lim).sort((a, b) => a[0] - b[0]);
   fondo.u = [...U.values()].filter(x => x[0] >= lim).sort((a, b) => a[0] - b[0]);
   fondo.p = [...P.values()].filter(x => x[1] >= lim).sort((a, b) => a[0] - b[0]);
-  fondo.at = Date.now(); fondo.nu = nu.length; fondo.np = np.length;
+  fondo.at = Date.now(); fondo.nu = nu.length; fondo.np = np.length; fondo.na = na.length;
   casaDeNoche(); put('sol-fondo', fondo); fondoAplicar();
   return { nu: nu.length, np: np.length };
 }
@@ -678,6 +681,8 @@ function fondoDia(k) {
     const A = a * 1000, B = Math.max(b * 1000, A + 60000); if (B < s0 || A > s1 || n < 25) continue;
     const dur = n / ((B - A) / 60000) >= 60 ? B - A : Math.min(B - A, n / 100 * 60000); if (dur >= 60000) W.push([A, A + dur]);
   }
+  /* el iPhone dice cuándo ibas en auto o caminando (app nativa): eso manda */
+  for (const [a, b, ty] of fondo.a) { const A = a * 1000, B = b * 1000; if (B < s0 || A > s1) continue; if (ty === 'auto') fill(A, B, m => { if (M[m] === 'fuera') M[m] = 'auto'; }); else W.push([A, B]); }
   /* en auto: dos anotaciones fuera de casa con más de 22 km/h entre ellas */
   const F = pts.filter(x => x.c === 'fuera' && x.lat != null);
   for (let i = 0; i < F.length - 1; i++) { const a = F[i], b = F[i + 1], dt = (b.t - a.t) / 1000; if (dt > 30 && dt < 5400 && dist(a, b) / dt > 6) fill(a.t, b.t, m => { if (M[m] === 'fuera') M[m] = 'auto'; }); }
@@ -696,8 +701,8 @@ function fondoDia(k) {
 function fondoAplicar() {
   if (!data) return;
   const t = today(), blAt = get('sol-bl') || 0; let ch = false;
-  for (let k = LIM(); k <= t; k = addDay(k, 1)) {
-    if (!hasDay(k)) continue;
+  for (let k = addDay(t, -9); k <= t; k = addDay(k, 1)) {
+    if (!hasDay(k) || k < LIM()) continue;
     const D = fondoDia(k), live = (slog[k] || []).map(x => [x[0], x[1]]), F = restar(D, live).filter(x => x[2] === 'sol');
     if (D.some(x => x[2] === 'casa')) mark(k, 'h'); if (D.some(x => x[2] !== 'casa')) mark(k, 'a');
     const e0 = expo[k], old = e0 ? e0.w.filter(w => w[6]) : [];

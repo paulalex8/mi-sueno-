@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>es</string>
+	<key>CFBundleDisplayName</key><string>Mi salud</string>
+	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<key>UILaunchScreen</key><dict><key>UIColorName</key><string>Fondo</string></dict>
+	<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+	<key>UIUserInterfaceStyle</key><string>Dark</string>
+	<key>UIBackgroundModes</key><array><string>location</string></array>
+	<key>NSLocationWhenInUseUsageDescription</key><string>Mi salud usa tu ubicación para saber si estás en casa, en la calle al sol o en auto, y para dibujar tu ruta.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key><string>Elige "Siempre" para que Mi salud siga midiendo tu sol, tu ruta y tus pasos aunque la pantalla esté bloqueada.</string>
+	<key>NSMotionUsageDescription</key><string>Mi salud usa el sensor de movimiento para contar tus pasos y saber si caminas, vas en auto o estás quieto.</string>
+	<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.paulalex8.misalud</string><key>CFBundleURLSchemes</key><array><string>misalud</string></array></dict></array>
+</dict>
+</plist>

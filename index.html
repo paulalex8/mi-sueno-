@@ -261,8 +261,8 @@ summary::-webkit-details-marker{display:none}
 <input type="file" id="file" accept=".txt,.text,text/plain,application/octet-stream" tabindex="-1" aria-hidden="true">
 <button class="toast" id="toast" role="status" hidden></button>
 
-<script src="cielo.js?v=39"></script>
-<script src="rutinas.js?v=39"></script>
+<script src="cielo.js?v=40"></script>
+<script src="rutinas.js?v=40"></script>
 <script>
 {
 /*CORE*/
@@ -775,7 +775,10 @@ $('file').addEventListener('change', e => {
 });
 $('upd').addEventListener('click', () => {
   /* dentro de Mi salud: corre el atajo "Mi salud", que trae sueño, sol y pasos de una vez */
-  if (window.top !== window) { try { top.location.href = 'shortcuts://run-shortcut?name=Mi%20salud'; return; } catch (e) {} }
+  if (window.top !== window) {
+    try { const h = top.webkit && top.webkit.messageHandlers && top.webkit.messageHandlers.miSalud; if (h) { h.postMessage('actualizar'); return; } } catch (e) {}
+    try { top.location.href = 'shortcuts://run-shortcut?name=Mi%20salud'; return; } catch (e) {}
+  }
   if (st.link) location.href = 'shortcuts://run-shortcut?name=Sue%C3%B1o'; else if (PHONE) $('auto').showModal(); else pick();
 });
 const LINK = 'https://paulalex8.github.io/mi-sueno-/#d=';

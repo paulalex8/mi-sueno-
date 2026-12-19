@@ -1,0 +1,198 @@
+import Foundation
+import UIKit
+import CoreLocation
+import CoreMotion
+import CallKit
+
+/// Lo que mide Mi salud aunque la pantalla esté bloqueada:
+/// GPS (cada segundo en movimiento), si caminas o vas en auto, pasos, bloqueo/desbloqueo y llamadas.
+/// Todo se guarda en registro.txt y se le pasa a la página al abrir la app.
+final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate {
+    static let shared = Rastreo()
+
+    private let gps = CLLocationManager()
+    private let actividad = CMMotionActivityManager()
+    private let podometro = CMPedometer()
+    private let llamadas = CXCallObserver()
+    private let cola = DispatchQueue(label: "misalud.registro")
+    private var reloj: Timer?
+    private var ultimoPunto: CLLocation?
+    private var enLlamada = false
+    private var quieto = false
+    private var ultLlamada = Date.distantPast
+
+    /// Se llama con cada lectura del GPS (para mandarla en vivo a la página)
+    var alMoverse: ((CLLocation) -> Void)?
+
+    static let iso: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        f.timeZone = TimeZone.current
+        return f
+    }()
+
+    private var archivo: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("registro.txt")
+    }
+
+    func iniciar() {
+        guard reloj == nil else { return }
+        gps.delegate = self
+        gps.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        gps.distanceFilter = kCLDistanceFilterNone
+        gps.activityType = .other
+        gps.pausesLocationUpdatesAutomatically = false
+        gps.showsBackgroundLocationIndicator = false
+        llamadas.setDelegate(self, queue: nil)
+
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(seDesbloqueo), name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+        /* pantalla bloqueada: aviso inmediato del sistema */
+        let centro = CFNotificationCenterGetDarwinNotifyCenter()
+        CFNotificationCenterAddObserver(centro, Unmanaged.passUnretained(self).toOpaque(), { _, observador, _, _, _ in
+            guard let observador = observador else { return }
+            let yo = Unmanaged<Rastreo>.fromOpaque(observador).takeUnretainedValue()
+            DispatchQueue.main.async { yo.seBloqueo() }
+        }, "com.apple.springboard.lockcomplete" as CFString, nil, .deliverImmediately)
+
+        if CMMotionActivityManager.isActivityAvailable() {
+            actividad.startActivityUpdates(to: .main) { [weak self] a in
+                guard let self = self, let a = a, a.confidence != .low else { return }
+                self.quieto = a.stationary && !a.walking && !a.running && !a.automotive && !a.cycling
+            }
+        }
+        permisos()
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.latido() }
+        RunLoop.main.add(t, forMode: .common)
+        reloj = t
+    }
+
+    func permisos() {
+        switch gps.authorizationStatus {
+        case .notDetermined: gps.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse: gps.requestAlwaysAuthorization(); arrancar()
+        case .authorizedAlways: arrancar()
+        default: break
+        }
+    }
+
+    private func arrancar() {
+        gps.allowsBackgroundLocationUpdates = true
+        gps.startUpdatingLocation()
+        /* si iOS llega a cerrar la app, esto la vuelve a despertar al moverte */
+        gps.startMonitoringSignificantLocationChanges()
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { permisos() }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        for l in locations where l.horizontalAccuracy > 0 && l.horizontalAccuracy <= 100 {
+            alMoverse?(l)
+            /* en movimiento se guarda cada segundo; quieto, cada 30 s o si te moviste más que el margen de error */
+            if let u = ultimoPunto {
+                let dt = l.timestamp.timeIntervalSince(u.timestamp), dd = l.distance(from: u)
+                if quieto ? (dt < 30 && dd < max(15, l.horizontalAccuracy)) : (dt < 1) { continue }
+            }
+            ultimoPunto = l
+            let v = l.speed >= 0 ? String(format: "%.1f", l.speed) : ""
+            escribir("U|" + Rastreo.iso.string(from: l.timestamp)
+                     + String(format: ";%.7f;%.7f;;%.0f;", l.coordinate.latitude, l.coordinate.longitude, l.horizontalAccuracy) + v)
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+
+    /// Cada segundo: durante una llamada deja constancia cada 4 min (para que no cuente como sueño)
+    private func latido() {
+        guard enLlamada else { return }
+        let ahora = Date()
+        if ahora.timeIntervalSince(ultLlamada) >= 240 { ultLlamada = ahora; escribir("S|" + Rastreo.iso.string(from: ahora) + " Llamada") }
+    }
+
+    func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
+        let activa = callObserver.calls.contains { !$0.hasEnded }
+        guard activa != enLlamada else { return }
+        enLlamada = activa
+        ultLlamada = Date()
+        escribir("S|" + Rastreo.iso.string(from: Date()) + (activa ? " Llamada" : " Fin de llamada"))
+    }
+
+    @objc func seDesbloqueo() { escribir("S|" + Rastreo.iso.string(from: Date()) + " Desbloqueo") }
+    @objc func seBloqueo() { escribir("S|" + Rastreo.iso.string(from: Date()) + " Bloqueo") }
+
+    private func escribir(_ linea: String) {
+        let url = archivo
+        cola.async {
+            guard let datos = (linea + "\n").data(using: .utf8) else { return }
+            if let h = try? FileHandle(forWritingTo: url) {
+                h.seekToEndOfFile(); h.write(datos); try? h.close()
+            } else {
+                try? datos.write(to: url, options: .atomic)
+            }
+        }
+    }
+
+    /// Lo nuevo desde `desde`, en el mismo formato que mandan los atajos:
+    /// ##sueno (desbloqueos, bloqueos, llamadas) y ##sol (ubicaciones, pasos, actividad)
+    func exportar(desde: Date, listo: @escaping (String) -> Void) {
+        let url = archivo, ahora = Date()
+        cola.async {
+            var sueno: [String] = [], sol: [String] = [], guardar: [String] = []
+            let txt = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            let lineas = txt.split(separator: "\n")
+            let limite = ahora.addingTimeInterval(-10 * 86400)
+            var ultU = Date.distantPast
+            for l in lineas {
+                let s = String(l), partes = s.split(separator: "|", maxSplits: 1).map(String.init)
+                guard partes.count == 2, let f = Rastreo.iso.date(from: String(partes[1].prefix(25))) else { continue }
+                if f < limite { continue }
+                guardar.append(s)
+                if f < desde { continue }
+                if partes[0] == "S" { sueno.append(partes[1]) }
+                else if partes[0] == "U", f.timeIntervalSince(ultU) >= 5 { sol.append(partes[1]); ultU = f } /* a la página, uno cada 5 s */
+            }
+            if guardar.count < lineas.count { try? (guardar.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8) }
+            DispatchQueue.main.async {
+                self.pasosYActividad(desde: desde, hasta: ahora) { extra in
+                    listo("##sueno\n" + sueno.joined(separator: "\n") + "\n##sol\n" + (sol + extra).joined(separator: "\n"))
+                }
+            }
+        }
+    }
+
+    private func pasosYActividad(desde: Date, hasta: Date, listo: @escaping ([String]) -> Void) {
+        var lineas: [String] = []
+        let candado = NSLock(), grupo = DispatchGroup()
+        let inicio = max(desde, hasta.addingTimeInterval(-7 * 86400 + 60))
+        let bloque: TimeInterval = 600
+        if CMPedometer.isStepCountingAvailable() {
+            var t = Date(timeIntervalSince1970: floor(inicio.timeIntervalSince1970 / bloque) * bloque)
+            while t < hasta {
+                let a = t, b = min(t.addingTimeInterval(bloque), hasta)
+                grupo.enter()
+                podometro.queryPedometerData(from: a, to: b) { d, _ in
+                    if let n = d?.numberOfSteps.intValue, n > 0 {
+                        candado.lock(); lineas.append("pasos;\(Rastreo.iso.string(from: a));\(Rastreo.iso.string(from: b));\(n)"); candado.unlock()
+                    }
+                    grupo.leave()
+                }
+                t = b
+            }
+        }
+        if CMMotionActivityManager.isActivityAvailable() {
+            grupo.enter()
+            actividad.queryActivityStarting(from: inicio, to: hasta, to: .main) { lista, _ in
+                let L = lista ?? []
+                for (i, a) in L.enumerated() where a.confidence != .low {
+                    let tipo: String? = a.automotive ? "auto" : a.cycling ? "bici" : a.running ? "corre" : a.walking ? "camina" : nil
+                    guard let tipo = tipo else { continue }
+                    let fin = i + 1 < L.count ? L[i + 1].startDate : hasta
+                    if fin.timeIntervalSince(a.startDate) < 20 { continue }
+                    candado.lock(); lineas.append("actividad;\(Rastreo.iso.string(from: a.startDate));\(Rastreo.iso.string(from: fin));\(tipo)"); candado.unlock()
+                }
+                grupo.leave()
+            }
+        }
+        grupo.notify(queue: .main) { listo(lineas) }
+    }
+}

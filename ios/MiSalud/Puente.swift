@@ -1,0 +1,168 @@
+import UIKit
+import WebKit
+import CoreLocation
+
+let BASE = URL(string: "https://paulalex8.github.io/mi-sueno-/salud/")!
+let VACIO = URL(string: "https://paulalex8.github.io/mi-sueno-/salud/vacio.html")!
+
+/// La página de Mi salud dentro de la app, conectada con lo que mide el iPhone
+final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    static let shared = Puente()
+
+    private(set) var web: WKWebView?
+    private var pendiente: (() -> Void)?
+    private var ultimaCarga = Date.distantPast
+    private var ultimaGeo = Date.distantPast
+
+    /// La ubicación del GPS del iPhone se le da a la página (en todas sus ventanas), sin pedir permiso a cada rato
+    static let geoJS = """
+    (function(){
+      if (window.__miSaludGeoListo) return; window.__miSaludGeoListo = 1;
+      var subs = {}, id = 0, ultimo = null;
+      function pos(p){ return { coords: { latitude: p.lat, longitude: p.lon, accuracy: p.acc, altitude: null, altitudeAccuracy: null, heading: null, speed: p.v >= 0 ? p.v : null }, timestamp: p.t }; }
+      function dar(p){ ultimo = p; for (var k in subs) { try { subs[k](pos(p)); } catch (e) {} } }
+      window.__miSaludGeo = function(p){ dar(p); var fs = document.querySelectorAll('iframe'); for (var i = 0; i < fs.length; i++) { try { fs[i].contentWindow.postMessage({ __miSaludGeo: p }, '*'); } catch (e) {} } };
+      window.addEventListener('message', function(e){ if (e.data && e.data.__miSaludGeo) window.__miSaludGeo(e.data.__miSaludGeo); });
+      var geo = {
+        getCurrentPosition: function(ok){ if (ultimo) { setTimeout(function(){ ok(pos(ultimo)); }, 0); } else { var k = ++id; subs[k] = function(x){ delete subs[k]; ok(x); }; } },
+        watchPosition: function(ok){ var k = ++id; subs[k] = ok; if (ultimo) setTimeout(function(){ ok(pos(ultimo)); }, 0); return k; },
+        clearWatch: function(k){ delete subs[k]; }
+      };
+      try { Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true }); } catch (e) {}
+    })();
+    """
+
+    func crear() -> WKWebView {
+        if let w = web { return w }
+        let c = WKWebViewConfiguration()
+        c.applicationNameForUserAgent = "MiSaludApp/1.0"
+        c.allowsInlineMediaPlayback = true
+        c.websiteDataStore = .default()
+        let u = WKUserContentController()
+        u.add(self, name: "miSalud")
+        u.addUserScript(WKUserScript(source: Puente.geoJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        c.userContentController = u
+        let w = WKWebView(frame: .zero, configuration: c)
+        let fondo = UIColor(red: 18 / 255, green: 10 / 255, blue: 34 / 255, alpha: 1)
+        w.isOpaque = false
+        w.backgroundColor = fondo
+        w.scrollView.backgroundColor = fondo
+        w.scrollView.contentInsetAdjustmentBehavior = .never
+        w.navigationDelegate = self
+        w.uiDelegate = self
+        if #available(iOS 16.4, *) { w.isInspectable = true }
+        web = w
+        NotificationCenter.default.addObserver(self, selector: #selector(activa), name: UIApplication.didBecomeActiveNotification, object: nil)
+        Rastreo.shared.alMoverse = { [weak self] l in self?.geo(l) }
+        sincronizar(forzar: true)
+        return w
+    }
+
+    @objc private func activa() {
+        Rastreo.shared.permisos()
+        if Date().timeIntervalSince(ultimaCarga) > 90 { sincronizar(forzar: false) }
+    }
+
+    /// Le pasa a la página lo nuevo que midió el iPhone y la vuelve a cargar con todo al día
+    func sincronizar(forzar: Bool) {
+        let d = UserDefaults.standard
+        let ahora = Date()
+        let desde = (d.object(forKey: "ultimaSync") as? Date)?.addingTimeInterval(-3600) ?? ahora.addingTimeInterval(-10 * 86400)
+        Rastreo.shared.exportar(desde: desde) { [weak self] txt in
+            guard let self = self, let w = self.web else { return }
+            let hayAlgo = txt.count > 20
+            if !hayAlgo && !forzar { return }
+            let permitidos = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+            let cod = txt.addingPercentEncoding(withAllowedCharacters: permitidos) ?? ""
+            guard let url = URL(string: BASE.absoluteString + (hayAlgo ? "#h=" + cod : "")) else { return }
+            self.ultimaCarga = ahora
+            w.load(URLRequest(url: url))
+            if hayAlgo { d.set(ahora, forKey: "ultimaSync") }
+        }
+    }
+
+    private func geo(_ l: CLLocation) {
+        guard let w = web, UIApplication.shared.applicationState == .active, Date().timeIntervalSince(ultimaGeo) >= 0.9 else { return }
+        ultimaGeo = Date()
+        let js = String(format: "window.__miSaludGeo&&window.__miSaludGeo({lat:%.7f,lon:%.7f,acc:%.1f,v:%.2f,t:%.0f})",
+                        l.coordinate.latitude, l.coordinate.longitude, l.horizontalAccuracy, l.speed, l.timestamp.timeIntervalSince1970 * 1000)
+        w.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    /// misalud://importar trae tus datos de Safari (copiados al portapapeles); misalud://actualizar vuelve a leer todo
+    func abrir(_ url: URL) {
+        guard url.scheme == "misalud", let w = web else { return }
+        if url.host == "importar", let s = UIPasteboard.general.string, s.hasPrefix("MISALUD1:") {
+            let json = String(s.dropFirst(9))
+            guard let lit = try? JSONSerialization.data(withJSONObject: [json]), let litS = String(data: lit, encoding: .utf8) else { return }
+            let js = "(function(){var d=JSON.parse(\(litS)[0]),n=0;for(var k in d){try{localStorage.setItem(k,d[k]);n++}catch(e){}}return n})()"
+            pendiente = { [weak self] in
+                w.evaluateJavaScript(js) { _, _ in
+                    UIPasteboard.general.string = ""
+                    UserDefaults.standard.removeObject(forKey: "ultimaSync") /* vuelve a mandar lo medido aquí encima de lo de Safari */
+                    self?.sincronizar(forzar: true)
+                }
+            }
+            w.load(URLRequest(url: VACIO))
+        } else {
+            sincronizar(forzar: true)
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if (message.body as? String) == "actualizar" { sincronizar(forzar: true) }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if let p = pendiente, webView.url?.path.hasSuffix("vacio.html") == true { pendiente = nil; p() }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let u = navigationAction.request.url, let s = u.scheme?.lowercased(), !["http", "https", "about", "blob", "data"].contains(s) {
+            UIApplication.shared.open(u)
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let u = navigationAction.request.url { UIApplication.shared.open(u) }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(.grant)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+        guard let vc = Puente.arriba() else { completionHandler(); return }
+        vc.present(a, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in completionHandler(false) })
+        a.addAction(UIAlertAction(title: "Aceptar", style: .default) { _ in completionHandler(true) })
+        guard let vc = Puente.arriba() else { completionHandler(false); return }
+        vc.present(a, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let a = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+        a.addTextField { $0.text = defaultText }
+        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in completionHandler(nil) })
+        a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(a.textFields?.first?.text) })
+        guard let vc = Puente.arriba() else { completionHandler(nil); return }
+        vc.present(a, animated: true)
+    }
+
+    static func arriba() -> UIViewController? {
+        let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow }
+        var v = w?.rootViewController
+        while let p = v?.presentedViewController { v = p }
+        return v
+    }
+}

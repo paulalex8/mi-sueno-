@@ -1,0 +1,26 @@
+name: MiSalud
+options:
+  bundleIdPrefix: com.paulalex8
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MiSalud:
+    type: application
+    platform: iOS
+    sources:
+      - MiSalud
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.paulalex8.misalud
+        PRODUCT_NAME: MiSalud
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: MiSalud/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_BITCODE: NO

@@ -1,0 +1,73 @@
+name: App de iPhone
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: app
+  cancel-in-progress: true
+jobs:
+  compilar:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar (sin firma; AltStore la firma con tu Apple ID)
+        id: comp
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || true
+          cd ios
+          xcodegen generate > ../compilacion.log 2>&1
+          xcodebuild -version >> ../compilacion.log
+          set +e
+          xcodebuild -project MiSalud.xcodeproj -target MiSalud -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.${{ github.run_number }} build >> ../compilacion.log 2>&1
+          echo "codigo=$?" >> ../compilacion.log
+          set -e
+          test -d build/Release-iphoneos/MiSalud.app
+          mkdir -p Payload && cp -R build/Release-iphoneos/MiSalud.app Payload/
+          zip -qry ../MiSalud.ipa Payload
+      - name: Bitácora
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p bit && cd bit && git init -q -b app-log
+          ( grep -E "error:|BUILD|codigo=|Xcode " ../compilacion.log | head -200; echo ----; tail -120 ../compilacion.log ) > compilacion.txt 2>/dev/null || echo "sin bitácora" > compilacion.txt
+          echo "${{ github.run_number }} ${{ job.status }}" > estado.txt
+          git add -A && git -c user.name=mi-salud -c user.email=noreply@github.com commit -qm "bitácora ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" app-log
+      - name: Publicar para AltStore
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ github.run_number }}
+        run: |
+          mkdir -p pub && cp MiSalud.ipa pub/ && cd pub
+          python3 - <<'PY'
+          import json, os, datetime
+          n = os.environ['N']; size = os.path.getsize('MiSalud.ipa')
+          priv = {
+            "NSLocationWhenInUseUsageDescription": "Mi salud usa tu ubicación para saber si estás en casa, en la calle al sol o en auto, y para dibujar tu ruta.",
+            "NSLocationAlwaysAndWhenInUseUsageDescription": "Elige \"Siempre\" para que Mi salud siga midiendo tu sol, tu ruta y tus pasos aunque la pantalla esté bloqueada.",
+            "NSMotionUsageDescription": "Mi salud usa el sensor de movimiento para contar tus pasos y saber si caminas, vas en auto o estás quieto."}
+          src = {"name": "Apps de Paul", "identifier": "com.paulalex8.fuente", "subtitle": "Mi salud",
+                 "iconURL": "https://paulalex8.github.io/mi-sueno-/salud/icon-512.png", "website": "https://paulalex8.github.io/mi-sueno-/salud/", "tintColor": "b14cff",
+                 "apps": [{"name": "Mi salud", "bundleIdentifier": "com.paulalex8.misalud", "developerName": "Paul", "subtitle": "Sueño, sol y salud siempre",
+                           "localizedDescription": "Sueño, rayos UV, caminar con ruta, aire, calor, peso, cafeína y tiempo sentado. Mide aunque la pantalla esté bloqueada.",
+                           "iconURL": "https://paulalex8.github.io/mi-sueno-/salud/icon-512.png", "tintColor": "b14cff",
+                           "versions": [{"version": "1." + n, "buildVersion": n, "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                         "downloadURL": "https://raw.githubusercontent.com/paulalex8/mi-sueno-/app/MiSalud.ipa", "size": size, "minOSVersion": "16.0",
+                                         "localizedDescription": "Versión " + n}],
+                           "appPermissions": {"entitlements": [], "privacy": priv}}],
+                 "news": []}
+          json.dump(src, open('altstore.json', 'w'), ensure_ascii=False, indent=1)
+          PY
+          git init -q -b app && git add -A && git -c user.name=mi-salud -c user.email=noreply@github.com commit -qm "app ${N}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" app

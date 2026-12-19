@@ -419,10 +419,16 @@ function vPanel() {
   h += `<div class="grid">${R.map(r => `<button class="tile" data-go="${r.id}" style="--c:${r.e ? LV[r.e.l].c : 'var(--line)'}"><i>${r.ic}</i><b>${r.e ? r.e.v : '–'}</b><small>${r.n}${r.e ? ' · ' + r.e.u : ''}</small><em>${r.e ? LV[r.e.l].n : 'Sin datos'}</em></button>`).join('')}</div>`;
   const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
   h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
-  const llego = get('salud-llego');
+  const llego = get('salud-llego'), nativo = /MiSaludApp/.test(navigator.userAgent);
+  if (!nativo) h += `<div class="card" style="margin-top:16px"><h3>¿Ya tienes la app Mi salud?</h3><p class="mut" style="margin-bottom:10px">Pasa aquí tus registros de sueño, sol, peso y cafeína a la app (la que sigue midiendo con la pantalla bloqueada).</p><button class="btn" id="aApp" style="width:100%">Pasar mis datos a la app</button></div>`;
   h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
   $('v-panel').innerHTML = h;
   $('v-panel').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  if ($('aApp')) $('aApp').onclick = async () => {
+    const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(mi-sueno|sol-|salud-)/.test(k) && k !== 'salud-tab') d[k] = localStorage.getItem(k); }
+    try { await navigator.clipboard.writeText('MISALUD1:' + JSON.stringify(d)); } catch (e) { alert('No se pudo copiar. Vuelve a intentarlo.'); return; }
+    location.href = 'misalud://importar';
+  };
   badges(R);
 }
 /* puntito de color en cada pestaña */
