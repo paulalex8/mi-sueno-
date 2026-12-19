@@ -416,7 +416,7 @@ function calendario() {
   };
 }
 let mapa = null, capa = null, animar = true, editMeta = false, errMeta = '';
-const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [12000, 'Cuerpo delgado y abdomen plano ★'], [15000, 'Más rápido']];
+const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [12000, 'Cintura delgada y poca grasa ★'], [15000, 'Más rápido']];
 function vCaminar() {
   const M = meta(), k = today(), A = pasosMin(k), p = A.reduce((a, v) => a + v, 0), nk = nivelPasos(p, k), nv = PL[nk], hn = new Date().getHours(), f = avance();
   const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
@@ -435,7 +435,7 @@ function vCaminar() {
   }
   h += `<p class="mut">${sub}</p><button class="metaBtn" id="mBtn">🎯 Meta: <b>${num(M)}</b> pasos · ${editMeta ? 'Cerrar' : 'Cambiar'}</button></div>`;
   if (editMeta) {
-    h += `<div class="card"><h3>Tu meta de pasos al día</h3><p class="mut">12,000 es la que viene pensada para un cuerpo delgado y abdomen plano. Pon la que tú quieras.</p>`;
+    h += `<div class="card"><h3>Tu meta de pasos al día</h3><p class="mut">12,000 es la que viene pensada para tu meta: cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo, en lo sano. Pon la que tú quieras.</p>`;
     h += `<div class="metas">${PRESETS.map(([v, t]) => `<button data-m="${v}" class="${v === M ? 'on' : ''}"><b>${num(v)}</b><small>${t}</small></button>`).join('')}</div>`;
     h += `<div class="form"><input id="mIn" type="number" inputmode="numeric" min="1000" max="60000" step="500" placeholder="Otra meta" value="${esc(prevIn || M)}"><button class="btn" id="mOk">Guardar</button></div>${errMeta ? `<p class="err">${errMeta}</p>` : ''}</div>`;
   }
@@ -443,7 +443,7 @@ function vCaminar() {
   h += '<div class="card" id="cal"></div><div id="semanas" style="margin-bottom:12px"></div>';
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
   h += `<h2>La ruta que agarraste hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
-  h += tips(nv.l, 'Caminar 12,000 pasos al día es la meta pensada para un cuerpo delgado y abdomen plano: quema grasa de todo el cuerpo (el abdomen se aplana cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes.');
+  h += tips(nv.l, '12,000 pasos al día es la meta pensada para cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo: caminar quema grasa de todo el cuerpo (la cintura se afina cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Evita pesas pesadas de oblicuos, que ensanchan la cintura. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes. Delgado y sano: sin dietas extremas ni bajar de un IMC de 18.5, porque eso quita músculo, apaga la piel y el pelo y baja tus defensas.');
   const filas = [['#4eb400', `${num(M)} pasos o más`, 'Meta cumplida', 'meta']];
   if (M > 8000) filas.push(['#a6d608', `8,000 a ${num(M - 1)}`, 'Movido', 'movido']);
   if (M > 5000) filas.push(['#f2a900', `5,000 a ${num(Math.min(8000, M) - 1)}`, 'Poco activo', 'poco']);
