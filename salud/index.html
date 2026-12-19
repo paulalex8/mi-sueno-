@@ -904,12 +904,14 @@ function vCafe() {
    PC y Xbox vienen de Mi sueño; el auto, de Rayos UV. Lo demás despierto y sin pasos cuenta como sentado o quieto. */
 function sentadoDia(k) {
   const s0 = k0(k), now = Date.now(), fin = Math.min(now, s0 + 864e5), st = suenoSt(), A = pasosMin(k);
-  const ev = (st.ev || []).map(v => v * 1000).filter(t => t >= s0 + 5 * 36e5 && t < fin).sort((a, b) => a - b);
+  const nom = {}; for (const v of st.ev || []) nom[v * 1000] = (st.app || {})[v];
+  for (const v of get('salud-pc-uso') || []) nom[v * 1000] = 'PC';
+  const ev = Object.keys(nom).map(Number).filter(t => t >= s0 + 5 * 36e5 && t < fin).sort((a, b) => a - b);
   if (!ev.length && !hayPasos()) return null;
   const ini = Math.min(ev[0] ?? fin, ...Array.from(A.keys()).filter(m => A[m] > 0 && m >= 300).slice(0, 1).map(m => s0 + m * 60000));
   const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000);
   for (let m = Math.max(0, mi(ini)); m < Math.min(1440, mi(fin)); m++) M[m] = 'quieto';
-  for (const t of ev) { const nm = (st.app || {})[Math.round(t / 1000)]; if (nm === 'PC' || nm === 'Xbox') for (let m = Math.max(0, mi(t) - 10); m < Math.min(1440, mi(t)); m++) if (M[m]) M[m] = nm; }
+  for (const t of ev) { const nm = nom[t]; if (nm === 'PC' || nm === 'Xbox') for (let m = Math.max(0, mi(t) - 10); m < Math.min(1440, mi(t)); m++) if (M[m]) M[m] = nm; }
   for (const x of (get('sol-estados') || {})[k] || []) if (x[2] === 'auto' || x[2] === 'trafico') for (let m = Math.max(0, mi(x[0])); m < Math.min(1440, mi(x[1]) + 1); m++) if (M[m]) M[m] = 'auto';
   for (let m = 0; m < 1440; m++) if (M[m] && A[m] >= 15) M[m] = 'mueve';
   const cnt = { quieto: 0, PC: 0, Xbox: 0, auto: 0, mueve: 0 }; let racha = 0, cur = 0, rachas = 0;
@@ -921,7 +923,7 @@ const nivelSent = (d, k) => { if (!d) return 0; const hrs = d.sent / 60, esc = k
 function evalSentado() { const d = sentadoDia(today()); if (!d) return null; return { v: hmin(d.sent), u: 'hoy', l: nivelSent(d, today()) }; }
 function vSentado() {
   const k = today(), d = sentadoDia(k);
-  if (!d) { $('v-sentado').innerHTML = hero('Tiempo sentado', '–', '', null, 'Se calcula con tus pasos de Salud y con el uso de celular, PC y Xbox de Mi sueño.'); return; }
+  if (!d) { $('v-sentado').innerHTML = hero('Tiempo sentado', '–', '', null, 'Se mide con el tiempo que tienes la PC prendida y en uso, el Xbox prendido y tus pasos.' + (ES_PC ? ' En unos minutos empieza a llegar el uso de esta PC.' : '')); return; }
   const l = nivelSent(d, k), COL = { quieto: '#8a7bb8', PC: '#5ea2ff', Xbox: '#2fbf71', auto: '#8a94a6', mueve: '#ff4fd8' };
   let strip = '', W = 360, H = 64, x = m => 6 + m / 1440 * (W - 12), m0 = 0;
   for (let m = 1; m <= 1440; m++) if (m === 1440 || d.M[m] !== d.M[m0]) { if (d.M[m0]) strip += `<rect x="${x(m0).toFixed(1)}" y="8" width="${Math.max(.8, x(m) - x(m0)).toFixed(1)}" height="34" fill="${COL[d.M[m0]]}"/>`; m0 = m; }
@@ -966,6 +968,7 @@ function vPanel() {
   const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
   h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
   const llego = get('salud-llego');
+  if (ES_PC) h += `<p class="foot">${get('salud-espejo-t') ? '🔒 Copia de tu iPhone: ' + ft(get('salud-espejo-t')) + (DK(new Date(get('salud-espejo-t'))) !== today() ? ' (de otro día)' : '') : espEstado || '🔒 Conectando con tu iPhone…'}</p>`;
   h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
   $('v-panel').innerHTML = h;
   $('v-panel').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -977,8 +980,152 @@ function badges(R) {
   for (const r of R) { const b = $('tabs').querySelector(`[data-t="${r.id}"] b`); if (!b) continue; b.hidden = !r.e; if (r.e) b.style.background = r.e.c || LV[r.e.l].c; }
 }
 
+/* ===================== ESPEJO: tus datos del iPhone también en tu PC =====================
+   La PC tiene un secreto que solo ella conoce (lo guarda Windows). Se lo manda a tu iPhone cifrado con la llave del
+   iPhone y FIRMADO por la PC. Con ese secreto el iPhone cifra una copia de tus datos (AES-GCM) que solo la PC puede abrir:
+   nadie más puede leerla ni meter datos falsos. Todo pasa por el buzón (ntfy) que ya usa tu PC. */
+const ES_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const ES_PC = !ES_IOS && !/Android|Mobi/.test(navigator.userAgent);
+const ES_SI = /^(mi-sueno|sol-|salud-)/, ES_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-|salud-tab|mi-salud-pasado)/;
+let enlC = null;
+async function enlaceJ() {
+  if (enlC && Date.now() - enlC.at < 3 * 60000) return enlC.j;
+  try { const r = await fetch('../enlace.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) enlC = { j: await r.json(), at: Date.now() }; } catch (e) {}
+  return enlC && enlC.j;
+}
+const eB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
+const eUB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '') + '==='.slice((s.replace(/=+$/, '').length + 3) % 4)), c => c.charCodeAt(0));
+async function eGz(u8, de) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(de ? new DecompressionStream('gzip') : new CompressionStream('gzip'))).arrayBuffer()); }
+const buzon = async (t, since) => { const r = await fetch(`https://ntfy.sh/${t}/json?poll=1&since=${since}`, { cache: 'no-store' }); return r.ok ? (await r.text()).split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(m => m && m.event === 'message').sort((a, b) => b.time - a.time) : []; };
+async function claveDe(sec) {
+  const base = await crypto.subtle.importKey('raw', eUB64(sec), 'HKDF', false, ['deriveKey']), te = new TextEncoder();
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te.encode('mi-salud'), info: te.encode('espejo') }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+/* iPhone: recibe el secreto de la PC (cifrado para este iPhone y firmado por la PC) */
+async function secretoDePC(E) {
+  let ll = null; try { ll = JSON.parse(localStorage.getItem('mi-sueno-llave') || 'null'); } catch (e) {}
+  if (!ll || !ll.d || !E.pc || !E.app || ll.n !== E.app.n) return null;
+  const priv = await crypto.subtle.importKey('jwk', { kty: 'RSA', alg: 'RSA-OAEP-256', n: ll.n, e: ll.e, d: ll.d, p: ll.p, q: ll.q, dp: ll.dp, dq: ll.dq, qi: ll.qi }, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+  const fk = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: E.pc.n, e: E.pc.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  for (const m of (await buzon(`${E.t}-pcsecreto`, '24h')).slice(0, 6)) {
+    try {
+      const j = JSON.parse(m.message);
+      if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', fk, eUB64(j.g), new TextEncoder().encode(`${j.k}.${j.i}.${j.d}.${j.m}`))) continue;
+      const kk = new Uint8Array(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, priv, eUB64(j.k))), iv = eUB64(j.i), ct = eUB64(j.d), msg = new Uint8Array(iv.length + ct.length); msg.set(iv); msg.set(ct, iv.length);
+      const hk = await crypto.subtle.importKey('raw', kk.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']); if (!await crypto.subtle.verify('HMAC', hk, eUB64(j.m), msg)) continue;
+      const ak = await crypto.subtle.importKey('raw', kk.slice(0, 32), { name: 'AES-CBC' }, false, ['decrypt']);
+      const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, ak, ct)));
+      if (o.s) { put('salud-espejo-s', o.s); return o.s; }
+    } catch (e) {}
+  }
+  return null;
+}
+async function espejoListo() {
+  const E = await enlaceJ(); if (!E || !E.t) return null;
+  if (ES_PC) { const s = get('salud-pc-secreto'); return s ? { E, k: await claveDe(s) } : { E, falta: 'secreto' }; }
+  if (ES_IOS) { const s = get('salud-espejo-s') || await secretoDePC(E); return s ? { E, k: await claveDe(s) } : { E, falta: 'pc' }; }
+  return null;
+}
+/* iPhone: manda una copia cifrada de todo (cada 10 min con la app abierta). La app del iPhone la sube al buzón. */
+let espAt = 0;
+window.__miSaludSubido = c => { if (c >= 200 && c < 300) put('salud-espejo-mandado', Date.now()); else espAt = Date.now() - 8 * 60000; };
+async function espejoManda(forzar) {
+  if (!ES_IOS || (!forzar && Date.now() - espAt < 10 * 60000)) return;
+  espAt = Date.now();
+  try {
+    const L = await espejoListo(); if (!L || !L.k) { espAt = Date.now() - 8 * 60000; return; }
+    const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (ES_SI.test(k) && !ES_NO.test(k)) o[k] = localStorage.getItem(k); }
+    const iv = crypto.getRandomValues(new Uint8Array(12)), pt = await eGz(new TextEncoder().encode(JSON.stringify({ t: Date.now(), o })));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, L.k, pt)), body = JSON.stringify({ v: 1, i: eB64(iv), d: eB64(ct) });
+    const nat = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.miSalud;
+    if (nat) nat.postMessage({ subir: `${L.E.t}-espejo`, datos: body });
+    else { const r = await fetch(`https://ntfy.sh/${L.E.t}-espejo`, { method: 'PUT', body, headers: { Filename: 'espejo.json' } }); window.__miSaludSubido(r.status); }
+  } catch (e) { espAt = Date.now() - 8 * 60000; }
+}
+/* PC: recibe la copia más nueva y la junta con lo de aquí */
+let espRec = 0, espEstado = '';
+async function espejoRecibe(forzar) {
+  if (!ES_PC || (!forzar && Date.now() - espRec < 2 * 60000)) return;
+  espRec = Date.now();
+  try {
+    const L = await espejoListo(); if (!L) return;
+    if (!L.k) { espEstado = '🔒 Abre Mi salud con el ícono del corazón de la bandeja para conectar esta PC'; return; }
+    espEstado = '🔒 Esperando la copia de tu iPhone: abre Mi salud en el iPhone';
+    for (const m of (await buzon(`${L.E.t}-espejo`, '12h')).slice(0, 5)) {
+      if (m.id === get('salud-espejo-id')) { espEstado = ''; break; }
+      try {
+        const txt = m.attachment ? await (await fetch(m.attachment.url, { cache: 'no-store' })).text() : m.message;
+        const j = JSON.parse(txt), pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: eUB64(j.i) }, L.k, eUB64(j.d));
+        const P = JSON.parse(new TextDecoder().decode(await eGz(new Uint8Array(pt), true)));
+        if (!(P.t > (get('salud-espejo-t') || 0))) { put('salud-espejo-id', m.id); espEstado = ''; break; }
+        await espejoAplica(P, m.id); return;
+      } catch (e) {}
+    }
+  } catch (e) {}
+}
+async function espejoAplica(P, id) {
+  /* primero se cierran Mi sueño y Mi sol (para que no vuelvan a guardar lo viejo encima) */
+  for (const f of ['v-sueno', 'v-sol']) await new Promise(r => { const el = $(f); el.addEventListener('load', r, { once: true }); el.src = 'about:blank'; setTimeout(r, 2000); });
+  const J = x => { try { return JSON.parse(x); } catch (e) { return undefined; } };
+  for (const [k, v] of Object.entries(P.o || {})) {
+    if (!ES_SI.test(k) || ES_NO.test(k) || typeof v !== 'string') continue;
+    const cur = localStorage.getItem(k), A = cur == null ? undefined : J(cur), B = J(v);
+    try { localStorage.setItem(k, A === undefined || B === undefined ? v : JSON.stringify(mezclar(A, B))); } catch (e) {}
+  }
+  put('salud-espejo-t', P.t); put('salud-espejo-id', id); put('salud-llego', P.t);
+  location.replace(location.pathname + '?tab=' + tab);
+}
+/* juntar sin borrar: listas sin repetir y ordenadas, objetos campo por campo; lo del iPhone gana en los valores sueltos */
+function mezclar(a, b) {
+  const first = x => Array.isArray(x) ? first(x[0]) : (x && typeof x === 'object') ? (x.t || x.e || x.at || 0) : x;
+  if (a === undefined || a === null) return b;
+  if (b === undefined || b === null) return a;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const all = a.concat(b), prim = all.every(x => x === null || typeof x !== 'object'), marcas = all.length && all.every(x => typeof x === 'number' && x > 1e11);
+    if (prim && !marcas && a.length <= 4 && b.length <= 4) return b;
+    const seen = new Set(), out = []; for (const x of all) { const s = JSON.stringify(x); if (!seen.has(s)) { seen.add(s); out.push(x); } }
+    if (out.every(x => typeof first(x) === 'number')) out.sort((x, y) => first(x) - first(y));
+    return out;
+  }
+  if (typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+    const o = { ...a }; for (const k in b) o[k] = k in a ? ((k === 'v' || k === 'loadedAt' || k === 'at') && typeof a[k] === 'number' && typeof b[k] === 'number' ? Math.max(a[k], b[k]) : mezclar(a[k], b[k])) : b[k];
+    return o;
+  }
+  return b;
+}
+/* uso de esta PC (lo anota el ícono de la bandeja y lo manda cifrado con un secreto que solo tiene esta PC) */
+{
+  const h = location.hash.match(/[#&]pck=([A-Za-z0-9_-]{40,})/);
+  if (h) { put('salud-pc-secreto', h[1]); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+}
+let pcuAt = 0;
+async function pcUso(forzar) {
+  const sec = get('salud-pc-secreto'); if (!sec || !ES_PC || (!forzar && Date.now() - pcuAt < 2 * 60000)) return;
+  pcuAt = Date.now();
+  try {
+    const E = await enlaceJ(); if (!E || !E.t) return;
+    const r = await fetch(`https://ntfy.sh/${E.t}-pcuso/json?poll=1&since=48h`, { cache: 'no-store' }); if (!r.ok) return;
+    const ms = (await r.text()).split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(m => m && m.event === 'message').sort((a, b) => b.time - a.time);
+    const S = eUB64(sec), hk = await crypto.subtle.importKey('raw', S.slice(32, 64), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']), ak = await crypto.subtle.importKey('raw', S.slice(0, 32), { name: 'AES-CBC' }, false, ['decrypt']);
+    for (const m of ms.slice(0, 6)) {
+      try {
+        const j = JSON.parse(m.message), iv = eUB64(j.i), ct = eUB64(j.d), msg = new Uint8Array(iv.length + ct.length); msg.set(iv); msg.set(ct, iv.length);
+        if (!await crypto.subtle.verify('HMAC', hk, eUB64(j.m), msg)) continue;
+        const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, ak, ct)));
+        const cut = Date.now() / 1000 - 4 * 86400, add = (o.x || []).map(x => (o.b + x) * 60);
+        const U = [...new Set((get('salud-pc-uso') || []).concat(add))].filter(t => t > cut).sort((a, b) => a - b);
+        put('salud-pc-uso', U); if (tab === 'sentado' || tab === 'panel') draw(tab); else badges();
+        break;
+      } catch (e) {}
+    }
+  } catch (e) {}
+}
+setInterval(() => { if (document.hidden) return; espejoManda(); espejoRecibe(); pcUso(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { espejoRecibe(true); pcUso(true); } });
+setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000);
+
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-i';
+const VER = '2026-12-19-k';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

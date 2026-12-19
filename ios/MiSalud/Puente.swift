@@ -134,6 +134,21 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
             Control.revisar(forzar: true) { [weak self] _ in self?.controlCambio() }
             sincronizar(forzar: true)
         }
+        /* la copia cifrada de tus datos para la PC: la sube la app (el buzón no acepta envíos directos de páginas web) */
+        if let d = message.body as? [String: Any], let t = d["subir"] as? String, let datos = d["datos"] as? String,
+           t.range(of: "^misueno-[a-z0-9]{8,40}-espejo$", options: .regularExpression) != nil,
+           let url = URL(string: "https://ntfy.sh/" + t) {
+            var r = URLRequest(url: url)
+            r.httpMethod = "PUT"
+            r.httpBody = datos.data(using: .utf8)
+            r.setValue("espejo.json", forHTTPHeaderField: "Filename")
+            r.setValue("MiSaludApp", forHTTPHeaderField: "User-Agent")
+            r.timeoutInterval = 90
+            URLSession.shared.dataTask(with: r) { [weak self] _, resp, _ in
+                let c = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                DispatchQueue.main.async { self?.web?.evaluateJavaScript("window.__miSaludSubido&&window.__miSaludSubido(\(c))", completionHandler: nil) }
+            }.resume()
+        }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
