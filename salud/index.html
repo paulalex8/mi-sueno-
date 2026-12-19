@@ -307,7 +307,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-q';
+const VSUB = '2026-12-19-r';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -991,6 +991,12 @@ function badges(R) {
    nadie más puede leerla ni meter datos falsos. Todo pasa por el buzón (ntfy) que ya usa tu PC. */
 const ES_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const ES_PC = !ES_IOS && !/Android|Mobi/.test(navigator.userAgent);
+/* PC prendida: mientras Mi salud está abierta en la PC (el ícono de la bandeja la abre minimizada al prender) se anota cada minuto.
+   Mi sol lo usa para saber que estás en casa. */
+if (ES_PC) {
+  const pcOn = () => { const t = Math.floor(Date.now() / 1000), L = get('salud-pc-on') || [], z = L.at(-1); if (z && t - z[1] < 180) z[1] = t; else L.push([t, t]); put('salud-pc-on', L.filter(x => x[1] >= t - 10 * 86400)); };
+  pcOn(); setInterval(pcOn, 60000);
+}
 const ES_SI = /^(mi-sueno|sol-|salud-)/, ES_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-|salud-tab|mi-salud-pasado)/;
 let enlC = null;
 async function enlaceJ() {
@@ -1282,7 +1288,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-q';
+const VER = '2026-12-19-r';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
