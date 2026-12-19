@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi salud</title>
+<meta name="theme-color" content="#120a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi salud">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#120a22;--card:#1d1233;--card2:#26183f;--line:#3a2a5c;--ink:#f6f1ff;--mut:#b6a8d6;--uv:#b14cff;--ok:#4eb400;--mid:#f2a900;--bad:#e0332e;--tab:74px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#views{position:fixed;left:0;right:0;top:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom))}
+.view{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;pointer-events:none;background:var(--bg)}
+.view.on{visibility:visible;pointer-events:auto}
+.nat{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(16px + env(safe-area-inset-top)) 16px 28px;overscroll-behavior:contain}
+.nat>*{max-width:680px;margin-left:auto;margin-right:auto}
+#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tab) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;overflow-x:auto;scrollbar-width:none;background:rgba(18,10,34,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:10}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:0 0 auto;min-width:76px;height:var(--tab);display:grid;place-items:center;align-content:center;gap:2px;background:none;color:var(--mut);font-size:12px;font-weight:600;position:relative}
+#tabs button i{font-style:normal;font-size:24px;line-height:1}
+#tabs button.on{color:var(--ink)}
+#tabs button.on::before{content:"";position:absolute;top:0;left:18px;right:18px;height:3px;border-radius:0 0 3px 3px;background:var(--uv);box-shadow:0 0 12px var(--uv)}
+#tabs button b{position:absolute;top:9px;right:16px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg)}
+h1{font-size:30px;font-weight:900;margin:0 0 4px;line-height:1.1}
+h2{font-size:19px;margin:22px 0 8px}
+h3{margin:0 0 4px;font-size:15px}
+p{margin:0}
+.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.hero{display:grid;gap:8px;margin-bottom:14px}
+.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.big b{font-size:64px;font-weight:900;line-height:1;letter-spacing:-1px}
+.big span{font-size:18px;color:var(--mut);font-weight:600}
+.chip{display:inline-block;justify-self:start;font-size:15px;font-weight:800;padding:5px 14px;border-radius:999px;color:#fff}
+.chip.l1{color:#2a1a00}
+.tips{display:grid;gap:10px;margin:12px 0}
+.tips>div{border-radius:16px;padding:12px 14px;background:var(--card2);border-left:5px solid var(--c,var(--line))}
+.tips h3{font-size:14px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.esc{display:grid;gap:6px}
+.esc div{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:6px 4px;border-radius:10px}
+.esc div.yo{background:rgba(255,255,255,.07);font-weight:700}
+.esc i{width:14px;height:14px;border-radius:4px}
+.esc small{color:var(--mut);text-align:end}
+svg.ch{display:block;width:100%;height:auto}
+svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--card2);border-radius:14px;padding:10px 12px;display:grid}
+.stat b{font-size:22px;font-weight:800;line-height:1.15}.stat small{font-size:12px;color:var(--mut)}
+#map{height:320px;border-radius:16px;overflow:hidden;background:#24183a}
+.leaflet-container{font:12px Outfit,system-ui}
+/* panel */
+.score{display:grid;place-items:center;gap:4px;margin:6px 0 16px}
+.ring{position:relative;width:190px;height:190px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-items:center;align-content:center}
+.ring b{font-size:58px;font-weight:900;line-height:1}
+.ring small{color:var(--mut);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:start;display:grid;gap:2px;border-left:5px solid var(--c)}
+.tile i{font-style:normal;font-size:22px}
+.tile b{font-size:20px;font-weight:800}
+.tile small{color:var(--mut);font-size:12px}
+.tile em{font-style:normal;font-size:12px;font-weight:800;color:var(--c)}
+.mejor{display:grid;gap:8px}
+.mejor div{background:var(--card2);border-radius:14px;padding:10px 12px;border-left:5px solid var(--c)}
+/* formularios */
+.form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.form input{flex:1 1 120px;min-width:0;font:18px Outfit,system-ui;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn{background:var(--uv);color:#fff;font-weight:800;padding:12px 18px;border-radius:14px;min-height:48px}
+.btn.sec{background:var(--card2);color:var(--ink)}
+.cafes{display:flex;flex-wrap:wrap;gap:8px}
+.cafes button{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:9px 12px;text-align:start;display:grid;line-height:1.2}
+.cafes button small{color:var(--mut);font-size:12px}
+.lst{display:grid;gap:6px}
+.lst div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:8px 12px;font-size:15px}
+.lst button{background:none;color:var(--mut);font-size:18px;padding:0 4px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut);margin-top:6px}.leg span{display:flex;align-items:center;gap:5px}.leg i{width:10px;height:10px;border-radius:3px}
+.foot{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<main id="views">
+  <section class="view nat" id="v-panel"></section>
+  <iframe class="view" id="v-sueno" title="Sueño" allow="geolocation"></iframe>
+  <iframe class="view" id="v-sol" title="Rayos UV" allow="geolocation; accelerometer; gyroscope"></iframe>
+  <section class="view nat" id="v-caminar"></section>
+  <section class="view nat" id="v-aire"></section>
+  <section class="view nat" id="v-calor"></section>
+  <section class="view nat" id="v-peso"></section>
+  <section class="view nat" id="v-cafe"></section>
+  <section class="view nat" id="v-sentado"></section>
+</main>
+<nav id="tabs" aria-label="Secciones"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+/* ================= base ================= */
+const $ = id => document.getElementById(id);
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const pad = n => String(n).padStart(2, '0');
+const DK = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => DK(new Date());
+const k0 = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+const addDay = (k, n) => { const d = new Date(k0(k)); d.setDate(d.getDate() + n); return DK(d); };
+const ft = t => { const d = new Date(t), h = d.getHours(); return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'am' : 'pm'}`; };
+const hmin = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`; };
+const num = v => Math.round(v).toLocaleString('es-MX');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+/* semáforo: 0 sin riesgo, 1 medio, 2 riesgo */
+const LV = [{ c: '#4eb400', n: 'Sin riesgo' }, { c: '#f2a900', n: 'Medio' }, { c: '#e0332e', n: 'Riesgo' }];
+const chip = (l, txt) => `<span class="chip ${l === 1 ? 'l1' : ''}" style="background:${LV[l].c}">${txt || LV[l].n}</span>`;
+const hero = (t, val, unit, l, sub, chipTxt) => `<div class="hero"><h1>${t}</h1><div class="big"><b>${val}</b><span>${unit}</span></div>${l == null ? '' : chip(l, chipTxt)}${sub ? `<p class="mut">${sub}</p>` : ''}</div>`;
+const tips = (l, fis, sal) => `<div class="tips"><div style="--c:${LV[l ?? 0].c}"><h3>Para tu físico</h3><p>${fis}</p></div><div style="--c:${LV[l ?? 0].c}"><h3>Para tu salud</h3><p>${sal}</p></div></div>`;
+const escala = (rows, yo) => `<h2>Escala</h2><div class="card esc">${rows.map(([l, r, n], i) => `<div class="${i === yo ? 'yo' : ''}"><i style="background:${typeof l === 'number' ? LV[l].c : l}"></i><span>${r}</span><small>${n}</small></div>`).join('')}</div>`;
+const pos = () => get('sol-pos') || { lat: 19.363, lon: -99.02 };
+
+/* ================= datos que ya tienes (mismo sitio: Mi sueño y Mi sol) ================= */
+const fondo = () => get('sol-fondo') || { u: [], p: [] };
+const suenoSt = () => get('mi-sueno-v2') || { ev: [], app: {}, days: {}, cfg: { ini: '23:00' } };
+/* pasos por minuto de un día: si el iPhone y el reloj cuentan la misma caminata, se toma el mayor, no se suman */
+function pasosMin(k) {
+  const s0 = k0(k), s1 = s0 + 864e5, A = new Float32Array(1440);
+  for (const [a, b, n] of fondo().p) {
+    const A0 = a * 1000, B0 = Math.max(b * 1000, A0 + 60000); if (B0 <= s0 || A0 >= s1) continue;
+    const r = n / ((B0 - A0) / 60000);
+    for (let m = Math.max(0, Math.floor((A0 - s0) / 60000)); m < Math.min(1440, Math.ceil((B0 - s0) / 60000)); m++) A[m] = Math.max(A[m], r);
+  }
+  return A;
+}
+const pasosDia = k => pasosMin(k).reduce((a, v) => a + v, 0);
+const hayPasos = () => fondo().p.length > 0;
+
+/* ================= pestañas ================= */
+const TABS = [['panel', '📊', 'Panel'], ['sueno', '🌙', 'Sueño'], ['sol', '☀️', 'Rayos UV'], ['caminar', '👟', 'Caminar'], ['aire', '🌫️', 'Aire'], ['calor', '🌡️', 'Calor'], ['peso', '⚖️', 'Peso'], ['cafe', '☕', 'Cafeína'], ['sentado', '🪑', 'Sentado']];
+let tab = get('salud-tab') || 'panel'; if (!TABS.some(t => t[0] === tab)) tab = 'panel';
+$('tabs').innerHTML = TABS.map(([id, ic, n]) => `<button data-t="${id}" aria-label="${n}"><i>${ic}</i>${n}<b hidden></b></button>`).join('');
+function go(t) {
+  tab = t; put('salud-tab', t);
+  for (const [id] of TABS) { $('v-' + id).classList.toggle('on', id === t); $('tabs').querySelector(`[data-t="${id}"]`).classList.toggle('on', id === t); }
+  $('tabs').querySelector(`[data-t="${t}"]`).scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  draw(t);
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); });
+
+/* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
+let sSueno = '../', sSol = '../sol/';
+{
+  const h = location.hash;
+  if (h.startsWith('#h=')) {
+    let t = h.slice(3); try { t = decodeURIComponent(t); } catch (e) {}
+    const parte = n => { const m = t.match(new RegExp(`##${n}\\s*\\n([\\s\\S]*?)(?=\\n##\\w+\\s*\\n|$)`)); return m ? m[1].trim() : ''; };
+    const su = parte('sueno'), so = parte('sol');
+    if (su) sSueno = '../#d=' + encodeURIComponent(su);
+    if (so) sSol = '../sol/#s=' + encodeURIComponent(so);
+    put('salud-llego', Date.now());
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+}
+$('v-sueno').src = sSueno; $('v-sol').src = sSol;
+for (const f of ['v-sueno', 'v-sol']) $(f).addEventListener('load', () => setTimeout(() => draw(tab), 1500));
+
+/* ================= aire y calor (Open-Meteo, donde estás) ================= */
+let aire = null, calor = null, wxAt = 0;
+async function clima(force) {
+  if (!force && Date.now() - wxAt < 15 * 60000) return; wxAt = Date.now();
+  const p = pos(), q = `latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}&timezone=auto&forecast_days=2`;
+  try { aire = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=us_aqi,pm2_5,ozone`)).json(); } catch (e) {}
+  try { calor = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,relative_humidity_2m&hourly=apparent_temperature,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min`)).json(); } catch (e) {}
+  draw(tab);
+}
+const lt = s => { const [d, h] = s.split('T'), [y, m, dd] = d.split('-').map(Number), [H, M] = h.split(':').map(Number); return new Date(y, m - 1, dd, H, M).getTime(); };
+function horas(j, key) { if (!j?.hourly?.[key]) return []; return j.hourly.time.map((t, i) => [lt(t), j.hourly[key][i]]).filter(x => x[1] != null); }
+
+/* ================= gráficas ================= */
+/* barras de 24 h (o de días): vals [[etiqueta, valor, color]] */
+function barras(vals, { H = 170, max, meta, metaTxt, ahora, fmt = v => num(v), cada = 3 } = {}) {
+  const W = 360, L = 6, R = 6, T = 22, B = 24, n = vals.length, bw = (W - L - R) / n, mx = max || Math.max(1, ...vals.map(v => v[1]), meta || 0) * 1.1;
+  const y = v => T + (1 - Math.min(v, mx) / mx) * (H - T - B);
+  let g = '';
+  if (meta) g += `<line x1="${L}" x2="${W - R}" y1="${y(meta)}" y2="${y(meta)}" stroke="#fff" stroke-opacity=".5" stroke-dasharray="4 4"/><text x="${W - R}" y="${y(meta) - 5}" text-anchor="end" style="fill:#fff;font-weight:700">${metaTxt || ''}</text>`;
+  vals.forEach(([lab, v, c], i) => {
+    const x = L + i * bw, h = Math.max(v > 0 ? 2 : 0, y(0) - y(v));
+    g += `<rect x="${(x + bw * .12).toFixed(1)}" y="${(y(0) - h).toFixed(1)}" width="${(bw * .76).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, bw * .25).toFixed(1)}" fill="${c}"/>`;
+    if (lab !== '' && i % cada === 0) g += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${lab}</text>`;
+  });
+  if (ahora != null) { const x = L + (ahora + .5) * bw; g += `<line x1="${x}" x2="${x}" y1="${T - 6}" y2="${y(0)}" stroke="#fff" stroke-width="2"/><text x="${Math.min(W - 22, Math.max(22, x))}" y="${T - 9}" text-anchor="middle" style="fill:#fff;font-weight:800">Ahora</text>`; }
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+/* línea con banda sana: pts [[t, v]] */
+function linea(pts, { H = 200, banda, bandaTxt, fmtY = v => v.toFixed(1), fmtX, col = '#b14cff' } = {}) {
+  if (pts.length < 1) return '<p class="mut">Todavía sin datos.</p>';
+  const W = 360, L = 40, R = 10, T = 16, B = 26, xs = pts.map(p => p[0]), vs = pts.map(p => p[1]);
+  let lo = Math.min(...vs, banda ? banda[0] : Infinity), hi = Math.max(...vs, banda ? banda[1] : -Infinity); const pd = (hi - lo) * .15 || 1; lo -= pd; hi += pd;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 1), x = t => L + (t - x0) / (x1 - x0) * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let g = '';
+  if (banda) g += `<rect x="${L}" y="${y(banda[1])}" width="${W - L - R}" height="${y(banda[0]) - y(banda[1])}" fill="#4eb400" opacity=".16"/><text x="${L + 4}" y="${y(banda[1]) + 13}" style="fill:#7fd13b;font-weight:700">${bandaTxt || ''}</text>`;
+  for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; g += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmtY(v)}</text><line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-opacity=".5"/>`; }
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('');
+  g += `<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>` + pts.map(p => `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="3.5" fill="${col}"/>`).join('');
+  if (fmtX) g += `<text x="${L}" y="${H - 6}">${fmtX(x0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${fmtX(x1)}</text>`;
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+const hLab = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
+
+/* ================= CAMINAR: pasos contados + la ruta que agarraste ================= */
+const META = 8000;
+const nivelPasos = (p, k) => { const prog = k === today() ? Math.min(1, Math.max(.2, (new Date().getHours() - 6) / 15)) : 1; return p >= META * prog ? 0 : p >= 5000 * prog ? 1 : 2; };
+function evalCaminar() { if (!hayPasos()) return null; const k = today(), p = pasosDia(k); return { v: num(p), u: 'pasos hoy', l: nivelPasos(p, k), p }; }
+let mapa = null, capa = null;
+function vCaminar() {
+  const k = today(), A = pasosMin(k), p = A.reduce((a, v) => a + v, 0), l = nivelPasos(p, k), hn = new Date().getHours();
+  const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
+  const sem = Array.from({ length: 7 }, (_, i) => { const d = addDay(k, i - 6), v = pasosDia(d); return [DIAS[new Date(k0(d)).getDay()], v, LV[nivelPasos(v, d === k ? k : 'x')].c]; });
+  const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0);
+  let h = hero('Caminar', num(p), 'pasos hoy', hayPasos() ? l : null, hayPasos() ? (p >= META ? '¡Ya llegaste a tu meta de 8,000!' : `Te faltan ${num(META - p)} para 8,000 · ${hmin(caminado)} caminando`) : 'Los pasos llegan de Salud cuando abres Mi salud con el atajo.');
+  h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
+  h += `<div class="card"><h3>Últimos 7 días</h3>${barras(sem, { meta: META, metaTxt: 'Meta 8,000', cada: 1 })}</div>`;
+  h += `<h2>La ruta que agarraste hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
+  h += tips(l, 'Caminar mejora la circulación, que se nota en el color de tu piel, y tonifica piernas y glúteos. Caminar a la sombra o temprano te cuida del sol.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes.');
+  h += escala([[0, '8,000 pasos o más', 'Activo'], [1, '5,000 a 7,999', 'Poco activo'], [2, 'Menos de 5,000', 'Sedentario']], l);
+  h += '<p class="foot">Durante el día la meta se compara con lo que va del día.</p>';
+  $('v-caminar').innerHTML = h;
+  ruta(k);
+}
+function ruta(k) {
+  if (!window.L) { $('mapT').textContent = 'No se pudo cargar el mapa.'; return; }
+  const s0 = k0(k) / 1000, A = pasosMin(k), casa = get('sol-casa');
+  const P = fondo().u.filter(x => x[0] >= s0 && x[0] < s0 + 86400 && x[1] != null).map(x => ({ t: x[0] * 1000, lat: x[1], lon: x[2] }));
+  for (const q of get('sol-lugares') || []) if (q.t >= s0 * 1000 && q.t < (s0 + 86400) * 1000) P.push({ t: q.t, lat: q.lat, lon: q.lon });
+  const vivo = (get('sol-expo') || {})[k]; if (vivo && vivo.w && vivo.p) { /* camino medido con la app abierta */ vivo.p.forEach((q, i) => P.push({ t: (vivo.w[0]?.[0] || s0 * 1000) + i, lat: q[0], lon: q[1], w: 1 })); }
+  P.sort((a, b) => a.t - b.t);
+  const el = $('map');
+  if (mapa) { mapa.remove(); mapa = null; }
+  const c = P.length ? [P.at(-1).lat, P.at(-1).lon] : [pos().lat, pos().lon];
+  mapa = L.map(el, { zoomControl: false, attributionControl: true }).setView(c, 15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
+  if (casa) L.circleMarker([casa.lat, casa.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#4eb400', fillOpacity: 1 }).addTo(mapa).bindTooltip('Casa');
+  if (!P.length) { $('mapT').textContent = 'Todavía no hay ubicaciones de hoy. Se llenan con "Sol registro" y cuando usas la pestaña Rayos UV.'; return; }
+  const camina = t => { const m = Math.floor((t - k0(k)) / 60000); let s = 0; for (let i = Math.max(0, m - 5); i <= Math.min(1439, m + 5); i++) s += A[i]; return s >= 300; };
+  const ll = [];
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], w = a.w || camina((a.t + b.t) / 2); L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: w ? '#ff4fd8' : '#8fb0ff', weight: w ? 6 : 4, opacity: .9 }).addTo(mapa); }
+  for (const q of P) ll.push([q.lat, q.lon]);
+  L.circleMarker(ll[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#b14cff', fillOpacity: 1 }).addTo(mapa).bindTooltip('Inicio ' + ft(P[0].t));
+  L.circleMarker(ll.at(-1), { radius: 7, color: '#fff', weight: 2, fillColor: '#ff4fd8', fillOpacity: 1 }).addTo(mapa).bindTooltip('Última ' + ft(P.at(-1).t));
+  if (ll.length > 1) mapa.fitBounds(ll, { padding: [24, 24], maxZoom: 17 });
+  let km = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; km += Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180)) * 111; }
+  $('mapT').textContent = `${P.length} puntos de ${ft(P[0].t)} a ${ft(P.at(-1).t)} · unos ${km.toFixed(1)} km en total`;
+}
+
+/* ================= AIRE ================= */
+const AQ = [[50, 0, '#4eb400', 'Buena'], [100, 1, '#f2d500', 'Aceptable'], [150, 2, '#f88700', 'Dañina para sensibles'], [200, 2, '#e0332e', 'Dañina'], [300, 2, '#8f3f97', 'Muy dañina'], [1e9, 2, '#7e0023', 'Peligrosa']];
+const aqCat = v => AQ.find(a => v <= a[0]);
+function evalAire() { const v = aire?.current?.us_aqi; if (v == null) return null; const c = aqCat(v); return { v: Math.round(v), u: 'AQI', l: c[1], n: c[3] }; }
+function vAire() {
+  const e = evalAire();
+  if (!e) { $('v-aire').innerHTML = hero('Calidad del aire', '–', '', null, 'Cargando la calidad del aire de donde estás…'); return; }
+  const c = aire.current, k = today(), hs = horas(aire, 'us_aqi').filter(x => DK(new Date(x[0])) === k), hn = new Date().getHours();
+  const bars = Array.from({ length: 24 }, (_, h) => { const x = hs.find(q => new Date(q[0]).getHours() === h); const v = x ? x[1] : 0; return [hLab(h), v, aqCat(v)[2]]; });
+  const futuro = hs.filter(x => x[0] > Date.now() && new Date(x[0]).getHours() <= 21), mejor = futuro.length ? futuro.reduce((a, b) => (b[1] < a[1] ? b : a)) : null;
+  let h = hero('Calidad del aire', e.v, 'AQI', e.l, `${aqCat(e.v)[3]}${mejor ? ` · mejor hora para salir hoy: ${ft(mejor[0])} (${Math.round(mejor[1])})` : ''}`, aqCat(e.v)[3]);
+  h += `<div class="row3" style="margin-bottom:12px"><div class="stat"><b>${Math.round(c.pm2_5)}</b><small>PM2.5 µg/m³</small></div><div class="stat"><b>${Math.round(c.ozone)}</b><small>Ozono µg/m³</small></div><div class="stat"><b>${Math.round(c.pm10)}</b><small>PM10 µg/m³</small></div></div>`;
+  h += `<div class="card"><h3>El aire hoy, hora por hora</h3>${barras(bars, { ahora: hn, max: Math.max(160, ...bars.map(b => b[1])) })}</div>`;
+  const fis = e.l === 0 ? 'Aire limpio: buen día para estar afuera (cuidándote del sol).' : 'Las partículas finas (PM2.5) y el ozono oxidan la piel: salen manchas, se ve opaca y aparecen arrugas antes. Lávate la cara al llegar a casa y en la noche.';
+  const sal = e.l === 0 ? 'Sin riesgo para tus pulmones.' : e.v <= 100 ? 'Aceptable. Si notas ardor de ojos o garganta, evita hacer ejercicio afuera en las horas amarillas.' : 'Irrita pulmones, garganta y ojos. No hagas ejercicio afuera; si tienes que salir mucho rato, un cubrebocas N95 ayuda.';
+  h += tips(e.l, fis, sal);
+  h += escala(AQ.map(([m, l, col, n], i) => [col, i === 0 ? '0 a 50' : i === 5 ? 'Más de 300' : `${AQ[i - 1][0] + 1} a ${m}`, n]), AQ.findIndex(a => e.v <= a[0]));
+  h += '<p class="foot">Índice de calidad del aire (escala de EE. UU.) · Datos: Open-Meteo / CAMS</p>';
+  $('v-aire').innerHTML = h;
+}
+
+/* ================= CALOR ================= */
+const nivelCalor = t => t >= 32 ? 2 : t >= 27 ? 1 : 0;
+function evalCalor() { const t = calor?.current?.apparent_temperature; if (t == null) return null; return { v: Math.round(t) + '°', u: 'se siente', l: nivelCalor(t), t }; }
+function vCalor() {
+  const e = evalCalor();
+  if (!e) { $('v-calor').innerHTML = hero('Calor', '–', '', null, 'Cargando la temperatura de donde estás…'); return; }
+  const c = calor.current, k = today(), hn = new Date().getHours(), hs = horas(calor, 'apparent_temperature').filter(x => DK(new Date(x[0])) === k);
+  const col = t => t >= 32 ? '#e0332e' : t >= 27 ? '#f2a900' : t >= 15 ? '#4eb400' : '#5ea2ff';
+  const bars = Array.from({ length: 24 }, (_, h) => { const x = hs.find(q => new Date(q[0]).getHours() === h); const v = x ? x[1] : 0; return [hLab(h), Math.max(0, v), col(v)]; });
+  const max = calor.daily?.temperature_2m_max?.[0], min = calor.daily?.temperature_2m_min?.[0], hum = c.relative_humidity_2m, frio = e.t < 10, seco = hum < 30;
+  let h = hero('Calor', e.v, `se siente · ${Math.round(c.temperature_2m)}° real`, e.l, `Hoy de ${Math.round(min)}° a ${Math.round(max)}° · humedad ${hum}%`);
+  h += `<div class="card"><h3>Sensación térmica hoy</h3>${barras(bars, { ahora: hn, max: Math.max(36, ...bars.map(b => b[1])), meta: 27, metaTxt: '27° precaución' })}<div class="leg"><span><i style="background:#5ea2ff"></i>Frío</span><span><i style="background:#4eb400"></i>Agradable</span><span><i style="background:#f2a900"></i>Precaución</span><span><i style="background:#e0332e"></i>Riesgo</span></div></div>`;
+  const fis = e.l ? 'Con calor sudas más: más grasa en la cara y más brotes. Lávate la cara al llegar y usa bloqueador ligero que no tape poros.' : frio || seco ? `El ${frio ? 'frío' : 'aire'} ${seco ? 'seco ' : ''}reseca piel y labios: usa crema humectante y bálsamo de labios.` : 'Temperatura agradable para tu piel.';
+  const sal = e.l === 2 ? 'Riesgo de deshidratación y golpe de calor: toma agua seguido, busca sombra y evita esfuerzo fuerte al mediodía.' : e.l ? 'Toma agua seguido aunque no tengas sed.' : frio ? 'Abrígate al salir; el cambio brusco de temperatura baja las defensas.' : 'Sin riesgo por calor.';
+  h += tips(e.l, fis, sal);
+  h += escala([[0, 'Menos de 27°', 'Sin riesgo'], [1, '27° a 31°', 'Precaución'], [2, '32° a 40°', 'Riesgo'], [2, '41° o más', 'Peligro']], e.t >= 41 ? 3 : e.l);
+  h += '<p class="foot">Sensación térmica (temperatura + humedad + viento) · Datos: Open-Meteo</p>';
+  $('v-calor').innerHTML = h;
+}
+
+/* ================= PESO ================= */
+let peso = get('salud-peso') || [], altura = get('salud-altura') || null;
+const imcCat = i => i < 17 ? [2, 'Muy bajo'] : i < 18.5 ? [1, 'Bajo'] : i < 25 ? [0, 'Normal'] : i < 30 ? [1, 'Sobrepeso'] : [2, 'Obesidad'];
+function evalPeso() { const w = peso.at(-1); if (!w || !altura) return null; const i = w[1] / (altura / 100) ** 2, c = imcCat(i); return { v: i.toFixed(1), u: 'IMC', l: c[0], n: c[1] }; }
+function vPeso() {
+  const w = peso.at(-1), e = evalPeso();
+  let h = hero('Peso', w ? w[1].toFixed(1) : '–', 'kg', e ? e.l : null, e ? `IMC ${e.v} · ${e.n}` : 'Anota tu peso y tu estatura para ver tu IMC.', e?.n);
+  h += `<div class="card"><h3>Anotar</h3><div class="form"><input id="pKg" type="number" inputmode="decimal" step="0.1" placeholder="Peso en kg"><button class="btn" id="pOk">Guardar</button></div>
+    <div class="form" style="margin-top:8px"><input id="pCm" type="number" inputmode="numeric" placeholder="Estatura en cm" value="${altura || ''}"><button class="btn sec" id="pAl">Guardar estatura</button></div></div>`;
+  if (peso.length) {
+    const ult = peso.slice(-60), m = altura / 100, banda = altura ? [18.5 * m * m, 24.9 * m * m] : null;
+    const prev = peso.filter(x => x[0] <= w[0] - 6 * 864e5).at(-1), dif = prev ? w[1] - prev[1] : null;
+    h += `<div class="card"><h3>Tu peso</h3>${linea(ult.map(x => [x[0], x[1]]), { banda, bandaTxt: 'Peso sano para tu estatura', fmtX: t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) })}
+      ${dif != null ? `<p class="mut" style="margin-top:6px">En la última semana: <b style="color:var(--ink)">${dif > 0 ? '+' : ''}${dif.toFixed(1)} kg</b>${Math.abs(dif) > 1 ? ' · un cambio de más de 1 kg por semana es rápido' : ''}</p>` : ''}</div>`;
+    h += `<div class="card lst">${peso.slice(-5).reverse().map(x => `<div><span>${new Date(x[0]).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} · ${ft(x[0])}</span><b>${x[1].toFixed(1)} kg</b><button data-del="${x[0]}" aria-label="Borrar">✕</button></div>`).join('')}</div>`;
+  }
+  h += tips(e?.l ?? 0, 'El IMC no distingue músculo de grasa: si haces pesas puede salir alto aunque estés marcado. Lo que más cambia cómo te ves es la constancia en ejercicio, sueño y comida, no la báscula de un día.', 'Un IMC de 18.5 a 24.9 es el rango sano. Fuera de ahí sube el riesgo de presión alta, diabetes y problemas de articulaciones. Si cambias mucho de peso sin buscarlo, coméntalo con tu médico.');
+  h += escala([[2, 'Menos de 17', 'Muy bajo'], [1, '17 a 18.4', 'Bajo'], [0, '18.5 a 24.9', 'Normal'], [1, '25 a 29.9', 'Sobrepeso'], [2, '30 o más', 'Obesidad']], e ? [17, 18.5, 25, 30, 1e9].findIndex(x => +e.v < x) : -1);
+  $('v-peso').innerHTML = h;
+  $('pOk').onclick = () => { const v = parseFloat(String($('pKg').value).replace(',', '.')); if (!(v > 20 && v < 400)) return; peso.push([Date.now(), v]); peso = peso.slice(-400); put('salud-peso', peso); vPeso(); };
+  $('pAl').onclick = () => { const v = parseFloat($('pCm').value); if (!(v > 100 && v < 250)) return; altura = v; put('salud-altura', v); vPeso(); };
+  $('v-peso').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { peso = peso.filter(x => x[0] !== +b.dataset.del); put('salud-peso', peso); vPeso(); });
+}
+
+/* ================= CAFEÍNA ================= */
+let cafe = get('salud-cafe') || [];
+const BEB = [['Café americano', 95], ['Café de olla', 80], ['Espresso', 63], ['Capuchino o latte', 63], ['Coca-Cola lata', 34], ['Coca-Cola 600 ml', 57], ['Té negro', 47], ['Té verde', 28], ['Red Bull', 80], ['Monster', 160], ['Chocolate', 5]];
+const VIDA = 5 * 36e5; /* la cafeína baja a la mitad cada 5 horas */
+const dormir = () => { const [H, M] = ((suenoSt().cfg || {}).ini || '23:00').split(':').map(Number), d = new Date(); d.setHours(H, M, 0, 0); if (d.getTime() < Date.now() - 6 * 36e5) d.setDate(d.getDate() + 1); return d.getTime(); };
+const enCuerpo = t => cafe.reduce((a, [ti, mg]) => a + (ti <= t ? mg * Math.pow(.5, (t - ti) / VIDA) : 0), 0);
+function evalCafe() {
+  const s0 = k0(today()), hoy = cafe.filter(x => x[0] >= s0), mg = hoy.reduce((a, x) => a + x[1], 0), al = enCuerpo(dormir());
+  if (!hoy.length) return { v: '0', u: 'mg hoy', l: 0, mg, al };
+  const lt = mg > 400 ? 2 : mg > 200 ? 1 : 0, ls = al > 50 ? 2 : al >= 25 ? 1 : 0; return { v: num(mg), u: 'mg hoy', l: Math.max(lt, ls), mg, al, lt, ls };
+}
+function vCafe() {
+  const e = evalCafe(), s0 = k0(today()), hoy = cafe.filter(x => x[0] >= s0), bed = dormir(), corte = bed - 8 * 36e5;
+  let h = hero('Cafeína', e.v, 'mg hoy', e.l, `A tu hora de dormir (${ft(bed)}) vas a tener ${Math.round(e.al)} mg en el cuerpo · último café recomendado: ${ft(corte)}`);
+  h += `<div class="card"><h3>Agregar</h3><div class="cafes">${BEB.map(([n, mg]) => `<button data-mg="${mg}" data-n="${esc(n)}"><b>${n}</b><small>${mg} mg</small></button>`).join('')}</div>
+    <div class="form" style="margin-top:10px"><input id="cMg" type="number" inputmode="numeric" placeholder="Otra (mg)"><button class="btn sec" id="cOk">Agregar</button></div></div>`;
+  /* curva de la cafeína en tu cuerpo hoy */
+  const pts = []; for (let t = s0 + 6 * 36e5; t <= Math.max(bed, s0 + 24 * 36e5); t += 15 * 60000) pts.push([t, enCuerpo(t)]);
+  if (hoy.length) h += `<div class="card"><h3>Cafeína en tu cuerpo</h3>${linea(pts, { fmtY: v => Math.round(v) + '', fmtX: t => ft(t), col: '#c47a2c' })}<p class="mut" style="margin-top:4px">Línea de abajo a la derecha = tu hora de dormir. Ideal: menos de 25 mg a esa hora.</p></div>`;
+  if (hoy.length) h += `<div class="card lst">${hoy.slice().reverse().map(x => `<div><span>${ft(x[0])} · ${esc(x[2] || 'Bebida')}</span><b>${x[1]} mg</b><button data-del="${x[0]}" aria-label="Borrar">✕</button></div>`).join('')}</div>`;
+  h += tips(e.l, 'La cafeína tarde hace que duermas peor: ojeras, piel apagada e hinchazón en la mañana. Toma un vaso de agua por cada café.', 'Hasta 400 mg al día es seguro para un adulto sano. Más que eso puede dar palpitaciones, ansiedad, mala digestión y temblor.');
+  h += escala([[0, 'Hasta 200 mg al día', 'Sin riesgo'], [1, '201 a 400 mg', 'Medio'], [2, 'Más de 400 mg', 'Riesgo'], [1, '25 a 50 mg al dormir', 'Afecta tu sueño'], [2, 'Más de 50 mg al dormir', 'Te quita sueño profundo']], e.mg > 400 ? 2 : e.mg > 200 ? 1 : 0);
+  $('v-cafe').innerHTML = h;
+  const add = (mg, n) => { cafe.push([Date.now(), mg, n]); cafe = cafe.filter(x => x[0] > Date.now() - 31 * 864e5); put('salud-cafe', cafe); vCafe(); badges(); };
+  $('v-cafe').querySelectorAll('[data-mg]').forEach(b => b.onclick = () => add(+b.dataset.mg, b.dataset.n));
+  $('cOk').onclick = () => { const v = parseInt($('cMg').value); if (v > 0 && v < 1500) add(v, 'Otra'); };
+  $('v-cafe').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { cafe = cafe.filter(x => x[0] !== +b.dataset.del); put('salud-cafe', cafe); vCafe(); badges(); });
+}
+
+/* ================= TIEMPO SENTADO ================= */
+/* Despierto = desde que empiezas a usar el celular o la PC en la mañana hasta ahora. Moviéndote = minutos con pasos.
+   PC y Xbox vienen de Mi sueño; el auto, de Rayos UV. Lo demás despierto y sin pasos cuenta como sentado o quieto. */
+function sentadoDia(k) {
+  const s0 = k0(k), now = Date.now(), fin = Math.min(now, s0 + 864e5), st = suenoSt(), A = pasosMin(k);
+  const ev = (st.ev || []).map(v => v * 1000).filter(t => t >= s0 + 5 * 36e5 && t < fin).sort((a, b) => a - b);
+  if (!ev.length && !hayPasos()) return null;
+  const ini = Math.min(ev[0] ?? fin, ...Array.from(A.keys()).filter(m => A[m] > 0 && m >= 300).slice(0, 1).map(m => s0 + m * 60000));
+  const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000);
+  for (let m = Math.max(0, mi(ini)); m < Math.min(1440, mi(fin)); m++) M[m] = 'quieto';
+  for (const t of ev) { const nm = (st.app || {})[Math.round(t / 1000)]; if (nm === 'PC' || nm === 'Xbox') for (let m = Math.max(0, mi(t) - 10); m < Math.min(1440, mi(t)); m++) if (M[m]) M[m] = nm; }
+  for (const x of (get('sol-estados') || {})[k] || []) if (x[2] === 'auto' || x[2] === 'trafico') for (let m = Math.max(0, mi(x[0])); m < Math.min(1440, mi(x[1]) + 1); m++) if (M[m]) M[m] = 'auto';
+  for (let m = 0; m < 1440; m++) if (M[m] && A[m] >= 15) M[m] = 'mueve';
+  const cnt = { quieto: 0, PC: 0, Xbox: 0, auto: 0, mueve: 0 }; let racha = 0, cur = 0, rachas = 0;
+  for (let m = 0; m < 1440; m++) { const c = M[m]; if (!c) { cur = 0; continue; } cnt[c]++; if (c !== 'mueve') { cur++; racha = Math.max(racha, cur); if (cur === 61) rachas++; } else cur = 0; }
+  const sent = cnt.quieto + cnt.PC + cnt.Xbox + cnt.auto;
+  return { M, cnt, sent, racha, rachas, ini };
+}
+const nivelSent = (d, k) => { if (!d) return 0; const hrs = d.sent / 60, esc = k === today() ? Math.max(.4, Math.min(1, (Date.now() - d.ini) / (16 * 36e5))) : 1; return hrs > 8 * esc || d.racha > 120 ? 2 : hrs > 6 * esc || d.racha > 60 ? 1 : 0; };
+function evalSentado() { const d = sentadoDia(today()); if (!d) return null; return { v: hmin(d.sent), u: 'hoy', l: nivelSent(d, today()) }; }
+function vSentado() {
+  const k = today(), d = sentadoDia(k);
+  if (!d) { $('v-sentado').innerHTML = hero('Tiempo sentado', '–', '', null, 'Se calcula con tus pasos de Salud y con el uso de celular, PC y Xbox de Mi sueño.'); return; }
+  const l = nivelSent(d, k), COL = { quieto: '#8a7bb8', PC: '#5ea2ff', Xbox: '#2fbf71', auto: '#8a94a6', mueve: '#ff4fd8' };
+  let strip = '', W = 360, H = 64, x = m => 6 + m / 1440 * (W - 12), m0 = 0;
+  for (let m = 1; m <= 1440; m++) if (m === 1440 || d.M[m] !== d.M[m0]) { if (d.M[m0]) strip += `<rect x="${x(m0).toFixed(1)}" y="8" width="${Math.max(.8, x(m) - x(m0)).toFixed(1)}" height="34" fill="${COL[d.M[m0]]}"/>`; m0 = m; }
+  strip += [0, 6, 12, 18, 24].map(h => `<text x="${x(h * 60)}" y="${H - 6}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${hLab(h % 24)}</text>`).join('');
+  let h = hero('Tiempo sentado', hmin(d.sent), 'hoy', l, `Racha más larga sin pararte: ${hmin(d.racha)}${d.rachas ? ` · ${d.rachas} ${d.rachas === 1 ? 'vez' : 'veces'} más de 1 hora seguida` : ''}`);
+  h += `<div class="card"><h3>Tu día</h3><svg class="ch" viewBox="0 0 ${W} ${H}"><rect x="6" y="8" width="${W - 12}" height="34" rx="8" fill="rgba(255,255,255,.04)"/>${strip}</svg><div class="leg">${[['mueve', 'Moviéndote'], ['PC', 'PC'], ['Xbox', 'Xbox'], ['auto', 'En auto'], ['quieto', 'Sentado o quieto']].map(([c, n]) => `<span><i style="background:${COL[c]}"></i>${n}</span>`).join('')}</div></div>`;
+  h += `<div class="row2" style="margin-bottom:12px"><div class="stat"><b>${hmin(d.cnt.PC)}</b><small>En la PC</small></div><div class="stat"><b>${hmin(d.cnt.Xbox)}</b><small>En el Xbox</small></div><div class="stat"><b>${hmin(d.cnt.auto)}</b><small>En auto</small></div><div class="stat"><b>${hmin(d.cnt.mueve)}</b><small>Moviéndote</small></div></div>`;
+  h += tips(l, 'Estar mucho sentado afloja glúteos y abdomen, encorva la espalda y hace que se te hinchen las piernas. Párate derecho y estírate cada hora: se nota en tu postura.', 'Más de 8 horas sentado al día sube el riesgo del corazón y la diabetes, aunque hagas ejercicio. Pararte y caminar 3 a 5 minutos cada hora lo compensa en buena parte.');
+  h += escala([[0, 'Menos de 6 h y sin rachas de más de 1 h', 'Sin riesgo'], [1, '6 a 8 h, o rachas de más de 1 h', 'Medio'], [2, 'Más de 8 h, o rachas de más de 2 h', 'Riesgo']], l);
+  h += '<p class="foot">Durante el día se compara con lo que llevas despierto.</p>';
+  $('v-sentado').innerHTML = h;
+}
+
+/* ================= SUEÑO y SOL para el panel ================= */
+function evalSueno() {
+  /* lo mismo que muestra Mi sueño; si no, la última noche guardada */
+  const z = get('salud-sueno'), st = suenoSt(), r = z && z.k >= addDay(today(), -1) && !z.vivo ? z : (st.days || {})[today()] || (st.days || {})[addDay(today(), -1)]; if (!r) return null;
+  const hrs = r.t / 36e5, l = hrs >= 7 && hrs <= 9 ? 0 : (hrs >= 6 && hrs < 7) || (hrs > 9 && hrs <= 10) ? 1 : 2;
+  return { v: hmin(r.t / 60000), u: 'dormiste', l };
+}
+function evalSol() { const e = (get('sol-expo') || {})[today()], med = +(get('sol-piel') || 300); const q = e ? e.d / med : 0; return { v: Math.round(q * 100) + '%', u: 'dosis de sol', l: q >= .5 ? 2 : q >= .15 ? 1 : 0 }; }
+
+/* ================= PANEL ================= */
+const AREAS = [
+  ['sueno', '🌙', 'Sueño', evalSueno, 20, 'Duerme de 7 a 9 horas: con menos salen ojeras, la piel se ve apagada y baja tu energía.'],
+  ['sol', '☀️', 'Rayos UV', evalSol, 15, 'Ya llevas sol hoy: busca sombra y ponte bloqueador otra vez para no broncearte.'],
+  ['caminar', '👟', 'Caminar', evalCaminar, 15, 'Te faltan pasos: una caminata de 20 minutos (a la sombra o temprano) te acerca a la meta.'],
+  ['sentado', '🪑', 'Sentado', evalSentado, 15, 'Llevas mucho rato sentado: párate y camina unos minutos cada hora.'],
+  ['aire', '🌫️', 'Aire', evalAire, 10, 'El aire está sucio: evita ejercicio afuera y lávate la cara al llegar.'],
+  ['calor', '🌡️', 'Calor', evalCalor, 5, 'Hace calor: toma agua seguido y busca sombra.'],
+  ['cafe', '☕', 'Cafeína', evalCafe, 10, 'Mucha cafeína o muy tarde: hoy ya no tomes café para dormir bien.'],
+  ['peso', '⚖️', 'Peso', evalPeso, 10, 'Tu IMC está fuera del rango sano: revisa tu peso con calma, sin dietas extremas.']
+];
+function vPanel() {
+  const R = AREAS.map(([id, ic, n, f, w, tip]) => { let e = null; try { e = f(); } catch (er) {} return { id, ic, n, e, w, tip }; });
+  const con = R.filter(r => r.e), tot = con.reduce((a, r) => a + r.w, 0), pen = con.reduce((a, r) => a + r.w * r.e.l / 2, 0);
+  const sc = tot ? Math.round(100 - pen / tot * 100) : null, l = sc == null ? 0 : sc >= 80 ? 0 : sc >= 60 ? 1 : 2, C = 2 * Math.PI * 80;
+  const d = new Date();
+  let h = `<div class="hero"><h1>Mi salud</h1><p class="mut">${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()]} ${d.getDate()} de ${d.toLocaleDateString('es-MX', { month: 'long' })} · ${ft(Date.now())}</p></div>`;
+  h += `<div class="score"><div class="ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="var(--line)" stroke-width="16"/><circle cx="95" cy="95" r="80" fill="none" stroke="${LV[l].c}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - (sc ?? 0) / 100)}" style="filter:drop-shadow(0 0 8px ${LV[l].c})"/></svg><div><b>${sc ?? '–'}</b><small>de 100 hoy</small></div></div>${chip(l, sc == null ? 'Sin datos' : sc >= 80 ? 'Vas muy bien' : sc >= 60 ? 'Puedes mejorar' : 'Cuídate hoy')}</div>`;
+  h += `<div class="grid">${R.map(r => `<button class="tile" data-go="${r.id}" style="--c:${r.e ? LV[r.e.l].c : 'var(--line)'}"><i>${r.ic}</i><b>${r.e ? r.e.v : '–'}</b><small>${r.n}${r.e ? ' · ' + r.e.u : ''}</small><em>${r.e ? LV[r.e.l].n : 'Sin datos'}</em></button>`).join('')}</div>`;
+  const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
+  h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
+  const llego = get('salud-llego');
+  h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
+  $('v-panel').innerHTML = h;
+  $('v-panel').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  badges(R);
+}
+/* puntito de color en cada pestaña */
+function badges(R) {
+  R = R || AREAS.map(([id, , , f]) => { let e = null; try { e = f(); } catch (er) {} return { id, e }; });
+  for (const r of R) { const b = $('tabs').querySelector(`[data-t="${r.id}"] b`); if (!b) continue; b.hidden = !r.e; if (r.e) b.style.background = LV[r.e.l].c; }
+}
+
+const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, peso: vPeso, cafe: vCafe, sentado: vSentado };
+function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
+go(tab);
+clima(true);
+setInterval(() => { if (document.hidden) return; clima(); if (!['peso', 'cafe'].includes(tab) || !document.activeElement || document.activeElement.tagName !== 'INPUT') draw(tab); else badges(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { clima(); draw(tab); } });
+}
+</script>
+</body>
+</html>
