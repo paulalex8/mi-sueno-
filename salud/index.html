@@ -251,7 +251,7 @@ const hayPasos = () => fondo().p.length > 0;
 
 /* ================= pestañas ================= */
 const TABS = [['panel', '📊', 'Panel'], ['sueno', '🌙', 'Sueño'], ['sol', '☀️', 'Rayos UV'], ['caminar', '👟', 'Caminar'], ['aire', '🌫️', 'Aire'], ['calor', '🌡️', 'Calor'], ['peso', '⚖️', 'Peso'], ['cafe', '☕', 'Cafeína'], ['sentado', '🪑', 'Sentado']];
-let tab = get('salud-tab') || 'panel'; if (!TABS.some(t => t[0] === tab)) tab = 'panel';
+let tab = get('salud-tab') || 'panel'; { const q = new URLSearchParams(location.search).get('tab'); if (q) tab = q; } if (!TABS.some(t => t[0] === tab)) tab = 'panel';
 $('tabs').innerHTML = TABS.map(([id, ic, n]) => `<button data-t="${id}" aria-label="${n}"><i>${ic}</i>${n}<b hidden></b></button>`).join('');
 function go(t) {
   tab = t; put('salud-tab', t); if (t === 'caminar') animar = true;
@@ -934,7 +934,7 @@ function badges(R) {
 }
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-f';
+const VER = '2026-12-19-g';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
