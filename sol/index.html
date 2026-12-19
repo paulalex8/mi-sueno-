@@ -23,6 +23,13 @@ small,.mut{color:var(--mut)}
 button{font:600 16px Outfit,system-ui,sans-serif;min-height:44px;border-radius:14px;border:0;padding:0 16px;cursor:pointer;color:inherit;background:var(--line)}
 button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (min-width:1100px){
+  body{display:grid;grid-template-columns:repeat(2,minmax(0,560px));justify-content:center;column-gap:22px;align-content:start}
+  body>#hero{grid-column:1/-1;width:100vw;justify-self:center}
+  #hero .in{max-width:1142px}
+  body>section{max-width:none;width:100%;padding-left:0;padding-right:0}
+  #tsh{margin:auto;border-radius:26px;max-height:90vh}
+}
 </style>
 </head>
 <body>
