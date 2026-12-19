@@ -262,17 +262,6 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 </section>
 <dialog id="tsh" aria-label="Detalle del día"><div class="shh"><span class="grab"></span><button id="tshX" aria-label="Cerrar">✕</button></div><div id="tday"></div></dialog>
 
-<style>
-#bl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-#blT{flex:1 1 200px;font-size:18px;font-weight:600;line-height:1.3}
-#blB{background:var(--acc);color:#fff}
-#bl.due{background:#d8001d;color:#fff;border-color:#d8001d}
-#bl.due small{color:#ffe3e3}
-</style>
-<section>
-  <h2>Bloqueador</h2>
-  <div class="card" id="bl"><div id="blT">¿Ya te pusiste bloqueador hoy?<br><small>Dura unas 2 horas, menos si sudas o te mojas.</small></div><button id="blB">Ya me lo puse</button></div>
-</section>
 
 <style>
 .ck{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -430,16 +419,6 @@ function row(k, past) {
   return `<button class="row" data-k="${k}"><span>${corta(k)}${rel(k)}</span><span class="bar"><i style="width:${Math.min(100, S.m / 12 * 100)}%;background:${c.c}"></i></span><b>${S.m.toFixed(1)}</b><small>${c.n}${S.pt ? ` · máximo a las ${ft(S.pt)}` : ''}${S.a ? ` · evítalo de ${ft(S.a)} a ${ft(S.b)}` : ' · sin horas de riesgo'}${b ? ` · en el pico te quemas en ~${b} min` : ''}${past ? ` · tomaste ${e ? Math.round(e.s / 60) : 0} min de sol` : ''}</small></button>`;
 }
 
-function renderBl() {
-  const at = get('sol-bl'), now = Date.now(), B = $('bl');
-  if (!at || now - at > 10 * 3600000) { B.className = 'card'; $('blT').innerHTML = '¿Ya te pusiste bloqueador hoy?<br><small>Dura unas 2 horas, menos si sudas o te mojas.</small>'; $('blB').textContent = 'Ya me lo puse'; return; }
-  const due = at + 2 * 3600000, left = due - now;
-  if (left <= 0) { B.className = 'card due'; $('blT').innerHTML = 'Toca ponerte bloqueador otra vez<br><small>Te lo pusiste a las ' + ft(at) + '</small>'; $('blB').textContent = 'Ya me lo volví a poner'; return; }
-  B.className = 'card';
-  $('blT').innerHTML = `Vuelve a ponértelo a las ${ft(due)}<br><small>Faltan ${Math.floor(left / 3600000)} h ${pad(Math.floor(left / 60000) % 60)} min</small>`;
-  $('blB').textContent = 'Me lo volví a poner';
-}
-$('blB').addEventListener('click', () => { put('sol-bl', Date.now()); renderBl(); });
 
 /* ---------- sol que tomaste: caminando fuera de casa, de día ---------- */
 let casa = get('sol-casa'), expo = get('sol-expo') || {}, dias = get('sol-dias') || {}, slog = get('sol-estados') || {}, last = null, fastAt = 0, state = '', wake = null;
@@ -918,7 +897,7 @@ $('tprev').addEventListener('click', () => { const [Y, M] = tMes.split('-').map(
 $('tnext').addEventListener('click', () => { const [Y, M] = tMes.split('-').map(Number), d = new Date(Y, M, 1); tMes = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; tan(); });
 
 /* ---------- pronóstico ---------- */
-function render() { if (!data) return; hero(); drawHome(); lists(); renderBl(); exposure(); tan(); fondoUI(); }
+function render() { if (!data) return; hero(); drawHome(); lists(); exposure(); tan(); fondoUI(); }
 /* si tu otro aparato (iPhone o PC) cambia algo, aquí se ve al momento */
 let otroT = 0;
 window.addEventListener('storage', e => { if (!e.key || !/^sol-/.test(e.key)) return; clearTimeout(otroT); otroT = setTimeout(() => { try { render(); } catch (er) {} }, 300); });
@@ -936,7 +915,7 @@ async function load(force) {
     j.daily.time.forEach((k, i) => { d[k] = { sr: lt(j.daily.sunrise[i]), ss: lt(j.daily.sunset[i]) }; });
     data = { q0: lt(m.time[0]), st: 900000, u: m.uv_index.map(v => v ?? 0), d };
     fetchedAt = Date.now(); fetchedPos = { ...pos }; put('sol-data5', data); load.moved = byMove;
-    fondoAplicar(); hero(); drawHome(); lists(); renderBl(); exposure(); tan(); fondoUI();
+    fondoAplicar(); hero(); drawHome(); lists(); exposure(); tan(); fondoUI();
   } catch (e) { $('upd').textContent = data ? 'Sin internet' : ''; if (!data) $('upd').textContent = 'Sin internet'; render(); }
   load.busy = false;
 }
@@ -1020,7 +999,7 @@ function watch() {
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) try { $('uvSvg').pauseAnimations(); } catch (e) {}
 try { for (const k of ['sol-data', 'sol-data2', 'sol-data3', 'sol-hist']) localStorage.removeItem(k); } catch (e) {}
 trim(); initMap(); showLoc(); fondoUI(); if (data) { fondoAplicar(); render(); } fromHash(); load(true); watch();
-setInterval(() => { if (!document.hidden) { hero(); renderBl(); exposure(); load(); } }, 60000);
+setInterval(() => { if (!document.hidden) { hero(); exposure(); load(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); load(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
