@@ -13,6 +13,8 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     private let gps = CLLocationManager()
     private let actividad = CMMotionActivityManager()
     private let podometro = CMPedometer()
+    private let podometroVivo = CMPedometer()
+    private var vivoDesde: Date?
     private let llamadas = CXCallObserver()
     private let cola = DispatchQueue(label: "misalud.registro")
     private var reloj: Timer?
@@ -23,6 +25,37 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
 
     /// Se llama con cada lectura del GPS (para mandarla en vivo a la página)
     var alMoverse: ((CLLocation) -> Void)?
+    /// Se llama con los pasos de hoy (desde la medianoche) cada que el podómetro cuenta más
+    var alContar: ((Int, Double, Date) -> Void)?
+
+    /// Pasos de hoy en vivo: el podómetro avisa cada pocos segundos mientras caminas
+    func pasosEnVivo() {
+        guard CMPedometer.isStepCountingAvailable() else { return }
+        let hoy = Calendar.current.startOfDay(for: Date())
+        if vivoDesde == hoy { return }
+        if vivoDesde != nil { podometroVivo.stopUpdates() }
+        vivoDesde = hoy
+        podometroVivo.startUpdates(from: hoy) { [weak self] d, _ in
+            guard let d = d else { return }
+            let n = d.numberOfSteps.intValue, m = d.distance?.doubleValue ?? 0, t = d.endDate
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if Calendar.current.startOfDay(for: Date()) != hoy { self.pasosEnVivo(); self.pasosAhora(); return }
+                self.alContar?(n, m, t)
+            }
+        }
+    }
+
+    /// Pasos de hoy hasta este momento (para dárselos a la página en cuanto abre)
+    func pasosAhora() {
+        guard CMPedometer.isStepCountingAvailable() else { return }
+        let hoy = Calendar.current.startOfDay(for: Date()), ahora = Date()
+        podometroVivo.queryPedometerData(from: hoy, to: ahora) { [weak self] d, _ in
+            guard let d = d else { return }
+            let n = d.numberOfSteps.intValue, m = d.distance?.doubleValue ?? 0
+            DispatchQueue.main.async { self?.alContar?(n, m, ahora) }
+        }
+    }
 
     static let iso: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()

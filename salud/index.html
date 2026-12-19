@@ -218,9 +218,25 @@ function pasosMin(k) {
     const r = n / ((B0 - A0) / 60000);
     for (let m = Math.max(0, Math.floor((A0 - s0) / 60000)); m < Math.min(1440, Math.ceil((B0 - s0) / 60000)); m++) A[m] = Math.max(A[m], r);
   }
+  return conVivo(k, A);
+}
+/* pasos en vivo: la app del iPhone manda el total de hoy cada pocos segundos (window.__miSaludPasos) */
+let vivoP = get('salud-pasos-vivo'); if (!vivoP || vivoP.k !== today()) vivoP = { k: today(), s: [] };
+let vivoGuardado = 0;
+const vivoN = k => k === vivoP.k && vivoP.s.length ? vivoP.s.at(-1)[1] : 0;
+/* lo que subió entre dos lecturas seguidas (de hasta 5 min) se reparte en esos minutos */
+function conVivo(k, A) {
+  if (k !== vivoP.k) return A;
+  const s0 = k0(k), S = vivoP.s, X = new Float32Array(1440);
+  for (let i = 1; i < S.length; i++) {
+    const [ta, na] = S[i - 1], [tb, nb] = S[i], d = nb - na; if (d <= 0 || tb - ta > 300000) continue;
+    const a = Math.max(0, Math.floor((ta - s0) / 60000)), b = Math.min(1439, Math.floor((tb - s0) / 60000)), r = d / (b - a + 1);
+    for (let m = a; m <= b; m++) X[m] += r;
+  }
+  for (let m = 0; m < 1440; m++) if (X[m] > A[m]) A[m] = X[m];
   return A;
 }
-const pasosDia = k => pasosMin(k).reduce((a, v) => a + v, 0);
+const pasosDia = k => Math.max(pasosMin(k).reduce((a, v) => a + v, 0), vivoN(k));
 const hayPasos = () => fondo().p.length > 0;
 
 /* ================= pestañas ================= */
@@ -299,6 +315,12 @@ const hLab = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
 /* ================= CAMINAR: pasos contados + la ruta que agarraste ================= */
 /* La meta viene pensada para un cuerpo delgado y abdomen plano (12,000); se cambia tocando "Meta" */
 const META_DEF = 12000;
+/* con tu estatura sale el largo de tu paso (41.5 % de la estatura) y con tu peso las calorías:
+   caminar quema unas 0.5 kcal por kilo de peso por kilómetro (además de lo que gastas en reposo) */
+const cuerpo = () => { const P = get('salud-peso') || [], w = P.length ? +P.at(-1)[1] : null, h = +get('salud-altura') || null; return { w, h, paso: (h ? h * .415 : 72) / 100 }; };
+const kmDe = p => p * cuerpo().paso / 1000;
+const kcalDe = p => { const c = cuerpo(); return c.w ? .5 * c.w * kmDe(p) : null; };
+const fkm = km => km < 10 ? km.toFixed(2).replace(/0$/, '') : km.toFixed(1);
 const meta = () => { const m = +get('salud-meta-pasos'); return m >= 1000 && m <= 60000 ? Math.round(m) : META_DEF; };
 /* colores del círculo; l = semáforo para el Panel (0 bien, 1 medio, 2 riesgo) */
 const PL = {
@@ -347,6 +369,7 @@ function diasPasos() {
     const lim = addDay(today(), -400); for (const k of Object.keys(D)) if (k < lim) { delete D[k]; cambio = true; }
     if (cambio) put('salud-pasos-dias', D);
   }
+  const vt = Math.round(vivoN(today())); if (vt > (D[today()] || 0)) { D[today()] = vt; put('salud-pasos-dias', D); }
   return D;
 }
 const pasosDe = (k, D) => Math.max((D || diasPasos())[k] || 0, k >= addDay(today(), -12) ? Math.round(pasosDia(k)) : 0);
@@ -386,6 +409,7 @@ function sieteDias(D, M) {
   const prom = con ? suma / con : 0, vp = con ? veredicto('x', prom, M) : null;
   let h = `<div class="card" id="siete"><h3>Últimos 7 días <span class="mut" style="font-weight:600">· sin contar hoy</span></h3><div class="sG">${cel}</div>`;
   h += `<div class="row3" style="margin-top:12px"><div class="stat"><b style="color:${vp ? vp.c : 'inherit'}">${con ? num(prom) : '–'}</b><small>Promedio al día</small></div><div class="stat"><b>${con ? bien + ' de ' + con : '–'}</b><small>Días con meta</small></div><div class="stat"><b>${con ? num(suma) : '–'}</b><small>Total</small></div></div>`;
+  if (con) { const kc = kcalDe(suma); h += `<p class="calRes">📏 <b style="color:var(--ink)">${fkm(kmDe(suma))} km</b> caminados${kc != null ? ` · 🔥 <b style="color:var(--ink)">${num(kc)} kcal</b> quemadas caminando` : ''} en la semana</p>`; }
   if (vp) h += `<p class="calRes">${['Bueno', 'Excelente'].includes(vp.t) ? '✅' : vp.t === 'Regular' ? '🟡' : '❌'} Tu semana fue <b style="color:${vp.c}">${vp.t.toLowerCase()}</b>${prom < M ? `: en promedio te faltaron ${num(M - prom)} al día para tu meta.` : ': en promedio cumpliste tu meta.'}</p>`;
   return h + '</div>';
 }
@@ -478,7 +502,8 @@ function pDia() {
   const camMin = A.reduce((a, x) => a + (x >= 40 ? 1 : 0), 0);
   h += `<div class="psR">${anillo(p, M, nv, 'sPasos', false, k === hoy ? 'pasos hoy' : 'pasos')}</div>`;
   h += `<p style="text-align:center">${v.m}</p>`;
-  h += `<div class="tst"><span><b>${num(p)}</b><small>Pasos</small></span><span><b>${conMin ? hmin(camMin) : '–'}</b><small>Caminando</small></span><span><b>${(p * .72 / 1000).toFixed(1)} km</b><small>Distancia aprox.</small></span></div>`;
+  const kc = kcalDe(p);
+  h += `<div class="tst"><span><b>${kc == null ? '–' : num(kc)}</b><small>🔥 ${kc == null ? 'kcal (pon tu peso)' : 'kcal al caminar'}</small></span><span><b>${fkm(kmDe(p))} km</b><small>📏 caminados</small></span><span><b>${conMin ? hmin(camMin) : '–'}</b><small>⏱️ caminando</small></span></div>`;
   if (!conMin) { B.innerHTML = h + '<p class="mut" style="font-size:13px">De este día solo quedó el total. El detalle por hora y las caminatas se guardan 10 días.</p>'; return; }
   h += `<div><p class="dsub">Tu día minuto a minuto · toca o arrastra</p><div id="pread"></div><svg id="pch" aria-label="Pasos acumulados del día: toca o arrastra para ver cada momento"></svg></div>`;
   h += `<div class="leg"><span><i style="background:${nv.c}"></i>Pasos acumulados</span><span><i style="background:#4eb400"></i>Hora caminando mucho</span><span><i style="background:#f2a900"></i>Poco</span><span><i style="background:repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)"></i>Meta / a tiempo</span></div>`;
@@ -486,7 +511,7 @@ function pDia() {
   h += '<p class="dsub">Caminatas</p>';
   h += C.length ? '<div class="tli">' + C.slice().reverse().map(([a, z, n]) => {
     const min = z - a + 1, r = n / min, c = r >= 100 ? '#4eb400' : r >= 70 ? '#a6d608' : '#f2a900', t = r >= 100 ? 'Paso rápido' : r >= 70 ? 'Paso normal' : 'Paso lento';
-    return `<div style="border-left:4px solid ${c}"><span><b>${fm(k, a)} – ${fm(k, z + 1)}</b><br><span class="mut">${hmin(min)}</span></span><small><b style="color:${c}">${num(n)} pasos</b><br><span class="mut">${Math.round(r)} por min · ${t}</span></small></div>`;
+    return `<div style="border-left:4px solid ${c}"><span><b>${fm(k, a)} – ${fm(k, z + 1)}</b><br><span class="mut">${hmin(min)}</span></span><small><b style="color:${c}">${num(n)} pasos</b><br><span class="mut">${Math.round(r)} por min · ${t}</span><br><span class="mut">${fkm(kmDe(n))} km${kcalDe(n) != null ? ' · ' + num(kcalDe(n)) + ' kcal' : ''}</span></small></div>`;
   }).join('') + '</div><p class="mut" style="font-size:12px">Para la cintura rinde más el paso rápido: 100 pasos por minuto o más.</p>' : '<p class="mut">No hubo caminatas de 3 minutos o más.</p>';
   B.innerHTML = h;
 }
@@ -552,23 +577,47 @@ $('psh').addEventListener('close', () => { pSel = null; calSel = null; calendari
 setInterval(() => { if ($('psh').open && pSel === today() && !document.hidden) { pDia(); dibujaDia(); } }, 30000);
 let mapa = null, capa = null, animar = true, editMeta = false, errMeta = '';
 const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [12000, 'Cintura delgada y poca grasa ★'], [15000, 'Más rápido']];
-function vCaminar() {
-  const M = meta(), k = today(), A = pasosMin(k), p = A.reduce((a, v) => a + v, 0), nk = nivelPasos(p, k), nv = PL[nk], hn = new Date().getHours(), f = avance();
-  const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
-  const DD = diasPasos();
-  const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0);
-  const prevIn = $('mIn') ? $('mIn').value : '';
+/* el círculo de hoy, los textos y las calorías: se redibuja solo cada que llegan pasos nuevos */
+function heroCaminar() {
+  const M = meta(), k = today(), A = pasosMin(k), p = pasosDia(k), nv = PL[nivelPasos(p, k)], f = avance(), c = cuerpo();
+  const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0), km = kmDe(p), kc = kcalDe(p);
   let sub;
-  if (!hayPasos()) sub = 'Los pasos llegan solos del iPhone cuando abres Mi salud.';
-  else if (p >= M) sub = `Llevas ${num(p - M)} pasos extra · ${hmin(caminado)} caminando`;
-  else sub = `Te faltan ${num(M - p)} para tu meta · ${hmin(caminado)} caminando` + (f > 0 && f < 1 ? `<br>A esta hora deberías llevar ${num(M * f)}` : '');
-  let h = `<div class="hero"><h1>Caminar</h1></div><div class="pasos">${anillo(p, M, nv, 'cPasos', true)}`;
-  if (hayPasos()) {
+  if (!hayPasos() && !p) sub = 'Los pasos llegan solos del iPhone cuando abres Mi salud.';
+  else if (p >= M) sub = `Llevas ${num(p - M)} pasos extra`;
+  else sub = `Te faltan ${num(M - p)} para tu meta` + (f > 0 && f < 1 ? ` · a esta hora deberías llevar ${num(M * f)}` : '');
+  let h = anillo(p, M, nv, 'cPasos', true);
+  if (hayPasos() || p) {
     let cc = nv.c, ct = nv.n, osc = nv.osc;
     if (p >= M) { const n = Math.floor(p / M), extra = p / M - n > .002; cc = VUELTA[(extra ? n : n - 1) % VUELTA.length]; ct = extra ? '¡Meta cumplida! · vuelta extra' : '¡Meta cumplida!'; osc = cc === '#ffd23f'; }
     h += `<span class="chip" style="background:${cc};color:${osc ? '#1f1600' : '#fff'}">${ct}</span>`;
   }
-  h += `<p class="mut">${sub}</p><button class="metaBtn" id="mBtn">🎯 Meta: <b>${num(M)}</b> pasos · ${editMeta ? 'Cerrar' : 'Cambiar'}</button></div>`;
+  h += `<p class="mut">${sub}</p>`;
+  h += `<div class="row3" style="width:100%"><div class="stat"${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>🔥 ${kc == null ? 'Pon tu peso para ver calorías' : 'kcal al caminar'}</small></div><div class="stat"><b>${fkm(km)} km</b><small>📏 ${c.h ? 'caminados' : 'caminados (pon tu estatura)'}</small></div><div class="stat"><b>${hmin(caminado)}</b><small>⏱️ caminando</small></div></div>`;
+  h += `<button class="metaBtn" id="mBtn">🎯 Meta: <b>${num(M)}</b> pasos · ${editMeta ? 'Cerrar' : 'Cambiar'}</button>`;
+  return h;
+}
+function ligaHero() {
+  $('anHoy').onclick = () => abrirDia(today());
+  $('mBtn').onclick = () => { editMeta = !editMeta; errMeta = ''; vCaminar(); };
+  const g = $('cHero').querySelector('[data-go]'); if (g) g.onclick = () => go(g.dataset.go);
+  $('cHero').querySelectorAll('.dot').forEach(d => d.classList.add('ya'));
+}
+/* en vivo: círculo, pasos, km, calorías y la ruta del mapa, sin volver a armar toda la pestaña */
+let vivoT = 0, vivoPend = 0;
+function vivoCaminar() {
+  if (tab !== 'caminar' || document.hidden || !$('cHero')) return;
+  const ahora = Date.now(); if (ahora - vivoT < 2500) { if (!vivoPend) vivoPend = setTimeout(() => { vivoPend = 0; vivoCaminar(); }, 2600); return; }
+  vivoT = ahora;
+  if ($('psh').open && pSel === today()) { pDia(); dibujaDia(); }
+  if (!editMeta) { $('cHero').innerHTML = heroCaminar(); ligaHero(); }
+  rutaVivo();
+}
+function vCaminar() {
+  const M = meta(), k = today(), A = pasosMin(k), p = pasosDia(k), nk = nivelPasos(p, k), nv = PL[nk], hn = new Date().getHours();
+  const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
+  const DD = diasPasos();
+  const prevIn = $('mIn') ? $('mIn').value : '';
+  let h = `<div class="hero"><h1>Caminar</h1></div><div class="pasos" id="cHero">${heroCaminar()}</div>`;
   if (editMeta) {
     h += `<div class="card"><h3>Tu meta de pasos al día</h3><p class="mut">12,000 es la que viene pensada para tu meta: cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo, en lo sano. Pon la que tú quieras.</p>`;
     h += `<div class="metas">${PRESETS.map(([v, t]) => `<button data-m="${v}" class="${v === M ? 'on' : ''}"><b>${num(v)}</b><small>${t}</small></button>`).join('')}</div>`;
@@ -577,7 +626,7 @@ function vCaminar() {
   h += sieteDias(DD, M);
   h += '<div class="card" id="cal"></div><div id="semanas" style="margin-bottom:12px"></div>';
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
-  h += `<h2>La ruta que agarraste hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
+  h += `<h2>La ruta que llevas hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
   h += tips(nv.l, '12,000 pasos al día es la meta pensada para cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo: caminar quema grasa de todo el cuerpo (la cintura se afina cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Evita pesas pesadas de oblicuos, que ensanchan la cintura. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes. Delgado y sano: sin dietas extremas ni bajar de un IMC de 18.5, porque eso quita músculo, apaga la piel y el pelo y baja tus defensas.');
   const filas = [['#4eb400', `${num(M)} pasos o más`, 'Meta cumplida', 'meta']];
   if (M > 8000) filas.push(['#a6d608', `8,000 a ${num(M - 1)}`, 'Movido', 'movido']);
@@ -588,8 +637,7 @@ function vCaminar() {
   $('v-caminar').innerHTML = h;
   calendario();
   $('siete').onclick = e => { const b = e.target.closest('[data-k]'); if (b) abrirDia(b.dataset.k); };
-  $('anHoy').onclick = () => abrirDia(today());
-  $('mBtn').onclick = () => { editMeta = !editMeta; errMeta = ''; vCaminar(); };
+  ligaHero();
   if (editMeta) {
     const guardar = v => { v = Math.round(+v); if (!(v >= 1000 && v <= 60000)) { errMeta = 'Pon un número entre 1,000 y 60,000.'; vCaminar(); return; } put('salud-meta-pasos', v); editMeta = false; errMeta = ''; animar = true; $('mIn').value = ''; vCaminar(); badges(); };
     $('v-caminar').querySelectorAll('[data-m]').forEach(b => b.onclick = () => guardar(b.dataset.m));
@@ -600,34 +648,85 @@ function vCaminar() {
     animar = false;
     const a = $('v-caminar').querySelector('.arc'), d = $('v-caminar').querySelector('.dot'), b = $('cPasos');
     if (a) { const fin = a.style.strokeDashoffset; a.style.strokeDashoffset = a.getAttribute('stroke-dasharray'); a.getBoundingClientRect(); a.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)'; a.style.strokeDashoffset = fin; }
-    if (d) requestAnimationFrame(() => d.classList.add('ya'));
     if (b && p > 0) { const t0 = performance.now(); const paso = t => { const x = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - x, 3); b.textContent = num(p * e); if (x < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
-  } else { const d = $('v-caminar').querySelector('.dot'); if (d) d.classList.add('ya'); }
+  }
   ruta(k);
 }
-function ruta(k) {
-  if (!window.L) { $('mapT').textContent = 'No se pudo cargar el mapa.'; return; }
-  const s0 = k0(k) / 1000, A = pasosMin(k), casa = get('sol-casa');
+/* ===== ruta en vivo: el GPS del iPhone llega cada segundo con la app abierta ===== */
+let rutaV = get('salud-ruta-vivo'); if (!rutaV || rutaV.k !== today()) rutaV = { k: today(), p: [] };
+let rutaGuardada = 0, ultGeo = 0;
+const dm = (a, b) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180)) * 111320;
+function nuevoPunto(q) {
+  const k = DK(new Date(q.t)); if (q.acc > 40 || !isFinite(q.lat)) return;
+  if (rutaV.k !== k) rutaV = { k, p: [] };
+  const z = rutaV.p.at(-1), u = z && { lat: z[1], lon: z[2] };
+  if (z && dm(u, q) < Math.max(5, q.acc / 2) && q.t - z[0] < 60000) return;
+  rutaV.p.push([q.t, +q.lat.toFixed(6), +q.lon.toFixed(6), Math.round(q.acc), q.v >= 0 ? +q.v.toFixed(1) : -1]);
+  if (rutaV.p.length > 8000) rutaV.p = rutaV.p.slice(-8000);
+  ultGeo = Date.now();
+  if (Date.now() - rutaGuardada > 20000) { rutaGuardada = Date.now(); put('salud-ruta-vivo', rutaV); }
+  vivoCaminar();
+}
+if (/MiSaludApp/.test(navigator.userAgent) && navigator.geolocation) {
+  try { navigator.geolocation.watchPosition(p => nuevoPunto({ t: p.timestamp || Date.now(), lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 99, v: p.coords.speed ?? -1 }), () => {}, { enableHighAccuracy: true, maximumAge: 0 }); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { put('salud-ruta-vivo', rutaV); put('salud-pasos-vivo', vivoP); } });
+/* pasos en vivo desde la app del iPhone */
+window.__miSaludPasos = q => {
+  const k = DK(new Date(q.t)); if (k !== today() || !(q.n >= 0)) return;
+  if (vivoP.k !== k) vivoP = { k, s: [] };
+  const z = vivoP.s.at(-1); if (z && q.n < z[1]) return;
+  if (z && q.n === z[1] && q.t - z[0] < 60000) return;
+  vivoP.s.push([Math.round(q.t), q.n]); if (vivoP.s.length > 4000) vivoP.s = vivoP.s.slice(-4000);
+  if (Date.now() - vivoGuardado > 15000) { vivoGuardado = Date.now(); put('salud-pasos-vivo', vivoP); diasPasos(); }
+  vivoCaminar(); badges();
+};
+/* km de una ruta sin contar el temblor del GPS: solo suma cuando te mueves más de 12 m */
+function kmRuta(P) { let km = 0, a = P[0]; for (let i = 1; i < P.length; i++) { const d = dm(a, P[i]); if (d >= 12) { km += d / 1000; a = P[i]; } } return km; }
+function puntosDia(k) {
+  const s0 = k0(k) / 1000;
   const P = fondo().u.filter(x => x[0] >= s0 && x[0] < s0 + 86400 && x[1] != null).map(x => ({ t: x[0] * 1000, lat: x[1], lon: x[2] }));
   for (const q of get('sol-lugares') || []) if (q.t >= s0 * 1000 && q.t < (s0 + 86400) * 1000) P.push({ t: q.t, lat: q.lat, lon: q.lon });
-  const vivo = (get('sol-expo') || {})[k]; if (vivo && vivo.w && vivo.p) { /* camino medido con la app abierta */ vivo.p.forEach((q, i) => P.push({ t: (vivo.w[0]?.[0] || s0 * 1000) + i, lat: q[0], lon: q[1], w: 1 })); }
+  if (rutaV.k === k) for (const q of rutaV.p) P.push({ t: q[0], lat: q[1], lon: q[2], v: q[4] });
   P.sort((a, b) => a.t - b.t);
+  return P.filter((q, i) => !i || q.t - P[i - 1].t > 900 || dm(q, P[i - 1]) > 3);
+}
+let capaVivo = null, marcaAhora = null, rutaHasta = 0;
+function ruta(k) {
+  if (!window.L) { $('mapT').textContent = 'No se pudo cargar el mapa.'; return; }
+  const A = pasosMin(k), casa = get('sol-casa'), P = puntosDia(k);
   const el = $('map');
-  if (mapa) { mapa.remove(); mapa = null; }
+  if (mapa) { mapa.remove(); mapa = null; } capaVivo = null; marcaAhora = null;
   const c = P.length ? [P.at(-1).lat, P.at(-1).lon] : [pos().lat, pos().lon];
-  mapa = L.map(el, { zoomControl: false, attributionControl: true }).setView(c, 15);
+  mapa = L.map(el, { zoomControl: false, attributionControl: true }).setView(c, 16);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
   if (casa) L.circleMarker([casa.lat, casa.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#4eb400', fillOpacity: 1 }).addTo(mapa).bindTooltip('Casa');
-  if (!P.length) { $('mapT').textContent = 'Todavía no hay ubicaciones de hoy. Se llenan con "Sol registro" y cuando usas la pestaña Rayos UV.'; return; }
-  const camina = t => { const m = Math.floor((t - k0(k)) / 60000); let s = 0; for (let i = Math.max(0, m - 5); i <= Math.min(1439, m + 5); i++) s += A[i]; return s >= 300; };
-  const ll = [];
-  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], w = a.w || camina((a.t + b.t) / 2); L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: w ? '#ff4fd8' : '#8fb0ff', weight: w ? 6 : 4, opacity: .9 }).addTo(mapa); }
-  for (const q of P) ll.push([q.lat, q.lon]);
-  L.circleMarker(ll[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#b14cff', fillOpacity: 1 }).addTo(mapa).bindTooltip('Inicio ' + ft(P[0].t));
-  L.circleMarker(ll.at(-1), { radius: 7, color: '#fff', weight: 2, fillColor: '#ff4fd8', fillOpacity: 1 }).addTo(mapa).bindTooltip('Última ' + ft(P.at(-1).t));
-  if (ll.length > 1) mapa.fitBounds(ll, { padding: [24, 24], maxZoom: 17 });
-  let km = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; km += Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180)) * 111; }
-  $('mapT').textContent = `${P.length} puntos de ${ft(P[0].t)} a ${ft(P.at(-1).t)} · unos ${km.toFixed(1)} km en total`;
+  if (!P.length) { $('mapT').textContent = 'Todavía no hay ubicaciones de hoy. Se van llenando solas con la app abierta.'; rutaHasta = 0; return; }
+  const camina = q => { if (q.v != null && q.v >= 0) return q.v >= .4 && q.v <= 2.8; const m = Math.floor((q.t - k0(k)) / 60000); let s = 0; for (let i = Math.max(0, m - 5); i <= Math.min(1439, m + 5); i++) s += A[i]; return s >= 300; };
+  /* tramos seguidos del mismo tipo en una sola línea */
+  let tr = [[P[0].lat, P[0].lon]], w0 = camina(P[0]);
+  const pinta = (pts, w) => { if (pts.length > 1) L.polyline(pts, { color: w ? '#ff4fd8' : '#8fb0ff', weight: w ? 6 : 4, opacity: .9 }).addTo(mapa); };
+  for (let i = 1; i < P.length; i++) { const w = camina(P[i]); tr.push([P[i].lat, P[i].lon]); if (w !== w0) { pinta(tr, w0); tr = [[P[i].lat, P[i].lon]]; w0 = w; } }
+  pinta(tr, w0);
+  capaVivo = L.polyline([[P.at(-1).lat, P.at(-1).lon]], { color: '#ff4fd8', weight: 6, opacity: .95 }).addTo(mapa);
+  L.circleMarker([P[0].lat, P[0].lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#b14cff', fillOpacity: 1 }).addTo(mapa).bindTooltip('Inicio ' + ft(P[0].t));
+  marcaAhora = L.circleMarker([P.at(-1).lat, P.at(-1).lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#ff4fd8', fillOpacity: 1 }).addTo(mapa).bindTooltip(k === today() ? 'Tú, ahora' : 'Última ' + ft(P.at(-1).t));
+  if (P.length > 1) mapa.fitBounds(P.map(q => [q.lat, q.lon]), { padding: [24, 24], maxZoom: 17 });
+  rutaHasta = P.at(-1).t;
+  textoRuta(k, P);
+}
+function textoRuta(k, P) {
+  const p = pasosDia(k), vivo = k === today() && Date.now() - ultGeo < 30000;
+  $('mapT').innerHTML = `${vivo ? '<b style="color:#ff4fd8">● En vivo</b> · ' : ''}<b style="color:var(--ink)">${fkm(kmDe(p))} km</b> caminando (por tus pasos) · <b style="color:var(--ink)">${fkm(kmRuta(P))} km</b> de ruta total con GPS, contando traslados · de ${ft(P[0].t)} a ${ft(P.at(-1).t)}`;
+}
+/* agrega al mapa lo nuevo del GPS sin volver a dibujarlo (no te mueve el zoom) */
+function rutaVivo() {
+  const k = today(); if (!mapa || !$('mapT')) return;
+  const P = puntosDia(k); if (!P.length) return;
+  if (!capaVivo) { ruta(k); return; }
+  for (const q of P) if (q.t > rutaHasta) capaVivo.addLatLng([q.lat, q.lon]);
+  rutaHasta = P.at(-1).t; marcaAhora.setLatLng([P.at(-1).lat, P.at(-1).lon]);
+  textoRuta(k, P);
 }
 
 /* ================= AIRE ================= */
@@ -803,7 +902,7 @@ function badges(R) {
 }
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-d';
+const VER = '2026-12-19-e';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
@@ -816,7 +915,7 @@ const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, pe
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
 clima(true);
-setInterval(() => { if (document.hidden) return; clima(); const escribe = document.activeElement && document.activeElement.tagName === 'INPUT'; if (escribe || (tab === 'caminar' && editMeta)) badges(); else draw(tab); }, 60000);
+setInterval(() => { if (document.hidden) return; clima(); const escribe = document.activeElement && document.activeElement.tagName === 'INPUT'; if (tab === 'caminar') { vivoT = 0; vivoCaminar(); badges(); } else if (escribe) badges(); else draw(tab); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { clima(); draw(tab); } });
 }
 </script>

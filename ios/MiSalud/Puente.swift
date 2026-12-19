@@ -55,6 +55,8 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
         web = w
         NotificationCenter.default.addObserver(self, selector: #selector(activa), name: UIApplication.didBecomeActiveNotification, object: nil)
         Rastreo.shared.alMoverse = { [weak self] l in self?.geo(l) }
+        Rastreo.shared.alContar = { [weak self] n, m, t in self?.pasos(n, m, t) }
+        Rastreo.shared.pasosEnVivo()
         sincronizar(forzar: true)
         Control.revisar(forzar: true) { [weak self] _ in self?.controlCambio() }
         return w
@@ -62,6 +64,8 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
 
     @objc private func activa() {
         Rastreo.shared.permisos()
+        Rastreo.shared.pasosEnVivo()
+        Rastreo.shared.pasosAhora()
         Control.revisar { [weak self] _ in self?.controlCambio() }
         if Date().timeIntervalSince(ultimaCarga) > Control.actual.recargaSeg { sincronizar(forzar: false) }
     }
@@ -88,6 +92,13 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
             w.load(URLRequest(url: url))
             if hayAlgo { d.set(ahora, forKey: "ultimaSync") }
         }
+    }
+
+    /// Los pasos de hoy en vivo para la página (solo con la app abierta en pantalla)
+    private func pasos(_ n: Int, _ m: Double, _ t: Date) {
+        guard let w = web, UIApplication.shared.applicationState == .active else { return }
+        let js = String(format: "window.__miSaludPasos&&window.__miSaludPasos({n:%d,d:%.1f,t:%.0f})", n, m, t.timeIntervalSince1970 * 1000)
+        w.evaluateJavaScript(js, completionHandler: nil)
     }
 
     private func geo(_ l: CLLocation) {
@@ -127,6 +138,7 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if let p = pendiente, webView.url?.path.hasSuffix("vacio.html") == true { pendiente = nil; p() }
+        else { Rastreo.shared.pasosAhora() }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
