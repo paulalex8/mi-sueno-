@@ -95,6 +95,24 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .anillo small{color:var(--mut);font-weight:600;font-size:15px}
 .anillo em{font-style:normal;font-size:13px;font-weight:800;color:var(--c);margin-top:4px}
 .dot{opacity:0;transition:opacity .3s 1.1s}.dot.ya{opacity:1}
+.cFecha{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.cFecha .vivo{color:#ff4fd8;letter-spacing:.02em}
+.med{position:relative;width:min(310px,84vw);margin:0 auto;cursor:pointer}
+.med svg{width:100%;display:block;overflow:visible}
+.med .c{position:absolute;left:0;right:0;top:34%;display:grid;justify-items:center;gap:3px;pointer-events:none}
+.med .c b{font-size:clamp(40px,12.5vw,56px);font-weight:900;letter-spacing:-1.5px;line-height:1;font-variant-numeric:tabular-nums}
+.med .c small{color:var(--mut);font-weight:700;font-size:16px}
+.med .c i{font-style:normal;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--c);margin-top:6px}
+.arcE{animation:llena 1.1s cubic-bezier(.2,.8,.2,1)}@keyframes llena{from{stroke-dasharray:0 200}}
+.falta{display:inline-flex;align-items:baseline;gap:10px;margin-top:-4px;padding:8px 20px;border-radius:999px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);font-weight:900;font-size:24px;font-variant-numeric:tabular-nums}
+.falta small{font-size:12px;font-weight:900;color:var(--c);text-transform:uppercase;letter-spacing:.08em}
+.cStats{display:grid;grid-template-columns:repeat(3,1fr);width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 4px}
+.cStats>div{display:grid;justify-items:center;gap:2px;border-right:1px solid var(--line)}
+.cStats>div:last-child{border-right:0}
+.cStats b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+.cStats small{font-size:12px;color:var(--mut);font-weight:700}
+.metaMini{background:none;border:0;color:var(--mut);font-size:14px;font-weight:700;padding:2px 8px}
+.metaMini b{color:var(--ink)}
 .metaBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:15px;color:var(--ink)}
 .metaBtn b{font-weight:800}
 .metas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
@@ -307,7 +325,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-t';
+const VSUB = '2026-12-19-u';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -369,8 +387,10 @@ function linea(pts, { H = 200, banda, bandaTxt, fmtY = v => v.toFixed(1), fmtX, 
 const hLab = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
 
 /* ================= CAMINAR: pasos contados + la ruta que agarraste ================= */
-/* La meta viene pensada para un cuerpo delgado y abdomen plano (12,000); se cambia tocando "Meta" */
-const META_DEF = 12000;
+/* La meta viene pensada para cintura súper delgada y poca grasa (14,000); se cambia tocando "Meta" */
+const META_DEF = 14000;
+/* una vez: la meta anterior (12,000) sube a 14,000 */
+if (!get('salud-meta-v14')) { try { if (!localStorage.getItem('salud-meta-pasos') || +localStorage.getItem('salud-meta-pasos') === 12000) localStorage.setItem('salud-meta-pasos', '14000'); localStorage.setItem('salud-meta-v14', '1'); } catch (e) {} }
 /* Calorías al caminar (ecuaciones del ACSM, las que usa la medicina del deporte), minuto a minuto y con tu peso:
    caminar en plano 0.1 ml O2/kg por metro, correr 0.2; subir 1.8 ml/kg por metro de altura caminando (0.9 corriendo);
    1 litro de oxígeno = 5 kcal. Los metros salen del podómetro del iPhone y los pisos del barómetro (1 piso ≈ 3 m).
@@ -649,25 +669,38 @@ $('pday').addEventListener('click', e => { const b = e.target.closest('[data-d]'
 $('psh').addEventListener('close', () => { pSel = null; calSel = null; calendario(); });
 setInterval(() => { if ($('psh').open && pSel === today() && !document.hidden) { pDia(); dibujaDia(); } }, 30000);
 let mapa = null, capa = null, animar = true, editMeta = false, errMeta = '';
-const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [12000, 'Cintura delgada y poca grasa ★'], [15000, 'Más rápido']];
+const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [14000, 'Cintura delgada y poca grasa ★'], [16000, 'Más rápido']];
 /* el círculo de hoy, los textos y las calorías: se redibuja solo cada que llegan pasos nuevos */
-function heroCaminar() {
-  const M = meta(), k = today(), A = pasosMin(k), p = pasosDia(k), nv = PL[nivelPasos(p, k)], f = avance(), c = cuerpo();
-  const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0), G = gastoDia(k), km = G.m / 1000, kc = G.kcal, rp = reposoDia();
-  let sub;
-  if (!hayPasos() && !p) sub = 'Los pasos llegan solos del iPhone cuando abres Mi salud.';
-  else if (p >= M) sub = `Llevas ${num(p - M)} pasos extra`;
-  else sub = `Te faltan ${num(M - p)} para tu meta` + (f > 0 && f < 1 ? ` · a esta hora deberías llevar ${num(M * f)}` : '');
-  let h = anillo(p, M, nv, 'cPasos', true);
-  if (hayPasos() || p) {
-    let cc = nv.c, ct = nv.n, osc = nv.osc;
-    if (p >= M) { const n = Math.floor(p / M), extra = p / M - n > .002; cc = VUELTA[(extra ? n : n - 1) % VUELTA.length]; ct = extra ? '¡Meta cumplida! · vuelta extra' : '¡Meta cumplida!'; osc = cc === '#ffd23f'; }
-    h += `<span class="chip" style="background:${cc};color:${osc ? '#1f1600' : '#fff'}">${ct}</span>`;
+/* medidor de pasos (estilo tablero): arco de 240°, se llena hasta la meta y sigue dando vueltas con otro color;
+   la rayita blanca marca dónde deberías ir a esta hora */
+function medidor(p, M, nv, f, ent) {
+  const cx = 130, cy = 128, r = 104, W = 20, a0 = 150, sw = 240;
+  const pt = (deg, rr) => { const a = deg * Math.PI / 180; return [(cx + rr * Math.cos(a)).toFixed(1), (cy + rr * Math.sin(a)).toFixed(1)]; };
+  const [x0, y0] = pt(a0, r), [x1, y1] = pt(a0 + sw, r), arco = `M${x0} ${y0} A${r} ${r} 0 1 1 ${x1} ${y1}`;
+  const q = p / M, n = Math.floor(q), fr = p < M ? q : q - n, col = p < M ? nv.c : VUELTA[n % VUELTA.length];
+  let g = `<path d="${arco}" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="${W}" stroke-linecap="round"/>`;
+  for (let i = 0; i <= 20; i++) { const big = i % 5 === 0, [a, b] = pt(a0 + sw * i / 20, r + W / 2 + 6), [c, d] = pt(a0 + sw * i / 20, r + W / 2 + (big ? 15 : 10)); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity="${big ? .45 : .18}" stroke-width="${big ? 2.5 : 1.5}" stroke-linecap="round"/>`; }
+  if (p >= M) g += `<path d="${arco}" fill="none" stroke="${VUELTA[(n - 1) % VUELTA.length]}" stroke-width="${W}" stroke-linecap="round"/>`;
+  if (fr > .002) {
+    g += `<path class="${ent ? 'arcE' : ''}" d="${arco}" pathLength="100" fill="none" stroke="${col}" stroke-width="${W}" stroke-linecap="round" stroke-dasharray="${(fr * 100).toFixed(2)} 200" style="filter:drop-shadow(0 0 8px ${col})"/>`;
+    const [hx, hy] = pt(a0 + sw * fr, r); g += `<circle cx="${hx}" cy="${hy}" r="${W / 2 + 3}" fill="${col}" stroke="#140c1f" stroke-width="3"/>`;
   }
-  h += `<p class="mut">${sub}</p>`;
-  h += `<div class="row3" style="width:100%"><div class="stat"${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>🔥 ${kc == null ? 'Pon tu peso para ver calorías' : 'kcal al caminar'}</small></div><div class="stat"><b>${fkm(km)} km</b><small>📏 caminados${G.pisos >= 1 ? ' · ' + Math.round(G.pisos) + ' pisos' : ''}</small></div><div class="stat"><b>${hmin(caminado)}</b><small>⏱️ caminando</small></div></div>`;
-  if (kc != null) h += rp ? `<p class="mut" style="font-size:14px">🔋 Gasto total de hoy hasta ahorita: <b style="color:var(--ink)">${num(rp * (Date.now() - k0(k)) / 864e5 + kc)} kcal</b> (reposo ${num(rp * (Date.now() - k0(k)) / 864e5)} + caminar ${num(kc)})</p>` : `<p class="mut" style="font-size:13px" data-go="peso" role="button">🔋 Pon tu edad y sexo en <b style="color:var(--uv)">Peso</b> para ver tu gasto total del día</p>`;
-  h += `<button class="metaBtn" id="mBtn">🎯 Meta: <b>${num(M)}</b> pasos · ${editMeta ? 'Cerrar' : 'Cambiar'}</button>`;
+  if (f > 0 && f < 1 && p < M) { const [a, b] = pt(a0 + sw * f, r - W / 2 + 1), [c, d] = pt(a0 + sw * f, r + W / 2 + 7); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`; }
+  return `<svg viewBox="0 0 260 206">${g}</svg>`;
+}
+let medEnt = true;
+function heroCaminar() {
+  const M = meta(), k = today(), A = pasosMin(k), p = pasosDia(k), nv = PL[nivelPasos(p, k)], f = avance();
+  const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0), G = gastoDia(k), km = G.m / 1000, kc = G.kcal;
+  const n = Math.floor(p / M), col = p < M ? nv.c : VUELTA[(p / M - n > .002 ? n : n - 1) % VUELTA.length];
+  const fecha = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+  const z = vivoP.s.at(-1), enVivo = z && Date.now() - z[0] < 90000;
+  let h = `<div class="cFecha"><span>${fecha}</span>${enVivo ? '<span class="vivo">● En vivo</span>' : ''}</div>`;
+  h += `<div class="med tap" id="anHoy" role="button" aria-label="Ver tu día" style="--c:${col}">${medidor(p, M, nv, k === today() ? f : 0, medEnt)}<div class="c"><b id="cPasos">${num(p)}</b><small>de ${num(M)}</small><i>${p >= M ? (p / M - n > .002 ? `Vuelta ${n + 1}` : '¡Meta!') : nv.n}</i></div></div>`;
+  medEnt = false;
+  h += p >= M ? `<div class="falta" style="--c:${col}"><small>Extra</small>+${num(p - M)}</div>` : `<div class="falta" style="--c:${col}"><small>Faltan</small>${num(M - p)}</div>`;
+  h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div><b>${fkm(km)}</b><small>km</small></div><div><b>${hmin(caminado)}</b><small>caminando</small></div></div>`;
+  h += `<button class="metaMini" id="mBtn">Meta <b>${num(M)}</b> · ${editMeta ? 'Cerrar' : 'Cambiar'}</button>`;
   return h;
 }
 function ligaHero() {
@@ -687,13 +720,14 @@ function vivoCaminar() {
   rutaVivo();
 }
 function vCaminar() {
+  medEnt = true;
   const M = meta(), k = today(), A = pasosMin(k), p = pasosDia(k), nk = nivelPasos(p, k), nv = PL[nk], hn = new Date().getHours();
   const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
   const DD = diasPasos();
   const prevIn = $('mIn') ? $('mIn').value : '';
   let h = `<div class="hero"><h1>Caminar</h1></div><div class="pasos" id="cHero">${heroCaminar()}</div>`;
   if (editMeta) {
-    h += `<div class="card"><h3>Tu meta de pasos al día</h3><p class="mut">12,000 es la que viene pensada para tu meta: cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo, en lo sano. Pon la que tú quieras.</p>`;
+    h += `<div class="card"><h3>Tu meta de pasos al día</h3><p class="mut">14,000 es la que viene pensada para tu meta: cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo, en lo sano. Pon la que tú quieras.</p>`;
     h += `<div class="metas">${PRESETS.map(([v, t]) => `<button data-m="${v}" class="${v === M ? 'on' : ''}"><b>${num(v)}</b><small>${t}</small></button>`).join('')}</div>`;
     h += `<div class="form"><input id="mIn" type="number" inputmode="numeric" min="1000" max="60000" step="500" placeholder="Otra meta" value="${esc(prevIn || M)}"><button class="btn" id="mOk">Guardar</button></div>${errMeta ? `<p class="err">${errMeta}</p>` : ''}</div>`;
   }
@@ -701,7 +735,7 @@ function vCaminar() {
   h += '<div class="card" id="cal"></div><div id="semanas" style="margin-bottom:12px"></div>';
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
   h += `<h2>La ruta que llevas hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
-  h += tips(nv.l, '12,000 pasos al día es la meta pensada para cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo: caminar quema grasa de todo el cuerpo (la cintura se afina cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Evita pesas pesadas de oblicuos, que ensanchan la cintura. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes. Delgado y sano: sin dietas extremas ni bajar de un IMC de 18.5, porque eso quita músculo, apaga la piel y el pelo y baja tus defensas.');
+  h += tips(nv.l, '14,000 pasos al día es la meta pensada para cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo: caminar quema grasa de todo el cuerpo (la cintura se afina cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Evita pesas pesadas de oblicuos, que ensanchan la cintura. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes. Delgado y sano: sin dietas extremas ni bajar de un IMC de 18.5, porque eso quita músculo, apaga la piel y el pelo y baja tus defensas.');
   const filas = [['#4eb400', `${num(M)} pasos o más`, 'Meta cumplida', 'meta']];
   if (M > 8000) filas.push(['#a6d608', `8,000 a ${num(M - 1)}`, 'Movido', 'movido']);
   if (M > 5000) filas.push(['#f2a900', `5,000 a ${num(Math.min(8000, M) - 1)}`, 'Poco activo', 'poco']);
@@ -1324,7 +1358,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-t';
+const VER = '2026-12-19-u';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
