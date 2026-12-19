@@ -1124,9 +1124,11 @@ async function pcUso(forzar) {
 setInterval(() => { if (document.hidden) return; espejoManda(); espejoRecibe(); pcUso(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { espejoRecibe(true); pcUso(true); } });
 setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000);
+/* prueba de una vez: ¿el buzón acepta envíos directos desde esta página? */
+setTimeout(async () => { if (get('salud-diag') === VER) return; try { const E = await enlaceJ(); const r = await fetch(`https://ntfy.sh/${E.t}-diag`, { method: 'POST', body: (ES_PC ? 'pc' : ES_IOS ? 'iphone' : 'otro') + ' ' + VER }); put('salud-diag', VER); } catch (e) {} }, 8000);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-l';
+const VER = '2026-12-19-m';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
