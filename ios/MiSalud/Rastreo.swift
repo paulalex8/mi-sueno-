@@ -38,7 +38,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     func iniciar() {
         guard reloj == nil else { return }
         gps.delegate = self
-        gps.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        ajustarPrecision()
         gps.distanceFilter = kCLDistanceFilterNone
         gps.activityType = .other
         gps.pausesLocationUpdatesAutomatically = false
@@ -67,6 +67,21 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
         reloj = t
     }
 
+    /// Lo que diga control.json (se puede cambiar desde GitHub sin reinstalar)
+    private func ajustarPrecision() {
+        switch Control.actual.precision {
+        case "mejor": gps.desiredAccuracy = kCLLocationAccuracyBest
+        case "10m": gps.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        case "100m": gps.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        default: gps.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        }
+    }
+
+    func aplicarControl() {
+        ajustarPrecision()
+        if Control.actual.gps { permisos() } else { gps.stopUpdatingLocation() }
+    }
+
     func permisos() {
         switch gps.authorizationStatus {
         case .notDetermined: gps.requestWhenInUseAuthorization()
@@ -77,6 +92,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     }
 
     private func arrancar() {
+        guard Control.actual.gps else { return }
         gps.allowsBackgroundLocationUpdates = true
         gps.startUpdatingLocation()
         /* si iOS llega a cerrar la app, esto la vuelve a despertar al moverte */
@@ -86,12 +102,14 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) { permisos() }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        for l in locations where l.horizontalAccuracy > 0 && l.horizontalAccuracy <= 100 {
+        let c = Control.actual
+        Control.revisar { [weak self] _ in self?.aplicarControl() }
+        for l in locations where l.horizontalAccuracy > 0 && l.horizontalAccuracy <= c.precisionMax {
             alMoverse?(l)
-            /* en movimiento se guarda cada segundo; quieto, cada 30 s o si te moviste más que el margen de error */
+            /* en movimiento se guarda cada movSeg; quieto, cada quietoSeg o si te moviste más que el margen de error */
             if let u = ultimoPunto {
                 let dt = l.timestamp.timeIntervalSince(u.timestamp), dd = l.distance(from: u)
-                if quieto ? (dt < 30 && dd < max(15, l.horizontalAccuracy)) : (dt < 1) { continue }
+                if quieto ? (dt < c.quietoSeg && dd < max(c.quietoMetros, l.horizontalAccuracy)) : (dt < c.movSeg) { continue }
             }
             ultimoPunto = l
             let v = l.speed >= 0 ? String(format: "%.1f", l.speed) : ""
@@ -106,7 +124,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     private func latido() {
         guard enLlamada else { return }
         let ahora = Date()
-        if ahora.timeIntervalSince(ultLlamada) >= 240 { ultLlamada = ahora; escribir("S|" + Rastreo.iso.string(from: ahora) + " Llamada") }
+        if ahora.timeIntervalSince(ultLlamada) >= Control.actual.llamadaSeg { ultLlamada = ahora; escribir("S|" + Rastreo.iso.string(from: ahora) + " Llamada") }
     }
 
     func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
@@ -140,7 +158,8 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
             var sueno: [String] = [], sol: [String] = [], guardar: [String] = []
             let txt = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
             let lineas = txt.split(separator: "\n")
-            let limite = ahora.addingTimeInterval(-10 * 86400)
+            let limite = ahora.addingTimeInterval(-Control.actual.diasGuardar * 86400)
+            let cadaU = Control.actual.aPaginaSeg
             var ultU = Date.distantPast
             for l in lineas {
                 let s = String(l), partes = s.split(separator: "|", maxSplits: 1).map(String.init)
@@ -149,7 +168,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
                 guardar.append(s)
                 if f < desde { continue }
                 if partes[0] == "S" { sueno.append(partes[1]) }
-                else if partes[0] == "U", f.timeIntervalSince(ultU) >= 5 { sol.append(partes[1]); ultU = f } /* a la página, uno cada 5 s */
+                else if partes[0] == "U", f.timeIntervalSince(ultU) >= cadaU { sol.append(partes[1]); ultU = f } /* a la página, uno cada aPaginaSeg */
             }
             if guardar.count < lineas.count { try? (guardar.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8) }
             DispatchQueue.main.async {

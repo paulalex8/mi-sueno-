@@ -2,8 +2,9 @@ import UIKit
 import WebKit
 import CoreLocation
 
-let BASE = URL(string: "https://paulalex8.github.io/mi-sueno-/salud/")!
-let VACIO = URL(string: "https://paulalex8.github.io/mi-sueno-/salud/vacio.html")!
+/* la página y sus ajustes vienen de GitHub (Control.swift): se actualizan sin reinstalar la app */
+var BASE: URL { Control.actual.base }
+var VACIO: URL { Control.actual.vacio }
 
 /// La página de Mi salud dentro de la app, conectada con lo que mide el iPhone
 final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
@@ -55,12 +56,20 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
         NotificationCenter.default.addObserver(self, selector: #selector(activa), name: UIApplication.didBecomeActiveNotification, object: nil)
         Rastreo.shared.alMoverse = { [weak self] l in self?.geo(l) }
         sincronizar(forzar: true)
+        Control.revisar(forzar: true) { [weak self] _ in self?.controlCambio() }
         return w
     }
 
     @objc private func activa() {
         Rastreo.shared.permisos()
-        if Date().timeIntervalSince(ultimaCarga) > 90 { sincronizar(forzar: false) }
+        Control.revisar { [weak self] _ in self?.controlCambio() }
+        if Date().timeIntervalSince(ultimaCarga) > Control.actual.recargaSeg { sincronizar(forzar: false) }
+    }
+
+    /// control.json cambió: aplica lo nuevo y recarga la página
+    private func controlCambio() {
+        Rastreo.shared.aplicarControl()
+        sincronizar(forzar: true)
     }
 
     /// Le pasa a la página lo nuevo que midió el iPhone y la vuelve a cargar con todo al día
@@ -110,7 +119,10 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if (message.body as? String) == "actualizar" { sincronizar(forzar: true) }
+        if (message.body as? String) == "actualizar" {
+            Control.revisar(forzar: true) { [weak self] _ in self?.controlCambio() }
+            sincronizar(forzar: true)
+        }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

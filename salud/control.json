@@ -1,0 +1,15 @@
+{
+  "nota": "Ajustes de la app Mi salud del iPhone. Se aplican solos (sin reinstalar) la próxima vez que la app revise este archivo.",
+  "pagina": "https://paulalex8.github.io/mi-sueno-/salud/",
+  "gps": true,
+  "precision": "navegacion",
+  "movSeg": 1,
+  "quietoSeg": 30,
+  "quietoMetros": 15,
+  "precisionMax": 100,
+  "llamadaSeg": 240,
+  "diasGuardar": 10,
+  "aPaginaSeg": 5,
+  "recargaSeg": 90,
+  "revisarHoras": 3
+}
