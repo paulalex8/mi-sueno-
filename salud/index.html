@@ -306,15 +306,17 @@ function go(t) {
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); });
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
-let sSueno = '../', sSol = '../sol/';
+/* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
+const VSUB = '2026-12-19-q';
+let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
   if (h.startsWith('#h=')) {
     let t = h.slice(3); try { t = decodeURIComponent(t); } catch (e) {}
     const parte = n => { const m = t.match(new RegExp(`##${n}\\s*\\n([\\s\\S]*?)(?=\\n##\\w+\\s*\\n|$)`)); return m ? m[1].trim() : ''; };
     const su = parte('sueno'), so = parte('sol');
-    if (su) sSueno = '../#d=' + encodeURIComponent(su);
-    if (so) sSol = '../sol/#s=' + encodeURIComponent(so);
+    if (su) sSueno = '../?v=' + VSUB + '#d=' + encodeURIComponent(su);
+    if (so) sSol = '../sol/?v=' + VSUB + '#s=' + encodeURIComponent(so);
     put('salud-llego', Date.now());
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
@@ -1280,7 +1282,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-p';
+const VER = '2026-12-19-q';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
