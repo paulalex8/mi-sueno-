@@ -307,7 +307,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-r';
+const VSUB = '2026-12-19-s';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -905,38 +905,40 @@ function vCafe() {
 /* Despierto = desde que empiezas a usar el celular o la PC en la mañana hasta ahora. Moviéndote = minutos con pasos.
    PC y Xbox vienen de Mi sueño; el auto, de Rayos UV. Lo demás despierto y sin pasos cuenta como sentado o quieto. */
 function sentadoDia(k) {
+  /* Sentado = estás en tu casa (lo dice la ubicación de tu iPhone) y la PC o el Xbox están en uso.
+     Fuera de casa no cuenta aunque se queden prendidos; si das pasos, tampoco. */
   const s0 = k0(k), now = Date.now(), fin = Math.min(now, s0 + 864e5), st = suenoSt(), A = pasosMin(k);
-  const nom = {}; for (const v of st.ev || []) nom[v * 1000] = (st.app || {})[v];
+  const nom = {}; for (const v of st.ev || []) { const n = (st.app || {})[v]; if (n === 'PC' || n === 'Xbox') nom[v * 1000] = n; }
   const band = new Set(); for (const v of get('salud-pc-uso') || []) { nom[v * 1000] = 'PC'; band.add(v * 1000); }
-  const ev = Object.keys(nom).map(Number).filter(t => t >= s0 + 5 * 36e5 && t < fin).sort((a, b) => a - b);
+  const ev = Object.keys(nom).map(Number).filter(t => t >= s0 - 10 * 60000 && t < fin).sort((a, b) => a - b);
   if (!ev.length && !hayPasos()) return null;
-  const ini = Math.min(ev.length ? ev[0] - 10 * 60000 : fin, ...Array.from(A.keys()).filter(m => A[m] > 0 && m >= 300).slice(0, 1).map(m => s0 + m * 60000));
-  const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000);
-  for (let m = Math.max(0, mi(ini)); m < Math.min(1440, mi(fin)); m++) M[m] = 'quieto';
+  const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000), lim = Math.min(1440, Math.ceil((fin - s0) / 60000));
   /* cada marca cubre los 10 min antes (y las de la bandeja, que llegan cada 5 min, también los 5 min después) */
-  for (const t of ev) { const nm = nom[t]; if (nm === 'PC' || nm === 'Xbox') for (let m = Math.max(0, mi(t) - 10); m < Math.min(1440, mi(fin), mi(t) + (band.has(t) ? 5 : 0)); m++) if (M[m]) M[m] = nm; }
-  for (const x of (get('sol-estados') || {})[k] || []) if (x[2] === 'auto' || x[2] === 'trafico') for (let m = Math.max(0, mi(x[0])); m < Math.min(1440, mi(x[1]) + 1); m++) if (M[m]) M[m] = 'auto';
-  for (let m = 0; m < 1440; m++) if (M[m] && A[m] >= 15) M[m] = 'mueve';
-  const cnt = { quieto: 0, PC: 0, Xbox: 0, auto: 0, mueve: 0 }; let racha = 0, cur = 0, rachas = 0;
-  for (let m = 0; m < 1440; m++) { const c = M[m]; if (!c) { cur = 0; continue; } cnt[c]++; if (c !== 'mueve') { cur++; racha = Math.max(racha, cur); if (cur === 61) rachas++; } else cur = 0; }
-  const sent = cnt.quieto + cnt.PC + cnt.Xbox + cnt.auto;
-  return { M, cnt, sent, racha, rachas, ini };
+  for (const t of ev) for (let m = Math.max(0, mi(t) - 10); m < Math.min(lim, mi(t) + (band.has(t) ? 5 : 1)); m++) M[m] = nom[t];
+  /* dónde estabas: lo dice Mi sol, con la ubicación del iPhone primero */
+  let T = null; try { T = $('v-sol').contentWindow.miSolTramos(k); } catch (e) {}
+  if (T) for (const x of T) if (x[2] !== 'casa') for (let m = Math.max(0, mi(x[0])); m < Math.min(lim, Math.ceil((x[1] - s0) / 60000)); m++) M[m] = 'fuera';
+  for (let m = 0; m < lim; m++) if (A[m] >= 15 && M[m] !== 'fuera') M[m] = 'mueve';
+  const cnt = { PC: 0, Xbox: 0, fuera: 0, mueve: 0 }; let racha = 0, cur = 0, rachas = 0;
+  for (let m = 0; m < 1440; m++) { const c = M[m]; if (c) cnt[c]++; if (c === 'PC' || c === 'Xbox') { cur++; racha = Math.max(racha, cur); if (cur === 61) rachas++; } else cur = 0; }
+  const ini = Math.min(ev.length ? ev[0] - 10 * 60000 : fin, ...Array.from(A.keys()).filter(m => A[m] > 0 && m >= 300).slice(0, 1).map(m => s0 + m * 60000));
+  return { M, cnt, sent: cnt.PC + cnt.Xbox, racha, rachas, ini, sinUbi: !T };
 }
 const nivelSent = (d, k) => { if (!d) return 0; const hrs = d.sent / 60, esc = k === today() ? Math.max(.4, Math.min(1, (Date.now() - d.ini) / (16 * 36e5))) : 1; return hrs > 8 * esc || d.racha > 120 ? 2 : hrs > 6 * esc || d.racha > 60 ? 1 : 0; };
 function evalSentado() { const d = sentadoDia(today()); if (!d) return null; return { v: hmin(d.sent), u: 'hoy', l: nivelSent(d, today()) }; }
 function vSentado() {
   const k = today(), d = sentadoDia(k);
-  if (!d) { $('v-sentado').innerHTML = hero('Tiempo sentado', '–', '', null, 'Se mide con el tiempo que tienes la PC prendida y en uso, el Xbox prendido y tus pasos.' + (ES_PC ? ' En unos minutos empieza a llegar el uso de esta PC.' : '')); return; }
-  const l = nivelSent(d, k), COL = { quieto: '#8a7bb8', PC: '#5ea2ff', Xbox: '#2fbf71', auto: '#8a94a6', mueve: '#ff4fd8' };
+  if (!d) { $('v-sentado').innerHTML = hero('Tiempo sentado', '–', '', null, 'Cuenta cuando estás en tu casa (según la ubicación de tu iPhone) con la PC o el Xbox en uso.' + (ES_PC ? ' En unos minutos empieza a llegar el uso de esta PC.' : '')); return; }
+  const l = nivelSent(d, k), COL = { PC: '#5ea2ff', Xbox: '#2fbf71', fuera: '#b8a4ff', mueve: '#ff4fd8' };
   let strip = '', W = 360, H = 64, x = m => 6 + m / 1440 * (W - 12), m0 = 0;
   for (let m = 1; m <= 1440; m++) if (m === 1440 || d.M[m] !== d.M[m0]) { if (d.M[m0]) strip += `<rect x="${x(m0).toFixed(1)}" y="8" width="${Math.max(.8, x(m) - x(m0)).toFixed(1)}" height="34" fill="${COL[d.M[m0]]}"/>`; m0 = m; }
   strip += [0, 6, 12, 18, 24].map(h => `<text x="${x(h * 60)}" y="${H - 6}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${hLab(h % 24)}</text>`).join('');
   let h = hero('Tiempo sentado', hmin(d.sent), 'hoy', l, `Racha más larga sin pararte: ${hmin(d.racha)}${d.rachas ? ` · ${d.rachas} ${d.rachas === 1 ? 'vez' : 'veces'} más de 1 hora seguida` : ''}`);
-  h += `<div class="card"><h3>Tu día</h3><svg class="ch" viewBox="0 0 ${W} ${H}"><rect x="6" y="8" width="${W - 12}" height="34" rx="8" fill="rgba(255,255,255,.04)"/>${strip}</svg><div class="leg">${[['mueve', 'Moviéndote'], ['PC', 'PC'], ['Xbox', 'Xbox'], ['auto', 'En auto'], ['quieto', 'Sentado o quieto']].map(([c, n]) => `<span><i style="background:${COL[c]}"></i>${n}</span>`).join('')}</div></div>`;
-  h += `<div class="row2" style="margin-bottom:12px"><div class="stat"><b>${hmin(d.cnt.PC)}</b><small>En la PC</small></div><div class="stat"><b>${hmin(d.cnt.Xbox)}</b><small>En el Xbox</small></div><div class="stat"><b>${hmin(d.cnt.auto)}</b><small>En auto</small></div><div class="stat"><b>${hmin(d.cnt.mueve)}</b><small>Moviéndote</small></div></div>`;
+  h += `<div class="card"><h3>Tu día</h3><svg class="ch" viewBox="0 0 ${W} ${H}"><rect x="6" y="8" width="${W - 12}" height="34" rx="8" fill="rgba(255,255,255,.04)"/>${strip}</svg><div class="leg">${[['PC', 'En la PC'], ['Xbox', 'En el Xbox'], ['mueve', 'Moviéndote'], ['fuera', 'Fuera de casa (no cuenta)']].map(([c, n]) => `<span><i style="background:${COL[c]}"></i>${n}</span>`).join('')}</div></div>`;
+  h += `<div class="row2" style="margin-bottom:12px"><div class="stat"><b>${hmin(d.cnt.PC)}</b><small>En la PC</small></div><div class="stat"><b>${hmin(d.cnt.Xbox)}</b><small>En el Xbox</small></div><div class="stat"><b>${hmin(d.cnt.fuera)}</b><small>Fuera de casa</small></div><div class="stat"><b>${hmin(d.cnt.mueve)}</b><small>Moviéndote</small></div></div>`;
   h += tips(l, 'Estar mucho sentado afloja glúteos y abdomen, encorva la espalda y hace que se te hinchen las piernas. Párate derecho y estírate cada hora: se nota en tu postura.', 'Más de 8 horas sentado al día sube el riesgo del corazón y la diabetes, aunque hagas ejercicio. Pararte y caminar 3 a 5 minutos cada hora lo compensa en buena parte.');
   h += escala([[0, 'Menos de 6 h y sin rachas de más de 1 h', 'Sin riesgo'], [1, '6 a 8 h, o rachas de más de 1 h', 'Medio'], [2, 'Más de 8 h, o rachas de más de 2 h', 'Riesgo']], l);
-  h += '<p class="foot">Durante el día se compara con lo que llevas despierto.</p>';
+  h += '<p class="foot">Cuenta solo en tu casa (ubicación de tu iPhone) con la PC o el Xbox en uso. Durante el día se compara con lo que llevas despierto.</p>';
   $('v-sentado').innerHTML = h;
 }
 
@@ -1142,7 +1144,7 @@ setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000)
    guardada, para ponerse al día en cuanto se vuelve a abrir. */
 const SY_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://public.cloud.shiftr.io'];
 const SY_UNION = /^(mi-sueno-v2|sol-fondo|sol-lugares|sol-expo|sol-estados|salud-pasos-dias|salud-pasos-vivo|salud-ruta-vivo|salud-pc-uso)$/;
-const SY_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego)/;
+const SY_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego|sol-pos|sol-data|sol-geo)/;
 const syOk = k => ES_SI.test(k) && !SY_NO.test(k);
 let SY = null, syAplicando = false, syPend = new Set(), syTimer = 0, syIds = new Set(), syUlt = {}, syUltEnvio = {}, syEstado = '', syRT = 0;
 const syMeta = () => { try { return JSON.parse(localStorage.getItem('salud-sync-meta')) || {}; } catch (e) { return {}; } };
@@ -1207,7 +1209,8 @@ async function syRecibe(payload) {
   try {
     const u = new Uint8Array(payload); if (u.length < 30) return;
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, SY.key, u.slice(12));
-    const P = JSON.parse(new TextDecoder().decode(await eGz(new Uint8Array(pt), true)));
+    /* lo de la app nativa llega sin comprimir */
+    const raw = new Uint8Array(pt), P = JSON.parse(new TextDecoder().decode(raw[0] === 123 ? raw : await eGz(raw, true)));
     if (P.de === SY.yo || syIds.has(P.id)) return; syIds.add(P.id);
     syAplica(P.o || {}); SY.ultimo = Math.max(SY.ultimo || 0, Math.min(P.t || 0, Date.now())); try { localStorage.setItem('salud-sync-otro', String(SY.ultimo)); } catch (e) {}
   } catch (e) {}
@@ -1256,6 +1259,7 @@ async function syArranca() {
     let sec = ES_PC ? get('salud-pc-secreto') : get('salud-espejo-s');
     if (!sec && ES_IOS) { const E = await enlaceJ(); if (E) sec = await secretoDePC(E); }
     if (!sec) { syEstado = ''; setTimeout(syArranca, 60000); return; }
+    if (ES_IOS) try { window.webkit.messageHandlers.miSalud.postMessage({ sync: String(sec) }); } catch (e) {}
     if (!window.mqtt) await new Promise(r => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js'; sc.onload = r; sc.onerror = r; document.head.appendChild(sc); });
     if (!window.mqtt) { setTimeout(syArranca, 60000); return; }
     const te = new TextEncoder(), base = await crypto.subtle.importKey('raw', eUB64(sec), 'HKDF', false, ['deriveKey', 'deriveBits']);
@@ -1288,7 +1292,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-r';
+const VER = '2026-12-19-s';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

@@ -134,6 +134,10 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
             Control.revisar(forzar: true) { [weak self] _ in self?.controlCambio() }
             sincronizar(forzar: true)
         }
+        /* el secreto de la sincronía en vivo: con él la app manda tu ubicación y tus pasos a la PC aunque esté en segundo plano */
+        if let d = message.body as? [String: Any], let sec = d["sync"] as? String, sec.count >= 40, sec.count <= 120 {
+            Envio.shared.configurar(secreto: sec)
+        }
         /* la copia cifrada de tus datos para la PC: la sube la app (el buzón no acepta envíos directos de páginas web) */
         if let d = message.body as? [String: Any], let t = d["subir"] as? String, let datos = d["datos"] as? String,
            t.range(of: "^misueno-[a-z0-9]{8,40}-espejo$", options: .regularExpression) != nil,

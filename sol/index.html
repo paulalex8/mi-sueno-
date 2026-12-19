@@ -423,10 +423,9 @@ function row(k, past) {
 /* ---------- sol que tomaste: caminando fuera de casa, de día ---------- */
 let casa = get('sol-casa'), expo = get('sol-expo') || {}, dias = get('sol-dias') || {}, slog = get('sol-estados') || {}, last = null, fastAt = 0, state = '', wake = null;
 /* ===== ¿Estás en casa? =====
-   1) Tu PC en uso o tu Xbox prendido → en casa (gana siempre).
-   2) Tu ubicación precisa del iPhone (la app la anota aunque esté en segundo plano) → en casa o fuera.
-   3) Tu PC prendida (Mi salud abierta en la PC) → en casa, salvo que el GPS del iPhone diga que estás fuera.
-   La PC nunca usa su propia ubicación: la de Windows es aproximada y te ponía "fuera". */
+   1) Primero tu ubicación del iPhone (la app la manda en vivo aunque esté en segundo plano): en casa o fuera.
+   2) Solo cuando no hay ubicación, tu PC o tu Xbox ayudan: si están prendidos, estás en casa.
+   La PC nunca usa su propia ubicación: la de Windows es aproximada. */
 const ES_PCX = !/iPhone|iPad|iPod|Android|Mobi/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function junta(T, antes, despues, hueco) { const out = []; for (const t of T.sort((a, b) => a - b)) { const a = t - antes, b = t + despues, z = out.at(-1); if (z && a <= z[1] + hueco) z[1] = Math.max(z[1], b); else out.push([a, b]); } return out; }
 /* PC en uso y Xbox prendido (marcas de Mi sueño y del ícono de la bandeja): cada marca cubre 10 min antes y 5 después */
@@ -442,14 +441,28 @@ function pcPrendida() {
   if (ES_PCX) L.push([Date.now() - 120000, Date.now()]);
   return L;
 }
-const usoAhora = () => usoCasa().some(([a, b]) => Date.now() >= a && Date.now() <= b + 5 * 60000);
+/* lo que manda tu iPhone en vivo: puntos del GPS [t, lat, lon, precisión, velocidad] y pasos [t, pasos, metros, pisos] */
+const rutaVivo = () => { const r = get('salud-ruta-vivo'); return r && Array.isArray(r.p) ? r.p : []; };
+const pasosVivo = () => { const r = get('salud-pasos-vivo'); return r && Array.isArray(r.s) ? r.s : []; };
+/* en la PC: dónde estás ahorita lo dice el último punto del iPhone; sin ubicación reciente, la PC prendida dice que en casa */
+function estadoPC() {
+  if (!ES_PCX) return;
+  const z = rutaVivo().at(-1), now = Date.now(); let st = 'casa';
+  if (z && now - z[0] < 10 * 60000 && casa && dist(casa, { lat: z[1], lon: z[2] }) > Math.max(80, (z[3] || 20) * 1.5)) {
+    const a = pasosVivo().filter(x => now - x[0] < 3 * 60000), camina = a.length >= 2 && (a.at(-1)[1] - a[0][1]) / Math.max(1, (a.at(-1)[0] - a[0][0]) / 60000) >= 40;
+    const v = z[4] ?? -1, u = uvAt(now) ?? 0;
+    st = v > 5 ? 'auto' : u < .3 ? 'nosol' : camina || (v >= .4 && v <= 3.3) ? 'sol' : 'quieto';
+  }
+  if (st !== state) { state = st; exposure(); }
+}
 /* tu casa se corrige sola: donde está tu iPhone mientras usas la PC es tu casa */
 function casaPorPC() {
   if (ES_PCX) return;
   const U = usoCasa(), en = t => U.some(([a, b]) => t >= a && t <= b);
   const N = []; for (const x of fondo.u) if (x[1] != null && en(x[0] * 1000)) N.push({ lat: x[1], lon: x[2] });
   for (const q of places) if (q.acc != null && q.acc <= 40 && en(q.t)) N.push(q);
-  if (N.length < 3) return;
+  for (const q of rutaVivo()) if (q[3] <= 40 && en(q[0])) N.push({ lat: q[1], lon: q[2] });
+  if (N.length < 6) return;
   const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1], c = { lat: med(N.map(x => x.lat)), lon: med(N.map(x => x.lon)) };
   if (N.filter(x => dist(c, x) < 100).length < Math.ceil(N.length * .6)) return;
   if (!casa || dist(casa, c) > 150) { casa = { lat: +c.lat.toFixed(6), lon: +c.lon.toFixed(6), a: '', por: 'pc' }; put('sol-casa', casa); }
@@ -552,7 +565,6 @@ function evaluate(t, gps) {
   const walking = !inCar && here.acc <= 60 && (stp === true || (stp === null && v != null && v >= .4 && v <= 3.3));
   const ind = away && !inCar ? indoor(here, here.acc) : '', u = uvAt(t) ?? 0;
   state = !casa ? 'nocasa' : !away ? 'casa' : inCar ? ((v ?? 0) < 2 ? 'trafico' : 'auto') : ind ? 'adentro' : u < .3 ? 'nosol' : walking ? 'sol' : 'quieto';
-  if (state !== 'casa' && usoAhora()) state = 'casa';
   det = { away, car: inCar ? ((v ?? 0) < 2 ? 'trafico' : 'auto') : '', walk: walking, stp, ind };
   if (state === 'sol') {
     const dt = lastCount ? Math.min(30, (t - lastCount) / 1000) : 0;
@@ -573,7 +585,9 @@ function evaluate(t, gps) {
 }
 setInterval(() => { if (fix) evaluate(Date.now(), false); }, 10000);
 function exposure() {
-  const k = today(), e = expo[k] || { s: 0, d: 0, w: [] }, pct = Math.round(e.d / med * 100);
+  const k = today(); let e = expo[k] || { s: 0, d: 0, w: [] };
+  if (ES_PCX && data) { let s = 0, d = 0; for (const [a, b, c] of tramos(k)) if (c === 'sol') for (let m = a; m < b; m += 60000) { const dt = Math.min(60, (b - m) / 1000), u = uvAt(m + 30000) ?? 0; s += dt; d += u * .025 * dt; } if (s > e.s) e = { ...e, s, d: Math.max(e.d, d) }; }
+  const pct = Math.round(e.d / med * 100);
   const ST = { casa: 'Estás en casa · sin sol', auto: 'Vas en auto · no te da el sol', trafico: 'En auto con tráfico · no te da el sol', adentro: 'Dentro de un edificio · no te da el sol', sol: 'Vas caminando en la calle · te está dando el sol', quieto: 'En la calle sin caminar · no cuenta', nosol: 'En la calle, pero ya no hay sol', nocasa: 'Esperando un GPS preciso para guardar tu casa' };
   $('exSt').textContent = ST[state] || 'Abre la app cuando salgas para medir';
   if (exposure.st !== state) { exposure.st = state; if (typeof homeF !== 'undefined') drawHome(); } $('exSt').className = state === 'sol' ? 'on' : '';
@@ -678,9 +692,10 @@ function restar(A, B) {
 const fTiles = { n: 0, t: 0 };
 /* tu día, minuto a minuto, con lo que anotó tu iPhone */
 function fondoDia(k) {
-  if (!fondo.u.length) return [];
   const s0 = k0(k), s1 = s0 + 864e5, now = Date.now(), fin = Math.min(s1, now), ws = wifiCasa();
-  const pts = fondo.u.filter(x => x[0] * 1000 >= s0 - 9 * 36e5 && x[0] * 1000 <= s1 + 36e5).map(x => ({ t: x[0] * 1000, c: claseF(x, ws), lat: x[1], lon: x[2] })).filter(x => x.c);
+  const vivo = rutaVivo().filter(q => q[3] <= 100 && q[0] >= s0 - 9 * 36e5 && q[0] <= s1 + 36e5).map(q => [Math.round(q[0] / 1000), q[1], q[2], '']);
+  if (!fondo.u.length && !vivo.length) return [];
+  const pts = fondo.u.filter(x => x[0] * 1000 >= s0 - 9 * 36e5 && x[0] * 1000 <= s1 + 36e5).concat(vivo).sort((a, b) => a[0] - b[0]).map(x => ({ t: x[0] * 1000, c: claseF(x, ws), lat: x[1], lon: x[2] })).filter(x => x.c);
   if (!pts.length) return [];
   const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000);
   const fill = (a, b, f) => { for (let m = Math.max(0, mi(a)); m < Math.min(1440, mi(Math.min(b, fin))); m++) f(m); };
@@ -700,6 +715,9 @@ function fondoDia(k) {
     const A = a * 1000, B = Math.max(b * 1000, A + 60000); if (B < s0 || A > s1 || n < 25) continue;
     const dur = n / ((B - A) / 60000) >= 60 ? B - A : Math.min(B - A, n / 100 * 60000); if (dur >= 60000) W.push([A, A + dur]);
   }
+  /* pasos en vivo del iPhone: 40 pasos por minuto o más es que vas caminando */
+  const S = pasosVivo().filter(x => x[0] >= s0 && x[0] <= s1);
+  for (let i = 0; i < S.length - 1; i++) { const a = S[i], b = S[i + 1], dm = (b[0] - a[0]) / 60000; if (dm > 0 && dm <= 5 && (b[1] - a[1]) / dm >= 40) W.push([a[0], b[0]]); }
   /* el iPhone dice cuándo ibas en auto o caminando (app nativa): eso manda */
   for (const [a, b, ty] of fondo.a) { const A = a * 1000, B = b * 1000; if (B < s0 || A > s1) continue; if (ty === 'auto') fill(A, B, m => { if (M[m] === 'fuera') M[m] = 'auto'; }); else W.push([A, B]); }
   /* en auto: dos anotaciones fuera de casa con más de 22 km/h entre ellas */
@@ -718,7 +736,7 @@ function fondoDia(k) {
 }
 /* suma al contador lo que caminaste al sol con la app cerrada (sin contar dos veces lo que la app ya midió abierta) */
 function fondoAplicar() {
-  if (!data) return;
+  if (!data || ES_PCX) return;
   const t = today(), blAt = get('sol-bl') || 0; let ch = false;
   for (let k = addDay(t, -9); k <= t; k = addDay(k, 1)) {
     if (!hasDay(k) || k < LIM()) continue;
@@ -805,10 +823,12 @@ function tramos(k) {
   const gps = une(L), viejos = une(P.filter(x => !x[3] && x[2] === 'casa').map(x => x.slice(0, 3)));
   /* hoy: el tramo de ahorita se va llenando hasta este minuto mientras la app sigue abierta */
   const z = gps.at(-1); if (k === today() && z && fix && now - fix.t < 300000 && (z[2] === state || (z[2] === 'fuera' && state !== 'casa'))) z[1] = Math.max(z[1], fin);
-  /* minuto a minuto, de menos a más seguro: lugares viejos → PC prendida → GPS del iPhone → PC en uso o Xbox */
+  /* si la última ubicación es de hace menos de 3 min, sigue valiendo hasta este minuto */
+  if (k === today() && z && fin - z[1] < 3 * 60000) z[1] = fin;
+  /* minuto a minuto: la PC y el Xbox prendidos solo ayudan donde no hay ubicación; la ubicación del iPhone manda */
   const M = new Array(1440).fill(null), lim = Math.min(1440, Math.ceil((fin - s0) / 60000));
   const pon = (A, c) => { for (const x of A) for (let m = Math.max(0, Math.floor((x[0] - s0) / 60000)); m < Math.min(lim, Math.ceil((Math.min(x[1], fin) - s0) / 60000)); m++) M[m] = c || x[2]; };
-  pon(viejos); pon(pcPrendida(), 'casa'); pon(gps); pon(usoCasa(), 'casa');
+  pon(viejos); pon(pcPrendida(), 'casa'); pon(usoCasa(), 'casa'); pon(gps);
   const out = []; for (let m = 0; m < lim; m++) { const c = M[m]; if (!c) continue; const t = s0 + m * 60000, w = out.at(-1); if (w && w[2] === c && w[1] === t) w[1] = t + 60000; else out.push([t, t + 60000, c]); }
   /* huecos de menos de 10 min dentro de casa se rellenan */
   for (let i = 0; i < out.length - 1; i++) if (out[i][2] === 'casa' && out[i + 1][2] === 'casa' && out[i + 1][0] - out[i][1] < 600000) { out[i][1] = out[i + 1][1]; out.splice(i + 1, 1); i--; }
@@ -952,8 +972,10 @@ function recargar() {
   const o = get('sol-estados') || {};
   for (const k of Object.keys(o)) { const v = new Map(); for (const x of (slog[k] || []).concat(o[k])) { const id = x[0] + x[2], y = v.get(id); if (!y || x[1] > y[1]) v.set(id, x); } slog[k] = [...v.values()].sort((a, b) => a[0] - b[0]); }
 }
-window.addEventListener('storage', e => { if (!e.key || !/^(sol-|salud-pc-|mi-sueno-v2$)/.test(e.key)) return; clearTimeout(otroT); otroT = setTimeout(() => { try { recargar(); casaPorPC(); render(); } catch (er) {} }, 300); });
-if (ES_PCX) state = 'casa';
+window.addEventListener('storage', e => { if (!e.key || !/^(sol-|salud-pc-|salud-ruta-vivo$|salud-pasos-vivo$|mi-sueno-v2$)/.test(e.key)) return; clearTimeout(otroT); otroT = setTimeout(() => { try { recargar(); casaPorPC(); estadoPC(); render(); } catch (er) {} }, 300); });
+if (ES_PCX) { state = 'casa'; setInterval(estadoPC, 10000); setTimeout(estadoPC, 1500); }
+/* Mi salud usa esto para el tiempo sentado (fuera de casa no cuenta) */
+window.miSolTramos = k => tramos(k);
 async function load(force) {
   /* cada que cambias de lugar (más de 200 m) se vuelve a pedir todo para donde estás; si no, cada 15 min */
   const moved = fetchedPos ? dist(pos, fetchedPos) : 1e9, age = Date.now() - fetchedAt;

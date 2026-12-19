@@ -139,6 +139,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
         Control.revisar { [weak self] _ in self?.aplicarControl() }
         for l in locations where l.horizontalAccuracy > 0 && l.horizontalAccuracy <= c.precisionMax {
             alMoverse?(l)
+            Envio.shared.punto(l)
             /* en movimiento se guarda cada movSeg; quieto, cada quietoSeg o si te moviste más que el margen de error */
             if let u = ultimoPunto {
                 let dt = l.timestamp.timeIntervalSince(u.timestamp), dd = l.distance(from: u)
@@ -155,6 +156,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
 
     /// Cada segundo: durante una llamada deja constancia cada 4 min (para que no cuente como sueño)
     private func latido() {
+        Envio.shared.latido()
         guard enLlamada else { return }
         let ahora = Date()
         if ahora.timeIntervalSince(ultLlamada) >= Control.actual.llamadaSeg { ultLlamada = ahora; escribir("S|" + Rastreo.iso.string(from: ahora) + " Llamada") }
