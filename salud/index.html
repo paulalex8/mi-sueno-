@@ -102,24 +102,49 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .metas button.on{border-color:var(--uv);box-shadow:0 0 0 1px var(--uv) inset}
 .metas b{font-size:19px}.metas small{color:var(--mut);font-size:12px}
 .err{color:#ff7b77;font-size:13px;margin-top:6px}
-/* caminar: calendario del mes */
-.calNav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.calNav b{font-size:18px;text-transform:capitalize}
-.calNav button{width:42px;height:42px;border-radius:12px;background:var(--card2);font-size:24px;line-height:1}
-.calNav button:disabled{opacity:.25}
-.calG{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.calH{text-align:center;font-size:12px;color:var(--mut);font-weight:700;padding-bottom:2px}
-.calD{background:var(--card2);border-radius:12px;padding:4px 0 5px;display:grid;justify-items:center;gap:1px;border:1.5px solid transparent;min-width:0}
-.calD small{font-size:11px;color:var(--mut);font-weight:700;line-height:1.1}
-.calD svg{width:30px;height:30px;transform:rotate(-90deg)}
-.calD em{font-style:normal;font-size:10.5px;font-weight:800;line-height:1.1;white-space:nowrap}
-.calD.hoy{border-color:var(--uv)}
-.calD.sel{border-color:#fff;background:#3a2860}
-.calD.fut{opacity:.3}
+/* caminar: calendario del mes, con el formato de Rayos UV */
+.tnav{display:flex;align-items:center;gap:8px;margin:6px 0 2px}
+.tnav b{flex:1;text-align:center;font-size:19px;font-weight:800;text-transform:capitalize}
+.tnav button{width:44px;height:44px;border-radius:14px;background:var(--card2);font-size:22px;line-height:1}
+.tnav button:disabled{opacity:.25}
+.tsub{margin:0 0 12px;font-size:14px;color:var(--mut);text-align:center}.tsub b{color:var(--ink)}
+.pcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 44px;gap:8px 3px;align-items:start}
+.pcal .h{text-align:center;font-size:12px;color:var(--mut)}
+.pd{background:none;padding:0;display:grid;justify-items:center;gap:5px;font-weight:700;color:var(--mut);min-width:0}
+.pd .pr{position:relative;width:min(40px,100%);aspect-ratio:1;transition:transform .15s}
+.pd .pr svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.pd .pr i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--ink)}
+.pd small{font-size:10.5px;height:13px;line-height:13px;font-weight:800;white-space:nowrap}
+.pd.hoy .pr{outline:2px solid var(--ink);outline-offset:2px;border-radius:50%}
+.pd.on .pr{outline:3px solid var(--uv);outline-offset:3px;border-radius:50%;transform:scale(1.05)}
+.pd:disabled{opacity:.3;cursor:default}
+.pws{align-self:stretch;border-radius:12px;background:var(--bg);display:grid;place-items:center;align-content:center;gap:1px;font-size:10px;color:var(--mut);border-bottom:3px solid var(--line);min-height:50px}
+.pws b{font-size:12.5px;color:var(--ink)}
 .calRes{font-size:13px;color:var(--mut);margin-top:10px}
-.calSel{margin-top:12px;background:var(--card2);border-radius:16px;padding:12px 14px;border-left:5px solid var(--c);display:grid;gap:6px}
-.calSel .n{font-size:32px;font-weight:900;line-height:1}.calSel .n span{font-size:15px;color:var(--mut);font-weight:600}
-.calSel .chip{justify-self:start}
+.anillo.tap{cursor:pointer}
+/* hoja del día (se abre aparte, como en Rayos UV) */
+#psh{margin:auto auto 0;width:100%;max-width:680px;max-height:94vh;border:0;border-radius:26px 26px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(110% 50% at 100% 0%,rgba(78,180,0,.16),transparent 60%),var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+#psh[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(40%);opacity:0}}
+#psh::backdrop{background:rgba(6,2,14,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.shh{position:sticky;top:-8px;z-index:2;display:flex;justify-content:center;align-items:center;padding:6px 0 4px;background:inherit}
+.shh .grab{width:44px;height:5px;border-radius:3px;background:var(--line)}
+.shh button{position:absolute;right:0;top:4px;width:40px;height:40px;padding:0;border-radius:50%;font-size:16px;background:var(--card2)}
+#pday{display:grid;gap:14px}
+#psh .dot{opacity:1}
+.tdh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-right:44px}
+.tdh h3{margin:0;font-size:21px}
+.vch{font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px}
+.psR{display:grid;justify-items:center}.psR .anillo{width:min(210px,58vw)}
+.tst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tst span{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px;display:grid}
+.tst b{font-size:20px;font-weight:800;line-height:1.1}.tst small{font-size:12px;color:var(--mut)}
+#pread{display:grid;gap:2px;min-height:48px;margin-bottom:4px}#pread .l1{font-size:15px}#pread .l1 strong{font-size:20px}#pread .l2{font-size:14px;color:var(--mut)}
+#pch{display:block;width:100%;height:300px;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#pch text{font-family:Outfit,system-ui}
+.dsub{margin:4px 0 0;font-size:13px;font-weight:700;color:var(--mut)}
+.tli{display:grid;gap:6px}
+.tli div{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.06);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.35}
+.tli small{flex:none;text-align:end}
 /* caminar: últimos 7 días en círculos y promedio por semana */
 .sG{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
 .sD{background:var(--card2);border-radius:12px;padding:6px 0;display:grid;justify-items:center;gap:1px;min-width:0}
@@ -153,6 +178,7 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   <section class="view nat" id="v-sentado"></section>
 </main>
 <nav id="tabs" aria-label="Secciones"></nav>
+<dialog id="psh" aria-label="Detalle del día"><div class="shh"><span class="grab"></span><button id="pshX" aria-label="Cerrar">✕</button></div><div id="pday"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -295,7 +321,7 @@ function nivelPasos(p, k) {
 }
 function evalCaminar() { if (!hayPasos()) return null; diasPasos(); const k = today(), p = pasosDia(k), n = PL[nivelPasos(p, k)]; return { v: num(p), u: 'pasos hoy', l: n.l, c: n.c, n: n.n, p }; }
 /* el anillo: se llena hasta la meta y luego da otra vuelta encima con otro color */
-function anillo(p, M, nv) {
+function anillo(p, M, nv, id = 'cPasos', tap = false, lab = 'pasos hoy') {
   const r = 100, W = 22, C = 2 * Math.PI * r, q = p / M, n = Math.floor(q);
   let g = `<circle cx="120" cy="120" r="${r}" fill="none" stroke="${p >= M ? VUELTA[0] : nv.c}" stroke-opacity=".18" stroke-width="${W}"/>`, col, fr;
   if (p < M) { col = nv.c; fr = q; }
@@ -305,7 +331,7 @@ function anillo(p, M, nv) {
     if (n >= 1) { const a = fr * 2 * Math.PI; g += `<circle class="dot" cx="${(120 + r * Math.cos(a)).toFixed(1)}" cy="${(120 + r * Math.sin(a)).toFixed(1)}" r="${W / 2}" fill="${col}" style="filter:drop-shadow(3px 0 3px rgba(0,0,0,.55))"/>`; }
   }
   const em = p >= M ? (n >= 1 && fr > .002 ? `Vuelta ${n + 1} · ${Math.round(q * 100)}%` : `${Math.round(q * 100)}% de tu meta`) : `${Math.round(q * 100)}% de ${num(M)}`;
-  return `<div class="anillo" style="--c:${p >= M ? col : nv.c}"><svg viewBox="0 0 240 240">${g}</svg><div><b id="cPasos">${num(p)}</b><small>pasos hoy</small><em>${em}</em></div></div>`;
+  return `<div class="anillo${tap ? ' tap' : ''}"${tap ? ' id="anHoy" role="button" aria-label="Ver tu día"' : ''} style="--c:${p >= M ? col : nv.c}"><svg viewBox="0 0 240 240">${g}</svg><div><b id="${id}">${num(p)}</b><small>${lab}</small><em>${em}</em></div></div>`;
 }
 /* registro diario de pasos: el iPhone solo recuerda 7 días, así que aquí se guarda cada día (para el calendario) */
 let firmaDias = '';
@@ -379,42 +405,143 @@ function semanas(D, M) {
   }).join('') : '<p class="mut" style="margin-top:8px">Todavía no hay semanas guardadas en este mes.</p>');
 }
 let calMes = null, calSel = null;
+const grupo = t => t === 'Excelente' || t === 'Bueno' ? 0 : t === 'Regular' ? 1 : 2;
 function calendario() {
   const el = $('cal'); if (!el) return;
   const M = meta(), D = diasPasos(), hoy = today(), mesHoy = hoy.slice(0, 7);
   if (!calMes || calMes > mesHoy) calMes = mesHoy;
-  const [y, m] = calMes.split('-').map(Number), ndias = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const [y, m] = calMes.split('-').map(Number), nd = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const ks = Object.keys(D).sort(), mesAnt = DK(new Date(y, m - 2, 1)).slice(0, 7), mesSig = DK(new Date(y, m, 1)).slice(0, 7);
   const tope = [ks[0] ? ks[0].slice(0, 7) : mesHoy, DK(new Date(+hoy.slice(0, 4), +hoy.slice(5, 7) - 2, 1)).slice(0, 7)].sort()[0];
-  let g = '<div class="calG">' + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span class="calH">${x}</span>`).join('') + '<span></span>'.repeat(off);
-  let con = 0, bien = 0, suma = 0, mejor = null;
-  for (let d = 1; d <= ndias; d++) {
-    const k = `${y}-${pad(m)}-${pad(d)}`;
-    if (k > hoy) { g += `<span class="calD fut"><small>${d}</small>${miniAnillo(0, M, '#5a4a7a')}<em>&nbsp;</em></span>`; continue; }
-    const p = pasosDe(k, D), v = p > 0 ? veredicto(k, p, M) : null;
-    if (p > 0 && k !== hoy) { con++; suma += p; if (p >= M) bien++; if (!mejor || p > mejor.p) mejor = { k, p }; }
-    g += `<button class="calD${k === hoy ? ' hoy' : ''}${k === calSel ? ' sel' : ''}" data-k="${k}" aria-label="${d} de ${MESES[m - 1]}: ${p > 0 ? num(p) + ' pasos, ' + v.t : 'sin datos'}"><small>${d}</small>${miniAnillo(p, M, v ? v.r : '#5a4a7a')}<em style="color:${v ? v.c : 'var(--mut)'}">${p > 0 ? kc(p) : '–'}</em></button>`;
+  let g = ['L', 'M', 'M', 'J', 'V', 'S', 'D', 'Sem'].map(x => `<span class="h">${x}</span>`).join('');
+  let con = 0, bien = 0, suma = 0, mejor = null; const cnt = [0, 0, 0];
+  for (let w = 0; w * 7 - lead < nd; w++) {
+    let ws = 0, wn = 0;
+    for (let c = 0; c < 7; c++) {
+      const d = w * 7 + c - lead + 1;
+      if (d < 1 || d > nd) { g += '<span></span>'; continue; }
+      const k = `${y}-${pad(m)}-${pad(d)}`;
+      if (k > hoy) { g += `<button class="pd" disabled><span class="pr">${miniAnillo(0, M, '#5a4a7a')}<i>${d}</i></span><small></small></button>`; continue; }
+      const p = pasosDe(k, D), v = p > 0 ? veredicto(k, p, M) : null;
+      if (p > 0 && k !== hoy) { con++; suma += p; ws += p; wn++; if (p >= M) bien++; cnt[grupo(v.t)]++; if (!mejor || p > mejor.p) mejor = { k, p }; }
+      g += `<button class="pd${k === hoy ? ' hoy' : ''}${k === calSel ? ' on' : ''}" data-k="${k}" aria-label="${d} de ${MESES[m - 1]}: ${p > 0 ? num(p) + ' pasos, ' + v.t : 'sin datos'}"><span class="pr">${miniAnillo(p, M, v ? v.r : '#5a4a7a')}<i>${d}</i></span><small style="color:${v ? v.c : 'var(--mut)'}">${p > 0 ? kc(p) : ''}</small></button>`;
+    }
+    const k1 = `${y}-${pad(m)}-${pad(Math.max(1, w * 7 - lead + 1))}`;
+    if (k1 > hoy || !wn) g += '<span></span>';
+    else { const av = ws / wn, v = veredicto('x', av, M); g += `<span class="pws" style="border-bottom-color:${v.c}"><b>${kc(av)}</b>prom.</span>`; }
   }
-  g += '</div>';
-  let h = `<div class="calNav"><button data-nav="-1" aria-label="Mes anterior" ${mesAnt >= tope ? '' : 'disabled'}>‹</button><b>${MESES[m - 1]} ${y}</b><button data-nav="1" aria-label="Mes siguiente" ${mesSig <= mesHoy ? '' : 'disabled'}>›</button></div>` + g;
-  h += `<div class="leg"><span><i style="background:${VUELTA[1]}"></i>Excelente</span><span><i style="background:#4eb400"></i>Bueno</span><span><i style="background:#a6d608"></i>Regular</span><span><i style="background:#f2a900"></i>Malo</span><span><i style="background:#e0332e"></i>Muy malo</span></div>`;
-  h += `<p class="calRes">${con ? `Cumpliste tu meta <b style="color:var(--ink)">${bien} de ${con}</b> días · promedio ${num(suma / con)}${mejor ? ` · mejor día: ${num(mejor.p)} (${+mejor.k.slice(8)} de ${MESES[m - 1]})` : ''}` : 'Todavía no hay días guardados en este mes.'}</p>`;
-  const sel = calSel && calSel.startsWith(calMes) ? calSel : hoy.startsWith(calMes) ? hoy : null;
-  if (sel) {
-    const p = pasosDe(sel, D), dt = new Date(k0(sel)), v = p > 0 ? veredicto(sel, p, M) : null;
-    h += v ? `<div class="calSel" style="--c:${v.c}"><b>${sel === hoy ? 'Hoy, ' : ''}${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</b><div class="n">${num(p)} <span>pasos</span></div><span class="chip" style="background:${v.c};color:${['#a6d608', '#f2a900', '#ffd23f'].includes(v.c) ? '#1f1600' : '#fff'}">${v.t}</span><p>${v.m}</p></div>`
-      : `<div class="calSel" style="--c:var(--line)"><b>${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</b><p class="mut">Sin datos de ese día.</p></div>`;
-  } else h += '<p class="calRes">Toca un día para ver sus pasos.</p>';
-  h += '<p class="calRes" style="font-size:12px">El iPhone solo guarda 7 días de pasos; Mi salud guarda cada día desde ahora para siempre. Ábrela al menos una vez por semana para no perder días.</p>';
-  el.innerHTML = `<h3 style="margin-bottom:10px">Calendario</h3>` + h;
+  let h = `<h3>Calendario</h3><div class="tnav"><button data-nav="-1" aria-label="Mes anterior" ${mesAnt >= tope ? '' : 'disabled'}>‹</button><b>${MESES[m - 1]} ${y}</b><button data-nav="1" aria-label="Mes siguiente" ${mesSig <= mesHoy ? '' : 'disabled'}>›</button></div>`;
+  h += `<p class="tsub">${con ? `<b>${cnt[0]}</b> ${cnt[0] === 1 ? 'bueno' : 'buenos'} · <b>${cnt[1]}</b> ${cnt[1] === 1 ? 'regular' : 'regulares'} · <b>${cnt[2]}</b> ${cnt[2] === 1 ? 'malo' : 'malos'}` : 'Todavía sin días guardados este mes'}</p>`;
+  h += `<div class="pcal">${g}</div>`;
+  h += `<div class="leg" style="margin-top:12px"><span><i style="background:${VUELTA[1]}"></i>Excelente</span><span><i style="background:#4eb400"></i>Bueno</span><span><i style="background:#a6d608"></i>Regular</span><span><i style="background:#f2a900"></i>Malo</span><span><i style="background:#e0332e"></i>Muy malo</span></div>`;
+  if (con) h += `<p class="calRes">Cumpliste tu meta <b style="color:var(--ink)">${bien} de ${con}</b> días · promedio ${num(suma / con)}${mejor ? ` · mejor día: ${num(mejor.p)} (${+mejor.k.slice(8)} de ${MESES[m - 1]})` : ''}</p>`;
+  h += '<p class="calRes">Toca un día para ver su detalle.</p><p class="calRes" style="font-size:12px">El iPhone solo guarda 7 días de pasos; Mi salud guarda cada día desde ahora para siempre. Ábrela al menos una vez por semana para no perder días.</p>';
+  el.innerHTML = h;
   semanas(D, M);
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.nav) { const [yy, mm] = calMes.split('-').map(Number); calMes = DK(new Date(yy, mm - 1 + +b.dataset.nav, 1)).slice(0, 7); calSel = null; }
-    else if (b.dataset.k) calSel = b.dataset.k;
-    calendario();
+    if (b.dataset.nav) { const [yy, mm] = calMes.split('-').map(Number); calMes = DK(new Date(yy, mm - 1 + +b.dataset.nav, 1)).slice(0, 7); calendario(); }
+    else if (b.dataset.k) abrirDia(b.dataset.k);
   };
 }
+/* ===== hoja del día: se abre aparte, con gráfica que tocas o arrastras para ver cada momento ===== */
+let pSel = null;
+const PF = { cur: null, show: false };
+function abrirDia(k) {
+  pSel = k; calSel = k; PF.cur = null; PF.show = false;
+  if (k.slice(0, 7) <= today().slice(0, 7)) { calMes = k.slice(0, 7); calendario(); }
+  pDia();
+  try { if (!$('psh').open) $('psh').showModal(); } catch (e) {}
+  $('psh').scrollTop = 0;
+  dibujaDia();
+}
+/* caminatas: minutos seguidos caminando (se juntan si hay pausas de hasta 2 min) de 3 min o más */
+function caminatas(A, hasta) {
+  const out = []; let a = -1, z = -1, n = 0;
+  for (let i = 0; i < hasta; i++) {
+    if (A[i] >= 40) { if (a < 0 || i - z > 3) { if (a >= 0 && z - a + 1 >= 3) out.push([a, z, n]); a = i; n = 0; } z = i; n += A[i]; }
+  }
+  if (a >= 0 && z - a + 1 >= 3) out.push([a, z, n]);
+  return out;
+}
+const fm = (k, m) => ft(k0(k) + m * 60000);
+function pDia() {
+  const k = pSel, B = $('pday'); if (!k) { B.innerHTML = ''; return; }
+  const M = meta(), D = diasPasos(), hoy = today(), p = pasosDe(k, D), dt = new Date(k0(k)), A = pasosMin(k), conMin = A.some(v => v > 0);
+  const nv = PL[nivelPasos(p, k === hoy ? k : 'x')], v = p > 0 ? veredicto(k, p, M) : null;
+  let h = `<div class="tdh"><h3>${k === hoy ? 'Hoy, ' : ''}${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</h3>${v ? `<span class="vch" style="background:${v.c};color:${['#a6d608', '#f2a900', '#ffd23f'].includes(v.c) ? '#1f1600' : '#fff'}">${v.t}</span>` : '<span class="vch" style="background:var(--line)">Sin datos</span>'}</div>`;
+  if (!p) { B.innerHTML = h + '<p class="mut">No hay pasos guardados de ese día.</p>'; return; }
+  const camMin = A.reduce((a, x) => a + (x >= 40 ? 1 : 0), 0);
+  h += `<div class="psR">${anillo(p, M, nv, 'sPasos', false, k === hoy ? 'pasos hoy' : 'pasos')}</div>`;
+  h += `<p style="text-align:center">${v.m}</p>`;
+  h += `<div class="tst"><span><b>${num(p)}</b><small>Pasos</small></span><span><b>${conMin ? hmin(camMin) : '–'}</b><small>Caminando</small></span><span><b>${(p * .72 / 1000).toFixed(1)} km</b><small>Distancia aprox.</small></span></div>`;
+  if (!conMin) { B.innerHTML = h + '<p class="mut" style="font-size:13px">De este día solo quedó el total. El detalle por hora y las caminatas se guardan 10 días.</p>'; return; }
+  h += `<div><p class="dsub">Tu día minuto a minuto · toca o arrastra</p><div id="pread"></div><svg id="pch" aria-label="Pasos acumulados del día: toca o arrastra para ver cada momento"></svg></div>`;
+  h += `<div class="leg"><span><i style="background:${nv.c}"></i>Pasos acumulados</span><span><i style="background:#4eb400"></i>Hora caminando mucho</span><span><i style="background:#f2a900"></i>Poco</span><span><i style="background:repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)"></i>Meta / a tiempo</span></div>`;
+  const C = caminatas(A, k === hoy ? Math.min(1440, Math.floor((Date.now() - k0(k)) / 60000) + 1) : 1440);
+  h += '<p class="dsub">Caminatas</p>';
+  h += C.length ? '<div class="tli">' + C.slice().reverse().map(([a, z, n]) => {
+    const min = z - a + 1, r = n / min, c = r >= 100 ? '#4eb400' : r >= 70 ? '#a6d608' : '#f2a900', t = r >= 100 ? 'Paso rápido' : r >= 70 ? 'Paso normal' : 'Paso lento';
+    return `<div style="border-left:4px solid ${c}"><span><b>${fm(k, a)} – ${fm(k, z + 1)}</b><br><span class="mut">${hmin(min)}</span></span><small><b style="color:${c}">${num(n)} pasos</b><br><span class="mut">${Math.round(r)} por min · ${t}</span></small></div>`;
+  }).join('') + '</div><p class="mut" style="font-size:12px">Para la cintura rinde más el paso rápido: 100 pasos por minuto o más.</p>' : '<p class="mut">No hubo caminatas de 3 minutos o más.</p>';
+  B.innerHTML = h;
+}
+function dibujaDia() {
+  const svg = $('pch'); if (!svg || !pSel) return;
+  const k = pSel, M = meta(), A = pasosMin(k), hoy = today(), s0 = k0(k), now = Date.now(), finM = k === hoy ? Math.min(1440, Math.floor((now - s0) / 60000) + 1) : 1440;
+  const cum = new Float64Array(1441); for (let i = 0; i < 1440; i++) cum[i + 1] = cum[i] + (i < finM ? A[i] : 0);
+  const tot = cum[finM], nv = PL[nivelPasos(tot, k === hoy ? k : 'x')], col = tot >= M ? VUELTA[0] : nv.c;
+  const W = svg.clientWidth || 340, H = 300, L = 40, R = 10, T = 30, SB = 34, B = 24, Pb = H - B, Ub = Pb - SB - 8, top = Math.max(tot, M) * 1.1;
+  const x = m => L + m / 1440 * (W - L - R), y = v => T + (1 - Math.min(v, top) / top) * (Ub - T);
+  let g = `<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".45"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient><filter id="pgl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter></defs>`;
+  for (let i = 0; i <= 4; i++) { const v = top / 1.1 * i / 4; g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-opacity=".5"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" style="fill:var(--mut);font-size:11px">${kc(v)}</text>`; }
+  /* meta y "a tiempo" (de 7 am a 9 pm) */
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(M)}" y2="${y(M)}" stroke="#fff" stroke-opacity=".6" stroke-dasharray="5 4"/><text x="${L + 4}" y="${y(M) - 6}" style="fill:#fff;font-weight:800;font-size:11px">Meta ${num(M)}</text>`;
+  g += `<path d="M${x(420)} ${y(0)}L${x(1260)} ${y(M)}" stroke="#fff" stroke-opacity=".28" stroke-dasharray="3 5" fill="none"/>`;
+  /* barra de abajo: cuánto caminaste en cada hora */
+  const ph = Array.from({ length: 24 }, (_, hh) => { let s = 0; for (let i = hh * 60; i < hh * 60 + 60; i++) s += A[i]; return s; });
+  ph.forEach((s, hh) => { if (!s) return; const c = s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e', x0 = x(hh * 60) + 1, w = x(60) - x(0) - 2; g += `<rect x="${x0.toFixed(1)}" y="${Pb - SB}" width="${w.toFixed(1)}" height="${SB}" rx="4" fill="${c}" opacity="${Math.min(1, .35 + s / 1500).toFixed(2)}"/>`; });
+  g += `<rect x="${L}" y="${Pb - SB}" width="${W - L - R}" height="${SB}" rx="6" fill="none" stroke="var(--line)"/>`;
+  /* curva de pasos acumulados */
+  const pts = []; for (let i = 0; i <= finM; i += 5) pts.push([i, cum[i]]); if (pts.at(-1)[0] !== finM) pts.push([finM, cum[finM]]);
+  const line = pts.map(([i, v], j) => `${j ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  g += `<path d="${line}L${x(finM)} ${y(0)}L${x(0)} ${y(0)}Z" fill="url(#pg)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="7" opacity=".45" filter="url(#pgl)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="3.2" stroke-linejoin="round"/>`;
+  /* a qué hora llegaste a la meta */
+  if (tot >= M) { let mm = 0; while (mm < 1440 && cum[mm + 1] < M) mm++; const X = x(mm + 1), Y = y(M); g += `<circle cx="${X}" cy="${Y}" r="6" fill="${VUELTA[0]}" stroke="#fff" stroke-width="2"/><text x="${Math.min(W - R - 50, Math.max(L + 50, X))}" y="${Y - 12}" text-anchor="middle" style="fill:#9fe870;font-weight:800;font-size:11px;paint-order:stroke;stroke:#140c1f;stroke-width:3px">Meta a las ${fm(k, mm + 1)}</text>`; }
+  if (k === hoy) { const X = x(finM); g += `<line x1="${X}" x2="${X}" y1="${T - 4}" y2="${Pb}" stroke="#fff" stroke-width="2"/><text x="${Math.min(W - R - 24, Math.max(L + 24, X))}" y="${T - 10}" text-anchor="middle" style="fill:#fff;font-weight:800;font-size:12px">Ahora</text>`; }
+  g += [0, 3, 6, 9, 12, 15, 18, 21, 24].map(hh => `<text x="${x(hh * 60)}" y="${H - 6}" text-anchor="${hh === 0 ? 'start' : hh === 24 ? 'end' : 'middle'}" style="fill:var(--mut);font-size:12px;font-weight:700">${hh % 12 || 12}${hh < 12 || hh === 24 ? 'a' : 'p'}</text>`).join('');
+  g += `<g id="pcur" visibility="hidden"><line id="pcl" y1="${T}" y2="${Pb}" stroke="var(--uv)" stroke-width="2.5"/><circle id="pcd" r="7" fill="var(--card)" stroke="var(--uv)" stroke-width="3"/></g>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
+  Object.assign(PF, { x, y, W, L, R, k, cum, A, finM, M });
+  let ini = PF.cur; if (ini == null) { if (k === hoy) ini = finM - 1; else if (tot >= M) { let mm = 0; while (mm < 1439 && cum[mm + 1] < M) mm++; ini = mm; } else { let best = 0; ph.forEach((s, hh) => { if (s > ph[best]) best = hh; }); ini = best * 60 + 59; } }
+  puntoDia(ini, PF.show);
+  if (!svg.dataset.on) {
+    svg.dataset.on = 1; let sx = 0, sy = 0, lock = null, raf = 0, px = 0, rect = null;
+    const at = cx => { const rc = rect || svg.getBoundingClientRect(), q = (cx - rc.left) / rc.width * PF.W; return (q - PF.L) / (PF.W - PF.L - PF.R) * 1440; };
+    const go = cx => { px = cx; if (!raf) raf = requestAnimationFrame(() => { raf = 0; PF.cur = at(px); PF.show = true; puntoDia(PF.cur, true); }); };
+    svg.addEventListener('touchstart', e => { const t = e.touches[0]; rect = svg.getBoundingClientRect(); sx = t.clientX; sy = t.clientY; lock = null; go(t.clientX); }, { passive: true });
+    svg.addEventListener('touchmove', e => { const t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy); if (lock == null && (dx > 5 || dy > 5)) lock = dx >= dy * .8 ? 'x' : 'y'; if (lock === 'x') { if (e.cancelable) e.preventDefault(); go(t.clientX); } }, { passive: false });
+    svg.addEventListener('touchend', () => { lock = null; rect = null; });
+    svg.addEventListener('mousemove', e => { rect = null; go(e.clientX); });
+    svg.addEventListener('click', e => { rect = null; go(e.clientX); });
+  }
+}
+function puntoDia(m, show) {
+  const { cum, A, finM, M, k } = PF; if (!cum) return;
+  m = Math.max(0, Math.min(1439, Math.floor(m)));
+  const fut = m >= finM, v = cum[Math.min(m + 1, finM)], X = PF.x(m + .5), Y = PF.y(v), hh = Math.floor(m / 60);
+  let enHora = 0; for (let i = hh * 60; i < hh * 60 + 60; i++) enHora += A[i];
+  let cam = false; for (let i = Math.max(0, m - 2); i <= Math.min(1439, m + 2); i++) if (A[i] >= 40) cam = true;
+  const cg = $('pcur'); if (cg) { cg.setAttribute('visibility', show ? 'visible' : 'hidden'); $('pcl').setAttribute('x1', X); $('pcl').setAttribute('x2', X); $('pcd').setAttribute('cx', X); $('pcd').setAttribute('cy', Y); }
+  const pct = Math.round(v / M * 100), f = Math.min(1, Math.max(0, (m - 420) / 840)), deb = M * f;
+  const ritmo = m < 420 ? '' : v >= M ? ' · ya habías cumplido tu meta' : v >= deb ? ' · ibas a tiempo' : ` · ibas ${num(deb - v)} abajo de ir a tiempo`;
+  $('pread').innerHTML = fut ? `<span class="l1"><strong>${fm(k, m)}</strong> · todavía no llega</span><span class="l2">Hasta ahorita llevas ${num(cum[finM])} pasos</span>`
+    : `<span class="l1"><strong>${fm(k, m)}</strong> · llevabas <strong>${num(v)}</strong> pasos</span><span class="l2"><b style="color:var(--ink)">${pct}%</b> de tu meta${ritmo}<br>De ${hLab(hh)} a ${hLab((hh + 1) % 24)}: ${num(enHora)} pasos · ${cam ? 'caminando' : 'sin caminar'}</span>`;
+}
+$('pshX').addEventListener('click', () => { try { $('psh').close(); } catch (e) {} });
+$('psh').addEventListener('click', e => { if (e.target === $('psh')) { try { $('psh').close(); } catch (er) {} } });
+$('psh').addEventListener('close', () => { pSel = null; calSel = null; calendario(); });
+setInterval(() => { if ($('psh').open && pSel === today() && !document.hidden) { pDia(); dibujaDia(); } }, 30000);
 let mapa = null, capa = null, animar = true, editMeta = false, errMeta = '';
 const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [12000, 'Cintura delgada y poca grasa ★'], [15000, 'Más rápido']];
 function vCaminar() {
@@ -427,7 +554,7 @@ function vCaminar() {
   if (!hayPasos()) sub = 'Los pasos llegan solos del iPhone cuando abres Mi salud.';
   else if (p >= M) sub = `Llevas ${num(p - M)} pasos extra · ${hmin(caminado)} caminando`;
   else sub = `Te faltan ${num(M - p)} para tu meta · ${hmin(caminado)} caminando` + (f > 0 && f < 1 ? `<br>A esta hora deberías llevar ${num(M * f)}` : '');
-  let h = `<div class="hero"><h1>Caminar</h1></div><div class="pasos">${anillo(p, M, nv)}`;
+  let h = `<div class="hero"><h1>Caminar</h1></div><div class="pasos">${anillo(p, M, nv, 'cPasos', true)}`;
   if (hayPasos()) {
     let cc = nv.c, ct = nv.n, osc = nv.osc;
     if (p >= M) { const n = Math.floor(p / M), extra = p / M - n > .002; cc = VUELTA[(extra ? n : n - 1) % VUELTA.length]; ct = extra ? '¡Meta cumplida! · vuelta extra' : '¡Meta cumplida!'; osc = cc === '#ffd23f'; }
@@ -452,7 +579,8 @@ function vCaminar() {
   h += `<p class="foot">Al pasar tu meta el círculo sigue dando vueltas: la 2.ª es rosa, la 3.ª morada, la 4.ª azul y la 5.ª dorada.<br>Durante el día se compara con lo que deberías llevar a esa hora (de 7 am a 9 pm).</p>`;
   $('v-caminar').innerHTML = h;
   calendario();
-  $('siete').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; calSel = b.dataset.k; calMes = calSel.slice(0, 7); calendario(); $('cal').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('siete').onclick = e => { const b = e.target.closest('[data-k]'); if (b) abrirDia(b.dataset.k); };
+  $('anHoy').onclick = () => abrirDia(today());
   $('mBtn').onclick = () => { editMeta = !editMeta; errMeta = ''; vCaminar(); };
   if (editMeta) {
     const guardar = v => { v = Math.round(+v); if (!(v >= 1000 && v <= 60000)) { errMeta = 'Pon un número entre 1,000 y 60,000.'; vCaminar(); return; } put('salud-meta-pasos', v); editMeta = false; errMeta = ''; animar = true; $('mIn').value = ''; vCaminar(); badges(); };
