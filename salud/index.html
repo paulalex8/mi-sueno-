@@ -211,31 +211,41 @@ const pos = () => get('sol-pos') || { lat: 19.363, lon: -99.02 };
 const fondo = () => get('sol-fondo') || { u: [], p: [] };
 const suenoSt = () => get('mi-sueno-v2') || { ev: [], app: {}, days: {}, cfg: { ini: '23:00' } };
 /* pasos por minuto de un día: si el iPhone y el reloj cuentan la misma caminata, se toma el mayor, no se suman */
-function pasosMin(k) {
-  const s0 = k0(k), s1 = s0 + 864e5, A = new Float32Array(1440);
-  for (const [a, b, n] of fondo().p) {
-    const A0 = a * 1000, B0 = Math.max(b * 1000, A0 + 60000); if (B0 <= s0 || A0 >= s1) continue;
-    const r = n / ((B0 - A0) / 60000);
-    for (let m = Math.max(0, Math.floor((A0 - s0) / 60000)); m < Math.min(1440, Math.ceil((B0 - s0) / 60000)); m++) A[m] = Math.max(A[m], r);
-  }
-  return conVivo(k, A);
-}
 /* pasos en vivo: la app del iPhone manda el total de hoy cada pocos segundos (window.__miSaludPasos) */
 let vivoP = get('salud-pasos-vivo'); if (!vivoP || vivoP.k !== today()) vivoP = { k: today(), s: [] };
 let vivoGuardado = 0;
 const vivoN = k => k === vivoP.k && vivoP.s.length ? vivoP.s.at(-1)[1] : 0;
-/* lo que subió entre dos lecturas seguidas (de hasta 5 min) se reparte en esos minutos */
-function conVivo(k, A) {
-  if (k !== vivoP.k) return A;
-  const s0 = k0(k), S = vivoP.s, X = new Float32Array(1440);
-  for (let i = 1; i < S.length; i++) {
-    const [ta, na] = S[i - 1], [tb, nb] = S[i], d = nb - na; if (d <= 0 || tb - ta > 300000) continue;
-    const a = Math.max(0, Math.floor((ta - s0) / 60000)), b = Math.min(1439, Math.floor((tb - s0) / 60000)), r = d / (b - a + 1);
-    for (let m = a; m <= b; m++) X[m] += r;
-  }
-  for (let m = 0; m < 1440; m++) if (X[m] > A[m]) A[m] = X[m];
-  return A;
+/* largo de tu paso: el podómetro del iPhone lo calibra con tu forma de caminar (y el GPS); si todavía no hay, sale de tu estatura */
+let zcache = null;
+function zancada() {
+  const f = fondo(), key = `${f.at || 0}|${f.p.length}|${get('salud-altura')}`; if (zcache && zcache[0] === key) return zcache[1];
+  let sd = 0, sn = 0; for (const x of f.p) if (x[3] > 0 && x[2] >= 60) { sd += x[3]; sn += x[2]; }
+  const h = +get('salud-altura'), v = sn >= 1500 && sd / sn > .3 && sd / sn < 1.4 ? sd / sn : (h ? h * .415 : 72) / 100;
+  zcache = [key, v]; return v;
 }
+/* por minuto del día: A pasos, D metros, U pisos subidos, R corrías. Si el iPhone y otra fuente cuentan lo mismo, se toma el mayor */
+function minutosDia(k) {
+  const s0 = k0(k), s1 = s0 + 864e5, A = new Float32Array(1440), D = new Float32Array(1440), U = new Float32Array(1440), R = new Uint8Array(1440), st = zancada(), f = fondo();
+  for (const x of f.p) {
+    const [a, b, n, dd, su] = x, A0 = a * 1000, B0 = Math.max(b * 1000, A0 + 60000); if (B0 <= s0 || A0 >= s1) continue;
+    const mins = (B0 - A0) / 60000, r = n / mins, rd = (dd > 0 ? dd : n * st) / mins, ru = (su || 0) / mins, run = r >= 150;
+    for (let m = Math.max(0, Math.floor((A0 - s0) / 60000)); m < Math.min(1440, Math.ceil((B0 - s0) / 60000)); m++) { if (r > A[m]) { A[m] = r; D[m] = rd; } if (ru > U[m]) U[m] = ru; if (run) R[m] = 1; }
+  }
+  for (const x of f.a || []) if (x[2] === 'corre') { const A0 = x[0] * 1000, B0 = x[1] * 1000; if (B0 <= s0 || A0 >= s1) continue; for (let m = Math.max(0, Math.floor((A0 - s0) / 60000)); m < Math.min(1440, Math.ceil((B0 - s0) / 60000)); m++) R[m] = 1; }
+  if (k === vivoP.k) {
+    /* lo que subió entre dos lecturas en vivo seguidas (de hasta 5 min) se reparte en esos minutos */
+    const S = vivoP.s, X = new Float32Array(1440), XD = new Float32Array(1440), XU = new Float32Array(1440);
+    for (let i = 1; i < S.length; i++) {
+      const [ta, na, da, fa] = S[i - 1], [tb, nb, db, fb] = S[i], dn = nb - na; if (dn <= 0 || tb - ta > 300000) continue;
+      const a = Math.max(0, Math.floor((ta - s0) / 60000)), b = Math.min(1439, Math.floor((tb - s0) / 60000)), L = b - a + 1;
+      const dd = da > 0 && db > da ? db - da : dn * st, du = fb > fa ? fb - fa : 0;
+      for (let m = a; m <= b; m++) { X[m] += dn / L; XD[m] += dd / L; XU[m] += du / L; }
+    }
+    for (let m = 0; m < 1440; m++) { if (X[m] > A[m]) { A[m] = X[m]; D[m] = XD[m]; } if (XU[m] > U[m]) U[m] = XU[m]; if (X[m] >= 150) R[m] = 1; }
+  }
+  return { A, D, U, R };
+}
+const pasosMin = k => minutosDia(k).A;
 const pasosDia = k => Math.max(pasosMin(k).reduce((a, v) => a + v, 0), vivoN(k));
 const hayPasos = () => fondo().p.length > 0;
 
@@ -315,11 +325,27 @@ const hLab = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
 /* ================= CAMINAR: pasos contados + la ruta que agarraste ================= */
 /* La meta viene pensada para un cuerpo delgado y abdomen plano (12,000); se cambia tocando "Meta" */
 const META_DEF = 12000;
-/* con tu estatura sale el largo de tu paso (41.5 % de la estatura) y con tu peso las calorías:
-   caminar quema unas 0.5 kcal por kilo de peso por kilómetro (además de lo que gastas en reposo) */
-const cuerpo = () => { const P = get('salud-peso') || [], w = P.length ? +P.at(-1)[1] : null, h = +get('salud-altura') || null; return { w, h, paso: (h ? h * .415 : 72) / 100 }; };
-const kmDe = p => p * cuerpo().paso / 1000;
-const kcalDe = p => { const c = cuerpo(); return c.w ? .5 * c.w * kmDe(p) : null; };
+/* Calorías al caminar (ecuaciones del ACSM, las que usa la medicina del deporte), minuto a minuto y con tu peso:
+   caminar en plano 0.1 ml O2/kg por metro, correr 0.2; subir 1.8 ml/kg por metro de altura caminando (0.9 corriendo);
+   1 litro de oxígeno = 5 kcal. Los metros salen del podómetro del iPhone y los pisos del barómetro (1 piso ≈ 3 m).
+   Son calorías activas: lo que quemas encima de estar en reposo. */
+const cuerpo = () => { const P = get('salud-peso') || [], w = P.length ? +P.at(-1)[1] : null, h = +get('salud-altura') || null, e = +get('salud-edad') || null, x = get('salud-sexo'); return { w, h, e, x }; };
+function gastoRango(M, a, z, extraD = 0) {
+  const c = cuerpo(); let d = extraD, kc = .1 * extraD, sube = 0;
+  for (let m = a; m <= z; m++) { const run = M.R[m]; d += M.D[m]; kc += (run ? .2 : .1) * M.D[m] + (run ? .9 : 1.8) * M.U[m] * 3; sube += M.U[m]; }
+  return { m: d, pisos: sube, kcal: c.w ? kc * c.w * 5 / 1000 : null };
+}
+/* el día completo: si en vivo el iPhone ya contó más pasos o metros de los que hay minuto a minuto, se suma la diferencia */
+function gastoDia(k) {
+  const M = minutosDia(k), sA = M.A.reduce((a, v) => a + v, 0), sD = M.D.reduce((a, v) => a + v, 0), z = k === vivoP.k ? vivoP.s.at(-1) : null;
+  let extra = Math.max(0, pasosDia(k) - sA) * zancada(); if (z && z[2] > 0) extra = Math.max(extra, z[2] - sD, 0);
+  const g = gastoRango(M, 0, 1439, extra);
+  if (z && z[3] > g.pisos && g.kcal != null) { const c = cuerpo(); g.kcal += 1.8 * (z[3] - g.pisos) * 3 * c.w * 5 / 1000; g.pisos = z[3]; }
+  return g;
+}
+/* metabolismo en reposo (Mifflin-St Jeor): peso, estatura, edad y sexo */
+const reposoDia = () => { const c = cuerpo(); if (!c.w || !c.h || !c.e || !c.x) return null; return 10 * c.w + 6.25 * c.h - 5 * c.e + (c.x === 'h' ? 5 : -161); };
+const kmDe = p => p * zancada() / 1000;
 const fkm = km => km < 10 ? km.toFixed(2).replace(/0$/, '') : km.toFixed(1);
 const meta = () => { const m = +get('salud-meta-pasos'); return m >= 1000 && m <= 60000 ? Math.round(m) : META_DEF; };
 /* colores del círculo; l = semáforo para el Panel (0 bien, 1 medio, 2 riesgo) */
@@ -409,7 +435,7 @@ function sieteDias(D, M) {
   const prom = con ? suma / con : 0, vp = con ? veredicto('x', prom, M) : null;
   let h = `<div class="card" id="siete"><h3>Últimos 7 días <span class="mut" style="font-weight:600">· sin contar hoy</span></h3><div class="sG">${cel}</div>`;
   h += `<div class="row3" style="margin-top:12px"><div class="stat"><b style="color:${vp ? vp.c : 'inherit'}">${con ? num(prom) : '–'}</b><small>Promedio al día</small></div><div class="stat"><b>${con ? bien + ' de ' + con : '–'}</b><small>Días con meta</small></div><div class="stat"><b>${con ? num(suma) : '–'}</b><small>Total</small></div></div>`;
-  if (con) { const kc = kcalDe(suma); h += `<p class="calRes">📏 <b style="color:var(--ink)">${fkm(kmDe(suma))} km</b> caminados${kc != null ? ` · 🔥 <b style="color:var(--ink)">${num(kc)} kcal</b> quemadas caminando` : ''} en la semana</p>`; }
+  if (con) { let km = 0, kc = cuerpo().w ? 0 : null; for (const d of L) { const p = pasosDe(d, D); if (!p) continue; const g = d >= addDay(k, -12) ? gastoDia(d) : { m: p * zancada(), kcal: kc == null ? null : .1 * p * zancada() * cuerpo().w * 5 / 1000 }; km += g.m / 1000; if (kc != null) kc += g.kcal || 0; } h += `<p class="calRes">📏 <b style="color:var(--ink)">${fkm(km)} km</b> caminados${kc != null ? ` · 🔥 <b style="color:var(--ink)">${num(kc)} kcal</b> quemadas caminando` : ''} en la semana</p>`; }
   if (vp) h += `<p class="calRes">${['Bueno', 'Excelente'].includes(vp.t) ? '✅' : vp.t === 'Regular' ? '🟡' : '❌'} Tu semana fue <b style="color:${vp.c}">${vp.t.toLowerCase()}</b>${prom < M ? `: en promedio te faltaron ${num(M - prom)} al día para tu meta.` : ': en promedio cumpliste tu meta.'}</p>`;
   return h + '</div>';
 }
@@ -502,16 +528,17 @@ function pDia() {
   const camMin = A.reduce((a, x) => a + (x >= 40 ? 1 : 0), 0);
   h += `<div class="psR">${anillo(p, M, nv, 'sPasos', false, k === hoy ? 'pasos hoy' : 'pasos')}</div>`;
   h += `<p style="text-align:center">${v.m}</p>`;
-  const kc = kcalDe(p);
-  h += `<div class="tst"><span><b>${kc == null ? '–' : num(kc)}</b><small>🔥 ${kc == null ? 'kcal (pon tu peso)' : 'kcal al caminar'}</small></span><span><b>${fkm(kmDe(p))} km</b><small>📏 caminados</small></span><span><b>${conMin ? hmin(camMin) : '–'}</b><small>⏱️ caminando</small></span></div>`;
+  const G = gastoDia(k), kc = G.kcal, rp = reposoDia();
+  h += `<div class="tst"><span><b>${kc == null ? '–' : num(kc)}</b><small>🔥 ${kc == null ? 'kcal (pon tu peso)' : 'kcal al caminar'}</small></span><span><b>${fkm(G.m / 1000)} km</b><small>📏 caminados${G.pisos >= 1 ? ' · ' + Math.round(G.pisos) + ' pisos' : ''}</small></span><span><b>${conMin ? hmin(camMin) : '–'}</b><small>⏱️ caminando</small></span></div>`;
+  if (kc != null && rp) { const fr = k === hoy ? (Date.now() - k0(k)) / 864e5 : 1; h += `<p class="mut" style="text-align:center;font-size:14px">🔋 Gasto total ${k === hoy ? 'hasta ahorita' : 'del día'}: <b style="color:var(--ink)">${num(rp * fr + kc)} kcal</b> (reposo ${num(rp * fr)} + caminar ${num(kc)})</p>`; }
   if (!conMin) { B.innerHTML = h + '<p class="mut" style="font-size:13px">De este día solo quedó el total. El detalle por hora y las caminatas se guardan 10 días.</p>'; return; }
   h += `<div><p class="dsub">Tu día minuto a minuto · toca o arrastra</p><div id="pread"></div><svg id="pch" aria-label="Pasos acumulados del día: toca o arrastra para ver cada momento"></svg></div>`;
   h += `<div class="leg"><span><i style="background:${nv.c}"></i>Pasos acumulados</span><span><i style="background:#4eb400"></i>Hora caminando mucho</span><span><i style="background:#f2a900"></i>Poco</span><span><i style="background:repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)"></i>Meta / a tiempo</span></div>`;
-  const C = caminatas(A, k === hoy ? Math.min(1440, Math.floor((Date.now() - k0(k)) / 60000) + 1) : 1440);
+  const MD = minutosDia(k), C = caminatas(A, k === hoy ? Math.min(1440, Math.floor((Date.now() - k0(k)) / 60000) + 1) : 1440);
   h += '<p class="dsub">Caminatas</p>';
   h += C.length ? '<div class="tli">' + C.slice().reverse().map(([a, z, n]) => {
-    const min = z - a + 1, r = n / min, c = r >= 100 ? '#4eb400' : r >= 70 ? '#a6d608' : '#f2a900', t = r >= 100 ? 'Paso rápido' : r >= 70 ? 'Paso normal' : 'Paso lento';
-    return `<div style="border-left:4px solid ${c}"><span><b>${fm(k, a)} – ${fm(k, z + 1)}</b><br><span class="mut">${hmin(min)}</span></span><small><b style="color:${c}">${num(n)} pasos</b><br><span class="mut">${Math.round(r)} por min · ${t}</span><br><span class="mut">${fkm(kmDe(n))} km${kcalDe(n) != null ? ' · ' + num(kcalDe(n)) + ' kcal' : ''}</span></small></div>`;
+    const min = z - a + 1, r = n / min, corre = r >= 150 || MD.R.slice(a, z + 1).reduce((x, v) => x + v, 0) > min / 2, c = corre ? '#ff4fd8' : r >= 100 ? '#4eb400' : r >= 70 ? '#a6d608' : '#f2a900', t = corre ? 'Corriendo' : r >= 100 ? 'Paso rápido' : r >= 70 ? 'Paso normal' : 'Paso lento';
+    return `<div style="border-left:4px solid ${c}"><span><b>${fm(k, a)} – ${fm(k, z + 1)}</b><br><span class="mut">${hmin(min)}</span></span><small><b style="color:${c}">${num(n)} pasos</b><br><span class="mut">${Math.round(r)} por min · ${t}</span><br><span class="mut">${(() => { const g = gastoRango(MD, a, z); return `${fkm(g.m / 1000)} km${g.kcal != null ? ' · ' + num(g.kcal) + ' kcal' : ''} · ${(g.m / min * .06).toFixed(1)} km/h`; })()}</span></small></div>`;
   }).join('') + '</div><p class="mut" style="font-size:12px">Para la cintura rinde más el paso rápido: 100 pasos por minuto o más.</p>' : '<p class="mut">No hubo caminatas de 3 minutos o más.</p>';
   B.innerHTML = h;
 }
@@ -580,7 +607,7 @@ const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [12000, 'Cint
 /* el círculo de hoy, los textos y las calorías: se redibuja solo cada que llegan pasos nuevos */
 function heroCaminar() {
   const M = meta(), k = today(), A = pasosMin(k), p = pasosDia(k), nv = PL[nivelPasos(p, k)], f = avance(), c = cuerpo();
-  const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0), km = kmDe(p), kc = kcalDe(p);
+  const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0), G = gastoDia(k), km = G.m / 1000, kc = G.kcal, rp = reposoDia();
   let sub;
   if (!hayPasos() && !p) sub = 'Los pasos llegan solos del iPhone cuando abres Mi salud.';
   else if (p >= M) sub = `Llevas ${num(p - M)} pasos extra`;
@@ -592,14 +619,15 @@ function heroCaminar() {
     h += `<span class="chip" style="background:${cc};color:${osc ? '#1f1600' : '#fff'}">${ct}</span>`;
   }
   h += `<p class="mut">${sub}</p>`;
-  h += `<div class="row3" style="width:100%"><div class="stat"${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>🔥 ${kc == null ? 'Pon tu peso para ver calorías' : 'kcal al caminar'}</small></div><div class="stat"><b>${fkm(km)} km</b><small>📏 ${c.h ? 'caminados' : 'caminados (pon tu estatura)'}</small></div><div class="stat"><b>${hmin(caminado)}</b><small>⏱️ caminando</small></div></div>`;
+  h += `<div class="row3" style="width:100%"><div class="stat"${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>🔥 ${kc == null ? 'Pon tu peso para ver calorías' : 'kcal al caminar'}</small></div><div class="stat"><b>${fkm(km)} km</b><small>📏 caminados${G.pisos >= 1 ? ' · ' + Math.round(G.pisos) + ' pisos' : ''}</small></div><div class="stat"><b>${hmin(caminado)}</b><small>⏱️ caminando</small></div></div>`;
+  if (kc != null) h += rp ? `<p class="mut" style="font-size:14px">🔋 Gasto total de hoy hasta ahorita: <b style="color:var(--ink)">${num(rp * (Date.now() - k0(k)) / 864e5 + kc)} kcal</b> (reposo ${num(rp * (Date.now() - k0(k)) / 864e5)} + caminar ${num(kc)})</p>` : `<p class="mut" style="font-size:13px" data-go="peso" role="button">🔋 Pon tu edad y sexo en <b style="color:var(--uv)">Peso</b> para ver tu gasto total del día</p>`;
   h += `<button class="metaBtn" id="mBtn">🎯 Meta: <b>${num(M)}</b> pasos · ${editMeta ? 'Cerrar' : 'Cambiar'}</button>`;
   return h;
 }
 function ligaHero() {
   $('anHoy').onclick = () => abrirDia(today());
   $('mBtn').onclick = () => { editMeta = !editMeta; errMeta = ''; vCaminar(); };
-  const g = $('cHero').querySelector('[data-go]'); if (g) g.onclick = () => go(g.dataset.go);
+  $('cHero').querySelectorAll('[data-go]').forEach(g => g.onclick = () => go(g.dataset.go));
   $('cHero').querySelectorAll('.dot').forEach(d => d.classList.add('ya'));
 }
 /* en vivo: círculo, pasos, km, calorías y la ruta del mapa, sin volver a armar toda la pestaña */
@@ -677,7 +705,7 @@ window.__miSaludPasos = q => {
   if (vivoP.k !== k) vivoP = { k, s: [] };
   const z = vivoP.s.at(-1); if (z && q.n < z[1]) return;
   if (z && q.n === z[1] && q.t - z[0] < 60000) return;
-  vivoP.s.push([Math.round(q.t), q.n]); if (vivoP.s.length > 4000) vivoP.s = vivoP.s.slice(-4000);
+  vivoP.s.push([Math.round(q.t), q.n, q.d > 0 ? Math.round(q.d * 10) / 10 : 0, q.f > 0 ? q.f : 0]); if (vivoP.s.length > 4000) vivoP.s = vivoP.s.slice(-4000);
   if (Date.now() - vivoGuardado > 15000) { vivoGuardado = Date.now(); put('salud-pasos-vivo', vivoP); diasPasos(); }
   vivoCaminar(); badges();
 };
@@ -717,7 +745,7 @@ function ruta(k) {
 }
 function textoRuta(k, P) {
   const p = pasosDia(k), vivo = k === today() && Date.now() - ultGeo < 30000;
-  $('mapT').innerHTML = `${vivo ? '<b style="color:#ff4fd8">● En vivo</b> · ' : ''}<b style="color:var(--ink)">${fkm(kmDe(p))} km</b> caminando (por tus pasos) · <b style="color:var(--ink)">${fkm(kmRuta(P))} km</b> de ruta total con GPS, contando traslados · de ${ft(P[0].t)} a ${ft(P.at(-1).t)}`;
+  $('mapT').innerHTML = `${vivo ? '<b style="color:#ff4fd8">● En vivo</b> · ' : ''}<b style="color:var(--ink)">${fkm(gastoDia(k).m / 1000)} km</b> caminando (podómetro) · <b style="color:var(--ink)">${fkm(kmRuta(P))} km</b> de ruta total con GPS, contando traslados · de ${ft(P[0].t)} a ${ft(P.at(-1).t)}`;
 }
 /* agrega al mapa lo nuevo del GPS sin volver a dibujarlo (no te mueve el zoom) */
 function rutaVivo() {
@@ -778,7 +806,9 @@ function vPeso() {
   const w = peso.at(-1), e = evalPeso();
   let h = hero('Peso', w ? w[1].toFixed(1) : '–', 'kg', e ? e.l : null, e ? `IMC ${e.v} · ${e.n}` : 'Anota tu peso y tu estatura para ver tu IMC.', e?.n);
   h += `<div class="card"><h3>Anotar</h3><div class="form"><input id="pKg" type="number" inputmode="decimal" step="0.1" placeholder="Peso en kg"><button class="btn" id="pOk">Guardar</button></div>
-    <div class="form" style="margin-top:8px"><input id="pCm" type="number" inputmode="numeric" placeholder="Estatura en cm" value="${altura || ''}"><button class="btn sec" id="pAl">Guardar estatura</button></div></div>`;
+    <div class="form" style="margin-top:8px"><input id="pCm" type="number" inputmode="numeric" placeholder="Estatura en cm" value="${altura || ''}"><button class="btn sec" id="pAl">Guardar estatura</button></div>
+    <div class="form" style="margin-top:8px"><input id="pEd" type="number" inputmode="numeric" placeholder="Edad" value="${get('salud-edad') || ''}"><button class="btn sec${get('salud-sexo') === 'h' ? '' : ' off'}" data-sx="h" style="${get('salud-sexo') === 'h' ? 'background:var(--uv);color:#fff' : ''}">Hombre</button><button class="btn sec" data-sx="m" style="${get('salud-sexo') === 'm' ? 'background:var(--uv);color:#fff' : ''}">Mujer</button></div>
+    <p class="mut" style="font-size:12px;margin-top:6px">Peso, estatura, edad y sexo se usan para calcular tus calorías (caminar y metabolismo en reposo).</p></div>`;
   if (peso.length) {
     const ult = peso.slice(-60), m = altura / 100, banda = altura ? [18.5 * m * m, 24.9 * m * m] : null;
     const prev = peso.filter(x => x[0] <= w[0] - 6 * 864e5).at(-1), dif = prev ? w[1] - prev[1] : null;
@@ -791,6 +821,8 @@ function vPeso() {
   $('v-peso').innerHTML = h;
   $('pOk').onclick = () => { const v = parseFloat(String($('pKg').value).replace(',', '.')); if (!(v > 20 && v < 400)) return; peso.push([Date.now(), v]); peso = peso.slice(-400); put('salud-peso', peso); vPeso(); };
   $('pAl').onclick = () => { const v = parseFloat($('pCm').value); if (!(v > 100 && v < 250)) return; altura = v; put('salud-altura', v); vPeso(); };
+  $('v-peso').querySelectorAll('[data-sx]').forEach(b => b.onclick = () => { const e = parseInt($('pEd').value); if (e >= 10 && e <= 100) put('salud-edad', e); put('salud-sexo', b.dataset.sx); vPeso(); });
+  $('pEd').onchange = () => { const e = parseInt($('pEd').value); if (e >= 10 && e <= 100) put('salud-edad', e); };
   $('v-peso').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { peso = peso.filter(x => x[0] !== +b.dataset.del); put('salud-peso', peso); vPeso(); });
 }
 
@@ -902,7 +934,7 @@ function badges(R) {
 }
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-e';
+const VER = '2026-12-19-f';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

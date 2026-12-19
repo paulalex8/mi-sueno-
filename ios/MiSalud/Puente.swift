@@ -55,7 +55,7 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
         web = w
         NotificationCenter.default.addObserver(self, selector: #selector(activa), name: UIApplication.didBecomeActiveNotification, object: nil)
         Rastreo.shared.alMoverse = { [weak self] l in self?.geo(l) }
-        Rastreo.shared.alContar = { [weak self] n, m, t in self?.pasos(n, m, t) }
+        Rastreo.shared.alContar = { [weak self] n, m, su, t in self?.pasos(n, m, su, t) }
         Rastreo.shared.pasosEnVivo()
         sincronizar(forzar: true)
         Control.revisar(forzar: true) { [weak self] _ in self?.controlCambio() }
@@ -95,9 +95,9 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
     }
 
     /// Los pasos de hoy en vivo para la página (solo con la app abierta en pantalla)
-    private func pasos(_ n: Int, _ m: Double, _ t: Date) {
+    private func pasos(_ n: Int, _ m: Double, _ su: Int, _ t: Date) {
         guard let w = web, UIApplication.shared.applicationState == .active else { return }
-        let js = String(format: "window.__miSaludPasos&&window.__miSaludPasos({n:%d,d:%.1f,t:%.0f})", n, m, t.timeIntervalSince1970 * 1000)
+        let js = String(format: "window.__miSaludPasos&&window.__miSaludPasos({n:%d,d:%.1f,f:%d,t:%.0f})", n, m, su, t.timeIntervalSince1970 * 1000)
         w.evaluateJavaScript(js, completionHandler: nil)
     }
 

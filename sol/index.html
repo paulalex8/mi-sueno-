@@ -617,7 +617,7 @@ function fondoImport(txt) {
   for (const ln of String(txt).split(/[\r\n]+/)) {
     const q = ln.split(/\s*[;|]\s*/); if (!ln.trim()) continue;
     if (/^\s*actividad\b/i.test(q[0])) { const a = fparse(q[1] || ''), b = fparse(q[2] || ''), ty = (q[3] || '').trim(); if (a != null && b != null && /^(auto|camina|corre|bici)$/.test(ty)) na.push([Math.round(a / 1000), Math.round(b / 1000), ty]); continue; }
-    if (/^\s*pasos?\b/i.test(q[0])) { const a = fparse(q[1] || ''), b = fparse(q[2] || ''), n = pasosN(q[3]); if (a != null && n != null) np.push([Math.round(a / 1000), Math.round((b ?? a) / 1000), n]); continue; }
+    if (/^\s*pasos?\b/i.test(q[0])) { const a = fparse(q[1] || ''), b = fparse(q[2] || ''), n = pasosN(q[3]); if (a != null && n != null) { const x = [Math.round(a / 1000), Math.round((b ?? a) / 1000), n], dd = parseFloat(String(q[4] ?? '').replace(',', '.')); if (dd >= 0) x.push(Math.round(dd * 10) / 10, +q[5] || 0, +q[6] || 0); np.push(x); } continue; }
     const t = fparse(q[0]); if (t == null || t > Date.now() + 36e5) continue;
     const la = coord(q[1]), lo = coord(q[2]), ok = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 && (la || lo);
     nu.push([Math.round(t / 1000), ok ? +la.toFixed(6) : null, ok ? +lo.toFixed(6) : null, (q[3] || '').trim().slice(0, 40)]);

@@ -26,7 +26,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     /// Se llama con cada lectura del GPS (para mandarla en vivo a la página)
     var alMoverse: ((CLLocation) -> Void)?
     /// Se llama con los pasos de hoy (desde la medianoche) cada que el podómetro cuenta más
-    var alContar: ((Int, Double, Date) -> Void)?
+    var alContar: ((Int, Double, Int, Date) -> Void)?
 
     /// Pasos de hoy en vivo: el podómetro avisa cada pocos segundos mientras caminas
     func pasosEnVivo() {
@@ -37,11 +37,11 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
         vivoDesde = hoy
         podometroVivo.startUpdates(from: hoy) { [weak self] d, _ in
             guard let d = d else { return }
-            let n = d.numberOfSteps.intValue, m = d.distance?.doubleValue ?? 0, t = d.endDate
+            let n = d.numberOfSteps.intValue, m = d.distance?.doubleValue ?? 0, su = d.floorsAscended?.intValue ?? 0, t = d.endDate
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 if Calendar.current.startOfDay(for: Date()) != hoy { self.pasosEnVivo(); self.pasosAhora(); return }
-                self.alContar?(n, m, t)
+                self.alContar?(n, m, su, t)
             }
         }
     }
@@ -52,8 +52,8 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
         let hoy = Calendar.current.startOfDay(for: Date()), ahora = Date()
         podometroVivo.queryPedometerData(from: hoy, to: ahora) { [weak self] d, _ in
             guard let d = d else { return }
-            let n = d.numberOfSteps.intValue, m = d.distance?.doubleValue ?? 0
-            DispatchQueue.main.async { self?.alContar?(n, m, ahora) }
+            let n = d.numberOfSteps.intValue, m = d.distance?.doubleValue ?? 0, su = d.floorsAscended?.intValue ?? 0
+            DispatchQueue.main.async { self?.alContar?(n, m, su, ahora) }
         }
     }
 
@@ -224,7 +224,10 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
                 grupo.enter()
                 podometro.queryPedometerData(from: a, to: b) { d, _ in
                     if let n = d?.numberOfSteps.intValue, n > 0 {
-                        candado.lock(); lineas.append("pasos;\(Rastreo.iso.string(from: a));\(Rastreo.iso.string(from: b));\(n)"); candado.unlock()
+                        /* distancia del podómetro (calibrada con tu forma de caminar) y pisos que subiste y bajaste */
+                        let m = d?.distance?.doubleValue ?? 0, su = d?.floorsAscended?.intValue ?? 0, ba = d?.floorsDescended?.intValue ?? 0
+                        let linea = "pasos;\(Rastreo.iso.string(from: a));\(Rastreo.iso.string(from: b));\(n);" + String(format: "%.1f", m) + ";\(su);\(ba)"
+                        candado.lock(); lineas.append(linea); candado.unlock()
                     }
                     grupo.leave()
                 }
