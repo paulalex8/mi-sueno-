@@ -123,15 +123,18 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .calRes{font-size:13px;color:var(--mut);margin-top:10px}
 .anillo.tap{cursor:pointer}
 /* hoja del día (se abre aparte, como en Rayos UV) */
-#psh{margin:auto auto 0;width:100%;max-width:680px;max-height:94vh;border:0;border-radius:26px 26px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(110% 50% at 100% 0%,rgba(78,180,0,.16),transparent 60%),var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
-#psh[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(40%);opacity:0}}
-#psh::backdrop{background:rgba(6,2,14,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-.shh{position:sticky;top:-8px;z-index:2;display:flex;justify-content:center;align-items:center;padding:6px 0 4px;background:inherit}
-.shh .grab{width:44px;height:5px;border-radius:3px;background:var(--line)}
-.shh button{position:absolute;right:0;top:4px;width:40px;height:40px;padding:0;border-radius:50%;font-size:16px;background:var(--card2)}
+#psh{position:fixed;inset:0;margin:0;width:100vw;height:100%;max-width:none;max-height:none;border:0;border-radius:0;padding:0 16px calc(28px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#psh[open]{animation:entra .3s cubic-bezier(.2,.8,.2,1)}@keyframes entra{from{transform:translateX(100%)}}
+#psh::backdrop{background:var(--bg)}
+.shh{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 -16px 6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:rgba(18,10,34,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.shh b{font-size:17px;font-weight:800}
+.shh button{justify-self:start;background:none;color:var(--uv);font-size:17px;font-weight:700;padding:10px 8px;min-height:44px}
+.pnav{display:flex;justify-content:space-between;gap:8px}
+.pnav button{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:14px;font-weight:700}
+.pnav button:disabled{opacity:.3}
 #pday{display:grid;gap:14px}
 #psh .dot{opacity:1}
-.tdh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-right:44px}
+.tdh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .tdh h3{margin:0;font-size:21px}
 .vch{font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px}
 .psR{display:grid;justify-items:center}.psR .anillo{width:min(210px,58vw)}
@@ -178,7 +181,7 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   <section class="view nat" id="v-sentado"></section>
 </main>
 <nav id="tabs" aria-label="Secciones"></nav>
-<dialog id="psh" aria-label="Detalle del día"><div class="shh"><span class="grab"></span><button id="pshX" aria-label="Cerrar">✕</button></div><div id="pday"></div></dialog>
+<dialog id="psh" aria-label="Detalle del día"><div class="shh"><button id="pshX" aria-label="Regresar a Caminar">‹ Caminar</button><b>Tu día</b><span></span></div><div id="pday"></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -469,7 +472,8 @@ function pDia() {
   const k = pSel, B = $('pday'); if (!k) { B.innerHTML = ''; return; }
   const M = meta(), D = diasPasos(), hoy = today(), p = pasosDe(k, D), dt = new Date(k0(k)), A = pasosMin(k), conMin = A.some(v => v > 0);
   const nv = PL[nivelPasos(p, k === hoy ? k : 'x')], v = p > 0 ? veredicto(k, p, M) : null;
-  let h = `<div class="tdh"><h3>${k === hoy ? 'Hoy, ' : ''}${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</h3>${v ? `<span class="vch" style="background:${v.c};color:${['#a6d608', '#f2a900', '#ffd23f'].includes(v.c) ? '#1f1600' : '#fff'}">${v.t}</span>` : '<span class="vch" style="background:var(--line)">Sin datos</span>'}</div>`;
+  const ant = addDay(k, -1), sig = addDay(k, 1), cd = q => { const d = new Date(k0(q)); return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
+  let h = `<div class="pnav"><button data-d="${ant}">‹ ${cd(ant)}</button><button data-d="${sig}" ${sig > hoy ? 'disabled' : ''}>${cd(sig)} ›</button></div><div class="tdh"><h3>${k === hoy ? 'Hoy, ' : ''}${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</h3>${v ? `<span class="vch" style="background:${v.c};color:${['#a6d608', '#f2a900', '#ffd23f'].includes(v.c) ? '#1f1600' : '#fff'}">${v.t}</span>` : '<span class="vch" style="background:var(--line)">Sin datos</span>'}</div>`;
   if (!p) { B.innerHTML = h + '<p class="mut">No hay pasos guardados de ese día.</p>'; return; }
   const camMin = A.reduce((a, x) => a + (x >= 40 ? 1 : 0), 0);
   h += `<div class="psR">${anillo(p, M, nv, 'sPasos', false, k === hoy ? 'pasos hoy' : 'pasos')}</div>`;
@@ -539,7 +543,11 @@ function puntoDia(m, show) {
     : `<span class="l1"><strong>${fm(k, m)}</strong> · llevabas <strong>${num(v)}</strong> pasos</span><span class="l2"><b style="color:var(--ink)">${pct}%</b> de tu meta${ritmo}<br>De ${hLab(hh)} a ${hLab((hh + 1) % 24)}: ${num(enHora)} pasos · ${cam ? 'caminando' : 'sin caminar'}</span>`;
 }
 $('pshX').addEventListener('click', () => { try { $('psh').close(); } catch (e) {} });
-$('psh').addEventListener('click', e => { if (e.target === $('psh')) { try { $('psh').close(); } catch (er) {} } });
+$('pday').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b && !b.disabled) { abrirDia(b.dataset.d); } });
+/* deslizar desde la orilla izquierda para regresar, como en iPhone */
+{ let x0 = null, y0 = 0; const P = $('psh');
+  P.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX < 28 ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+  P.addEventListener('touchmove', e => { if (x0 == null) return; const t = e.touches[0]; if (t.clientX - x0 > 80 && Math.abs(t.clientY - y0) < 60) { x0 = null; try { P.close(); } catch (er) {} } }, { passive: true }); }
 $('psh').addEventListener('close', () => { pSel = null; calSel = null; calendario(); });
 setInterval(() => { if ($('psh').open && pSel === today() && !document.hidden) { pDia(); dibujaDia(); } }, 30000);
 let mapa = null, capa = null, animar = true, editMeta = false, errMeta = '';
@@ -794,6 +802,16 @@ function badges(R) {
   for (const r of R) { const b = $('tabs').querySelector(`[data-t="${r.id}"] b`); if (!b) continue; b.hidden = !r.e; if (r.e) b.style.background = r.e.c || LV[r.e.l].c; }
 }
 
+/* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
+const VER = '2026-12-19-d';
+let verAt = Date.now(), verNueva = false;
+async function revisaVersion() {
+  if (Date.now() - verAt < 60000) return; verAt = Date.now();
+  try { const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const VER = '([^']+)'/); if (m && m[1] !== VER) verNueva = true; } catch (e) {}
+  if (verNueva && !$('psh').open && !editMeta && !(document.activeElement && document.activeElement.tagName === 'INPUT')) location.replace(location.pathname);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) revisaVersion(); });
+setInterval(() => { if (!document.hidden) revisaVersion(); }, 5 * 60000);
 const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, peso: vPeso, cafe: vCafe, sentado: vSentado };
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
