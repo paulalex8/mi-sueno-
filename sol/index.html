@@ -919,6 +919,9 @@ $('tnext').addEventListener('click', () => { const [Y, M] = tMes.split('-').map(
 
 /* ---------- pronóstico ---------- */
 function render() { if (!data) return; hero(); drawHome(); lists(); renderBl(); exposure(); tan(); fondoUI(); }
+/* si tu otro aparato (iPhone o PC) cambia algo, aquí se ve al momento */
+let otroT = 0;
+window.addEventListener('storage', e => { if (!e.key || !/^sol-/.test(e.key)) return; clearTimeout(otroT); otroT = setTimeout(() => { try { render(); } catch (er) {} }, 300); });
 async function load(force) {
   /* cada que cambias de lugar (más de 200 m) se vuelve a pedir todo para donde estás; si no, cada 15 min */
   const moved = fetchedPos ? dist(pos, fetchedPos) : 1e9, age = Date.now() - fetchedAt;

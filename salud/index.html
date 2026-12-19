@@ -969,7 +969,8 @@ function vPanel() {
   const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
   h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
   const llego = get('salud-llego');
-  if (ES_PC) h += `<p class="foot">${get('salud-espejo-t') ? '🔒 Copia de tu iPhone: ' + ft(get('salud-espejo-t')) + (DK(new Date(get('salud-espejo-t'))) !== today() ? ' (de otro día)' : '') : espEstado || '🔒 Conectando con tu iPhone…'}</p>`;
+  if (ES_PC || ES_IOS) h += `<p class="foot">${syEnVivo() ? '🔄 iPhone ⇄ PC sincronizados en vivo' + (SY.ultimo ? ' · último cambio ' + ft(SY.ultimo) : '') : '🔄 Conectando iPhone ⇄ PC…'}</p>`;
+  if (ES_PC && !syEnVivo()) h += `<p class="foot">${get('salud-espejo-t') ? '🔒 Copia de tu iPhone: ' + ft(get('salud-espejo-t')) + (DK(new Date(get('salud-espejo-t'))) !== today() ? ' (de otro día)' : '') : espEstado || '🔒 Conectando con tu iPhone…'}</p>`;
   h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
   $('v-panel').innerHTML = h;
   $('v-panel').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -1029,9 +1030,9 @@ async function espejoListo() {
 }
 /* iPhone: manda una copia cifrada de todo (cada 10 min con la app abierta). La app del iPhone la sube al buzón. */
 let espAt = 0;
-window.__miSaludSubido = c => { if (c >= 200 && c < 300) put('salud-espejo-mandado', Date.now()); else espAt = Date.now() - 8 * 60000; };
+window.__miSaludSubido = c => { if (c >= 200 && c < 300) put('salud-espejo-mandado', Date.now()); else espAt = Date.now() - 25 * 60000; };
 async function espejoManda(forzar) {
-  if (!ES_IOS || (!forzar && Date.now() - espAt < 10 * 60000)) return;
+  if (!ES_IOS || (!forzar && Date.now() - espAt < 30 * 60000)) return;
   espAt = Date.now();
   try {
     const L = await espejoListo(); if (!L || !L.k) { espAt = Date.now() - 8 * 60000; return; }
@@ -1124,11 +1125,160 @@ async function pcUso(forzar) {
 setInterval(() => { if (document.hidden) return; espejoManda(); espejoRecibe(); pcUso(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { espejoRecibe(true); pcUso(true); } });
 setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000);
-/* prueba de una vez: ¿el buzón acepta envíos directos desde esta página? */
-setTimeout(async () => { if (get('salud-diag') === VER) return; try { const E = await enlaceJ(); const r = await fetch(`https://ntfy.sh/${E.t}-diag`, { method: 'POST', body: (ES_PC ? 'pc' : ES_IOS ? 'iphone' : 'otro') + ' ' + VER }); put('salud-diag', VER); } catch (e) {} }, 8000);
+
+/* ===================== SINCRONÍA EN VIVO: iPhone ⇄ PC =====================
+   Lo que haces en uno aparece en el otro al instante (MQTT por WebSocket: milisegundos), en los dos sentidos.
+   Va cifrado (AES-GCM) con el secreto que solo tienen tu PC y tu iPhone; sin él ni siquiera se sabe el canal.
+   Se conecta a 3 servidores a la vez (si uno falla, siguen los otros) y cada aparato deja una foto completa
+   guardada, para ponerse al día en cuanto se vuelve a abrir. */
+const SY_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://public.cloud.shiftr.io'];
+const SY_UNION = /^(mi-sueno-v2|sol-fondo|sol-lugares|sol-expo|sol-estados|salud-pasos-dias|salud-pasos-vivo|salud-ruta-vivo|salud-pc-uso)$/;
+const SY_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego)/;
+const syOk = k => ES_SI.test(k) && !SY_NO.test(k);
+let SY = null, syAplicando = false, syPend = new Set(), syTimer = 0, syIds = new Set(), syUlt = {}, syUltEnvio = {}, syEstado = '', syRT = 0;
+const syMeta = () => { try { return JSON.parse(localStorage.getItem('salud-sync-meta')) || {}; } catch (e) { return {}; } };
+function syCambio(k) {
+  if (syAplicando || !k || !syOk(k)) return;
+  const v = localStorage.getItem(k); if (v === syUlt[k]) return;
+  const m = syMeta(); m[k] = Date.now(); try { localStorage.setItem('salud-sync-meta', JSON.stringify(m)); } catch (e) {}
+  syPend.add(k); if (SY) SY.cambio = 1;
+  clearTimeout(syTimer); syTimer = setTimeout(syEnvia, 80);
+}
+/* todo lo que se guarde aquí o en Mi sueño / Mi sol se manda al otro aparato */
+{
+  const o = Storage.prototype.setItem, r = Storage.prototype.removeItem;
+  /* solo cuenta como cambio si de verdad cambió (volver a guardar lo mismo no le gana al otro aparato) */
+  Storage.prototype.setItem = function (k, v) { const L = this === window.localStorage, a = L ? this.getItem(k) : null; o.call(this, k, v); if (L && a !== String(v)) syCambio(k); };
+  Storage.prototype.removeItem = function (k) { const L = this === window.localStorage, a = L ? this.getItem(k) : null; r.call(this, k); if (L && a !== null) syCambio(k); };
+  window.addEventListener('storage', e => { if (e.storageArea === window.localStorage) syCambio(e.key); });
+}
+async function syPublica(topic, body, retain) {
+  const id = Math.random().toString(36).slice(2) + Date.now().toString(36); syIds.add(id);
+  const pt = await eGz(new TextEncoder().encode(JSON.stringify({ id, de: SY.yo, t: Date.now(), ...body })));
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, SY.key, pt));
+  const msg = new Uint8Array(12 + ct.length); msg.set(iv); msg.set(ct, 12);
+  if (msg.length > 900000) return -1;   /* los servidores públicos no aceptan mensajes de más de ~1 MB */
+  let n = 0; for (const c of SY.clients) if (c.connected) { c.publish(topic, msg, { qos: 1, retain }); n++; }
+  return n;
+}
+async function syEnvia() {
+  if (!SY || !syPend.size) return;
+  if (!SY.clients.some(c => c.connected)) { clearTimeout(syTimer); syTimer = setTimeout(syEnvia, 3000); return; }
+  const now = Date.now(), m = syMeta(), o = {}, luego = [];
+  let espera = 0;
+  for (const k of syPend) {
+    const v = localStorage.getItem(k), n = v ? v.length : 0;
+    /* lo que tú cambias (café, peso, meta, sueño…) va al instante; lo que crece solo (pasos y ruta en vivo) a lo más cada 3–15 s */
+    const ritmo = SY.ya ? 0 : n < 8000 ? 0 : n < 60000 ? 3000 : 15000, falta = ritmo - (now - (syUltEnvio[k] || 0));
+    if (falta > 0) { luego.push(k); espera = Math.max(espera, falta); continue; }
+    o[k] = [m[k] || now, v]; syUlt[k] = v; syUltEnvio[k] = now;
+  }
+  syPend = new Set(luego); if (luego.length) { clearTimeout(syTimer); syTimer = setTimeout(syEnvia, espera + 50); }
+  if (Object.keys(o).length) { await syPublica(SY.canal + '/d', { o }, false); syPideFoto(); }
+}
+/* foto completa (retenida en el servidor): con ella el otro aparato se pone al día en cuanto se abre */
+let syFT = 0, syFTa = 0;
+function syPideFoto(ms) {
+  const a = Date.now() + (ms == null ? 20000 : ms);
+  if (syFT && syFTa <= a) return;   /* ya hay una pendiente igual o más pronto */
+  clearTimeout(syFT); syFTa = a; syFT = setTimeout(() => { syFT = 0; syFoto(); }, a - Date.now());
+}
+async function syFoto() {
+  if (!SY || !SY.clients.some(c => c.connected)) return; const m = syMeta(), o = {};
+  let tam = 0;
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!syOk(k)) continue; const v = localStorage.getItem(k); if (v != null && v.length < 700000) { o[k] = [m[k] || 1, v]; tam += v.length; } }
+  /* si es enorme, la ruta y los pasos en vivo se quedan fuera de la foto (igual viajan como cambios) */
+  if (tam > 3e6) { delete o['salud-ruta-vivo']; delete o['salud-pasos-vivo']; }
+  for (let i = 0; i < 8; i++) {
+    if (await syPublica(SY.canal + '/f/' + SY.yo, { o, foto: 1 }, true) !== -1) return;
+    const k = Object.keys(o).sort((a, b) => o[b][1].length - o[a][1].length)[0]; if (!k) return; delete o[k];
+  }
+}
+async function syRecibe(payload) {
+  try {
+    const u = new Uint8Array(payload); if (u.length < 30) return;
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, SY.key, u.slice(12));
+    const P = JSON.parse(new TextDecoder().decode(await eGz(new Uint8Array(pt), true)));
+    if (P.de === SY.yo || syIds.has(P.id)) return; syIds.add(P.id);
+    syAplica(P.o || {}); SY.ultimo = Date.now();
+  } catch (e) {}
+}
+function syAplica(o) {
+  const m = syMeta(), J = x => { try { return JSON.parse(x); } catch (e) { return undefined; } };
+  let hubo = false; syAplicando = true;
+  try {
+    for (const k of Object.keys(o)) {
+      if (!syOk(k) || !Array.isArray(o[k])) continue;
+      const [t, v] = o[k], cur = localStorage.getItem(k);
+      /* en un empate gana lo del iPhone */
+      const gana = ES_IOS ? t > (m[k] || 0) : t >= (m[k] || 0);
+      if (v == null) { if (SY_UNION.test(k) || !gana) continue; if (cur != null) { localStorage.removeItem(k); hubo = true; } m[k] = t; syUlt[k] = null; continue; }
+      let nv;
+      if (SY_UNION.test(k)) {
+        const A = cur == null ? undefined : J(cur), B = J(v);
+        if (A === undefined || A === null) nv = v; else if (B === undefined || B === null) nv = cur;
+        else if (A.k && B.k && A.k !== B.k) nv = B.k > A.k ? v : cur;   /* pasos/ruta en vivo: gana el día más reciente */
+        else nv = JSON.stringify(mezclar(A, B));
+        if ((m[k] || 0) < t) m[k] = t;
+      }
+      else { if (!gana) continue; nv = v; m[k] = t; }
+      if (nv !== cur) { localStorage.setItem(k, nv); hubo = true; }
+      syUlt[k] = nv;
+    }
+    localStorage.setItem('salud-sync-meta', JSON.stringify(m));
+  } finally { syAplicando = false; }
+  if (hubo) syRefresca();
+}
+function syRefresca() {
+  clearTimeout(syRT);
+  syRT = setTimeout(() => {
+    peso = get('salud-peso') || []; altura = get('salud-altura') || null; cafe = get('salud-cafe') || [];
+    const vp = get('salud-pasos-vivo'); if (vp && vp.k === today()) vivoP = vp;
+    const rv = get('salud-ruta-vivo'); if (rv && rv.k === today()) rutaV = rv;
+    zcache = null; firmaDias = '';
+    const escribe = document.activeElement && document.activeElement.tagName === 'INPUT';
+    if (tab === 'caminar') { vivoT = 0; vivoCaminar(); } else if (!escribe && !(tab === 'sueno' || tab === 'sol')) draw(tab);
+    badges();
+  }, 60);
+}
+async function syArranca() {
+  if (SY || !(ES_PC || ES_IOS)) return;
+  try {
+    let sec = ES_PC ? get('salud-pc-secreto') : get('salud-espejo-s');
+    if (!sec && ES_IOS) { const E = await enlaceJ(); if (E) sec = await secretoDePC(E); }
+    if (!sec) { syEstado = ''; setTimeout(syArranca, 60000); return; }
+    if (!window.mqtt) await new Promise(r => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js'; sc.onload = r; sc.onerror = r; document.head.appendChild(sc); });
+    if (!window.mqtt) { setTimeout(syArranca, 60000); return; }
+    const te = new TextEncoder(), base = await crypto.subtle.importKey('raw', eUB64(sec), 'HKDF', false, ['deriveKey', 'deriveBits']);
+    const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te.encode('mi-salud'), info: te.encode('sync') }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const tb = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: te.encode('mi-salud'), info: te.encode('canal') }, base, 128));
+    const canal = 'misalud/' + Array.from(tb, b => b.toString(16).padStart(2, '0')).join('');
+    let yo = get('salud-sync-yo'); if (!yo) { yo = (ES_PC ? 'pc-' : 'ip-') + Math.random().toString(36).slice(2, 10); put('salud-sync-yo', yo); }
+    SY = { key, canal, yo, clients: [], cambio: 0 };
+    const pag = Math.random().toString(36).slice(2, 7);
+    SY_BROKERS.forEach((u, i) => {
+      try {
+        const opt = { clientId: `ms-${yo}-${i}-${pag}`, clean: true, reconnectPeriod: 2500, connectTimeout: 12000, keepalive: 90, protocolVersion: 4 };
+        if (u.includes('shiftr')) Object.assign(opt, { username: 'public', password: 'public' });
+        const c = mqtt.connect(u, opt);
+        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); } });
+        c.on('message', (t, p) => syRecibe(p));
+        c.on('error', () => {});
+        SY.clients.push(c);
+      } catch (e) {}
+    });
+    /* al cerrar o mandar la app a segundo plano: se manda lo pendiente y la foto al momento */
+    const vete = () => { if (!SY) return; SY.ya = 1; syEnvia().finally(() => { SY.ya = 0; }); if (SY.cambio) { SY.cambio = 0; syFoto(); } };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) vete(); else { SY.clients.forEach(c => { if (!c.connected) try { c.reconnect(); } catch (e) {} }); } });
+    window.addEventListener('pagehide', vete);
+    setInterval(() => { if (SY.cambio) { SY.cambio = 0; syFoto(); } }, 2 * 60000);
+  } catch (e) { SY = null; setTimeout(syArranca, 60000); }
+}
+const syEnVivo = () => SY && SY.clients.some(c => c.connected);
+setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-m';
+const VER = '2026-12-19-n';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

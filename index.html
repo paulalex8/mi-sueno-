@@ -418,10 +418,13 @@ const SELF = 'Mi sueño';
 /* ---------- datos guardados ---------- */
 const KEY = 'mi-sueno-v2', obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
 let st = { ev: [], app: {}, days: {}, steps: {}, self: [], del: [], v: 0, link: false, loadedAt: 0, cfg: { ini: '23:00', fin: '12:00', min: 90, mode: 'sum' } };
-try {
-  const j = JSON.parse(localStorage.getItem(KEY) || 'null');
+const cargarSt = j => {
   if (j && Array.isArray(j.ev)) st = { ev: j.ev.filter(Number.isFinite), app: obj(j.app), days: obj(j.days), steps: obj(j.steps), self: Array.isArray(j.self) ? j.self.filter(x => Array.isArray(x) && x[0] <= x[1]) : [], del: Array.isArray(j.del) ? j.del.filter(x => Array.isArray(x) && x[0] < x[1]) : [], v: +j.v || 0, link: !!j.link, loadedAt: +j.loadedAt || 0, cfg: Object.assign(st.cfg, j.cfg || {}) };
-} catch (e) {}
+};
+try { cargarSt(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {}
+/* si tu otro aparato (iPhone o PC) cambia algo, aquí se ve al momento */
+let otroT = 0;
+window.addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; clearTimeout(otroT); otroT = setTimeout(() => { try { cargarSt(JSON.parse(localStorage.getItem(KEY))); render(); } catch (er) {} }, 250); });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 /* Ver esta app en el iPhone ya es usar el celular: cada visita se anota */
