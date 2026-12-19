@@ -3,7 +3,9 @@
 (function () {
   var RX = /^(mi-sueno|sol-|salud-)/, FLAG = 'mi-salud-pasado';
   try {
-    if (/MiSaludApp/.test(navigator.userAgent) || window.top !== window) return;
+    /* solo en el iPhone o iPad (en la PC no hay app a donde pasarlos) */
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    if (!ios || /MiSaludApp/.test(navigator.userAgent) || window.top !== window) return;
     if (localStorage.getItem(FLAG)) return;
     var n = 0;
     for (var i = 0; i < localStorage.length; i++) if (RX.test(localStorage.key(i))) n++;

@@ -934,7 +934,7 @@ function badges(R) {
 }
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-g';
+const VER = '2026-12-19-h';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
@@ -951,6 +951,6 @@ setInterval(() => { if (document.hidden) return; clima(); const escribe = docume
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { clima(); draw(tab); } });
 }
 </script>
-<script src="../pasar.js?v=1"></script>
+<script src="../pasar.js?v=2"></script>
 </body>
 </html>
