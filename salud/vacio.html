@@ -1,1 +1,50 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mi salud</title><style>html{background:#120a22}</style></head><body></body></html>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mi salud</title><style>html{background:#120a22}</style>
+<script>
+/* Al pasar registros desde Safari o desde las apps web, se JUNTAN con lo que la app ya tiene (no se borra nada). */
+(function () {
+  var APPN = 'xtwRYhaSgqEPmAy091rJ'; /* inicio de la llave pública que está en enlace.json */
+  var orig = Storage.prototype.setItem;
+  function P(s) { try { return JSON.parse(s); } catch (e) { return undefined; } }
+  function first(x) { return Array.isArray(x) ? first(x[0]) : (x && typeof x === 'object') ? (x.t || x.e || x.at || 0) : x; }
+  function mez(a, b) {
+    if (a === undefined || a === null) return b;
+    if (b === undefined || b === null) return a;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      var all = a.concat(b), prim = all.every(function (x) { return x === null || typeof x !== 'object'; });
+      var marcas = all.length && all.every(function (x) { return typeof x === 'number' && x > 1e11; });
+      if (prim && !marcas && a.length <= 4 && b.length <= 4) return b;
+      var seen = {}, out = [];
+      all.forEach(function (x) { var s = JSON.stringify(x); if (!seen[s]) { seen[s] = 1; out.push(x); } });
+      if (out.every(function (x) { return typeof first(x) === 'number'; })) out.sort(function (x, y) { return first(x) - first(y); });
+      return out;
+    }
+    if (typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+      var o = {}, k;
+      for (k in a) o[k] = a[k];
+      for (k in b) o[k] = (k in a) ? campo(a[k], b[k], k) : b[k];
+      return o;
+    }
+    return b;
+  }
+  function campo(a, b, k) {
+    if ((k === 'v' || k === 'loadedAt' || k === 'at') && typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+    if (k === 'link') return !!(a || b);
+    return mez(a, b);
+  }
+  window.__mezclar = mez;
+  Storage.prototype.setItem = function (k, v) {
+    if (this !== window.localStorage) return orig.call(this, k, v);
+    var cur = window.localStorage.getItem(k);
+    if (cur === null) return orig.call(this, k, v);
+    if (k === 'mi-sueno-llave') {
+      var nb = P(v), na = P(cur);
+      var mb = !!(nb && nb.n && nb.n.indexOf(APPN) === 0), ma = !!(na && na.n && na.n.indexOf(APPN) === 0);
+      if (mb || !ma) return orig.call(this, k, v);
+      return;
+    }
+    var A = P(cur), B = P(v);
+    if (A === undefined || B === undefined) return orig.call(this, k, v);
+    try { return orig.call(this, k, JSON.stringify(mez(A, B))); } catch (e) { return orig.call(this, k, v); }
+  };
+})();
+</script></head><body></body></html>
