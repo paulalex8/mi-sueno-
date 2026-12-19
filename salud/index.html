@@ -969,7 +969,8 @@ function vPanel() {
   const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
   h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
   const llego = get('salud-llego');
-  if (ES_PC || ES_IOS) h += `<p class="foot">${syEnVivo() ? '🔄 iPhone ⇄ PC sincronizados en vivo' + (SY.ultimo ? ' · último cambio ' + ft(SY.ultimo) : '') : '🔄 Conectando iPhone ⇄ PC…'}</p>`;
+  if (ES_PC || ES_IOS) { const otro = ES_PC ? 'tu iPhone' : 'tu PC', u = +(localStorage.getItem('salud-sync-otro') || 0);
+    h += `<p class="foot">${!syEnVivo() ? '🔄 Conectando iPhone ⇄ PC…' : u ? `🔄 iPhone ⇄ PC en vivo · lo último de ${otro}: ${new Date(u).toDateString() === new Date().toDateString() ? ft(u) : new Date(u).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + ft(u)}` : `🔄 En vivo · esperando a ${otro} (ábrelo una vez)`}</p>`; }
   if (ES_PC && !syEnVivo()) h += `<p class="foot">${get('salud-espejo-t') ? '🔒 Copia de tu iPhone: ' + ft(get('salud-espejo-t')) + (DK(new Date(get('salud-espejo-t'))) !== today() ? ' (de otro día)' : '') : espEstado || '🔒 Conectando con tu iPhone…'}</p>`;
   h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
   $('v-panel').innerHTML = h;
@@ -1200,7 +1201,7 @@ async function syRecibe(payload) {
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, SY.key, u.slice(12));
     const P = JSON.parse(new TextDecoder().decode(await eGz(new Uint8Array(pt), true)));
     if (P.de === SY.yo || syIds.has(P.id)) return; syIds.add(P.id);
-    syAplica(P.o || {}); SY.ultimo = Date.now();
+    syAplica(P.o || {}); SY.ultimo = Math.max(SY.ultimo || 0, Math.min(P.t || 0, Date.now())); try { localStorage.setItem('salud-sync-otro', String(SY.ultimo)); } catch (e) {}
   } catch (e) {}
 }
 function syAplica(o) {
@@ -1262,7 +1263,7 @@ async function syArranca() {
         if (u.includes('shiftr')) Object.assign(opt, { username: 'public', password: 'public' });
         const c = mqtt.connect(u, opt);
         c.maxB = u.includes('shiftr') ? 60000 : 900000;   /* shiftr corta la conexión con mensajes grandes */
-        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); } });
+        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); } if (tab === 'panel') draw('panel'); });
         c.on('message', (t, p) => syRecibe(p));
         c.on('error', () => {});
         SY.clients.push(c);
@@ -1279,7 +1280,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-o';
+const VER = '2026-12-19-p';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
