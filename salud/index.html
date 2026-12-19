@@ -1158,7 +1158,7 @@ async function syPublica(topic, body, retain) {
   const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, SY.key, pt));
   const msg = new Uint8Array(12 + ct.length); msg.set(iv); msg.set(ct, 12);
   if (msg.length > 900000) return -1;   /* los servidores públicos no aceptan mensajes de más de ~1 MB */
-  let n = 0; for (const c of SY.clients) if (c.connected) { c.publish(topic, msg, { qos: 1, retain }); n++; }
+  let n = 0; for (const c of SY.clients) if (c.connected && msg.length <= c.maxB) { c.publish(topic, msg, { qos: 1, retain }); n++; }
   return n;
 }
 async function syEnvia() {
@@ -1261,6 +1261,7 @@ async function syArranca() {
         const opt = { clientId: `ms-${yo}-${i}-${pag}`, clean: true, reconnectPeriod: 2500, connectTimeout: 12000, keepalive: 90, protocolVersion: 4 };
         if (u.includes('shiftr')) Object.assign(opt, { username: 'public', password: 'public' });
         const c = mqtt.connect(u, opt);
+        c.maxB = u.includes('shiftr') ? 60000 : 900000;   /* shiftr corta la conexión con mensajes grandes */
         c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); } });
         c.on('message', (t, p) => syRecibe(p));
         c.on('error', () => {});
@@ -1278,7 +1279,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-n';
+const VER = '2026-12-19-o';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
