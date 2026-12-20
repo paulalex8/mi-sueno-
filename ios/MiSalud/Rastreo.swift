@@ -185,6 +185,8 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     @objc func seBloqueo() { escribir("S|" + Rastreo.iso.string(from: Date()) + " Bloqueo") }
 
     private func escribir(_ linea: String) {
+        /* desbloqueos, bloqueos y llamadas (tu sueño) también van en vivo a la PC */
+        if linea.hasPrefix("S|") { Envio.shared.evento(String(linea.dropFirst(2))) }
         let url = archivo
         cola.async {
             guard let datos = (linea + "\n").data(using: .utf8) else { return }
@@ -225,7 +227,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
         }
     }
 
-    private func pasosYActividad(desde: Date, hasta: Date, listo: @escaping ([String]) -> Void) {
+    func pasosYActividad(desde: Date, hasta: Date, listo: @escaping ([String]) -> Void) {
         var lineas: [String] = []
         let candado = NSLock(), grupo = DispatchGroup()
         let inicio = max(desde, hasta.addingTimeInterval(-7 * 86400 + 60))

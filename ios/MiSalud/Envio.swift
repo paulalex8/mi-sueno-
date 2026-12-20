@@ -16,6 +16,8 @@ final class Envio: NSObject {
     private var puntos: [[Double]] = []          // [t ms, lat, lon, precisión, velocidad]
     private var ultimo: CLLocation?
     private var ultPasos = -1
+    private var sueno: [String] = []            // desbloqueos, bloqueos y llamadas desde el último envío
+    private var ultReg = Date.distantPast
     private var ultEnvio = Date.distantPast
     private var enviando = false
     private lazy var conexiones = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"].map { Conexion(servidor: $0) }
@@ -69,6 +71,11 @@ final class Envio: NSObject {
     /// Cada segundo desde el latido del rastreo: revisa si toca mandar
     func latido() { cola.async { self.enviar(forzar: false) } }
 
+    /// Un desbloqueo, bloqueo o llamada: sale al momento (con esto la PC sabe cuándo duermes)
+    func evento(_ linea: String) {
+        cola.async { self.sueno.append(linea); if self.sueno.count > 500 { self.sueno.removeFirst(self.sueno.count - 500) }; self.ultReg = .distantPast; self.enviar(forzar: true) }
+    }
+
     /// En movimiento cada segundo; quieto cada 30 s (la conexión se queda abierta, así cada envío tarda milisegundos)
     private func enviar(forzar: Bool) {
         guard let clave = clave, !enviando else { return }
@@ -77,27 +84,41 @@ final class Envio: NSObject {
         enviando = true
         ultEnvio = ahora
         let hoy = Calendar.current.startOfDay(for: ahora)
-        guard CMPedometer.isStepCountingAvailable() else { publicar(clave, pasos: nil, ahora: ahora); return }
-        podometro.queryPedometerData(from: hoy, to: ahora) { [weak self] d, _ in
-            guard let self = self else { return }
-            self.cola.async {
-                var p: [Double]? = nil
-                if let d = d {
-                    let n = d.numberOfSteps.intValue
-                    if n != self.ultPasos { p = [(ahora.timeIntervalSince1970 * 1000).rounded(), Double(n), ((d.distance?.doubleValue ?? 0) * 10).rounded() / 10, Double(d.floorsAscended?.intValue ?? 0)] }
+        /* cada minuto (o al momento si hubo desbloqueo/bloqueo): el registro con tu sueño y tus pasos por bloques,
+           el mismo que lee la página al abrir la app; así en la PC funcionan todas las pestañas aunque la app esté cerrada */
+        let conReg = ahora.timeIntervalSince(ultReg) >= 60
+        let sigue: (String?) -> Void = { reg in
+            guard CMPedometer.isStepCountingAvailable() else { self.publicar(clave, pasos: nil, reg: reg, ahora: ahora); return }
+            self.podometro.queryPedometerData(from: hoy, to: ahora) { [weak self] d, _ in
+                guard let self = self else { return }
+                self.cola.async {
+                    var p: [Double]? = nil
+                    if let d = d {
+                        let n = d.numberOfSteps.intValue
+                        if n != self.ultPasos { p = [(ahora.timeIntervalSince1970 * 1000).rounded(), Double(n), ((d.distance?.doubleValue ?? 0) * 10).rounded() / 10, Double(d.floorsAscended?.intValue ?? 0)] }
+                    }
+                    self.publicar(clave, pasos: p, reg: reg, ahora: ahora)
                 }
-                self.publicar(clave, pasos: p, ahora: ahora)
+            }
+        }
+        if !conReg { sigue(nil); return }
+        let ev = sueno
+        DispatchQueue.main.async {
+            Rastreo.shared.pasosYActividad(desde: ahora.addingTimeInterval(-1800), hasta: ahora) { lineas in
+                self.cola.async { sigue("##sueno\n" + ev.joined(separator: "\n") + "\n##sol\n" + lineas.joined(separator: "\n")) }
             }
         }
     }
 
-    private func publicar(_ clave: SymmetricKey, pasos: [Double]?, ahora: Date) {
+    private func publicar(_ clave: SymmetricKey, pasos: [Double]?, reg: String?, ahora: Date) {
         let lote = puntos, k = Envio.dia.string(from: ahora), t = (ahora.timeIntervalSince1970 * 1000).rounded()
         var o: [String: Any] = [:]
         func valor(_ v: [String: Any]) -> String? { (try? JSONSerialization.data(withJSONObject: v)).flatMap { String(data: $0, encoding: .utf8) } }
         let deHoy = lote.filter { Envio.dia.string(from: Date(timeIntervalSince1970: $0[0] / 1000)) == k }
         if !deHoy.isEmpty, let v = valor(["k": k, "p": deHoy]) { o["salud-ruta-vivo"] = [t, v] }
         if let p = pasos, let v = valor(["k": k, "s": [p]]) { o["salud-pasos-vivo"] = [t, v] }
+        if let r = reg, let v = valor(["t": t, "txt": r]) { o["salud-registro"] = [t, v] }
+        let enviados = reg != nil ? sueno.count : 0
         if o.isEmpty { enviando = false; return }
         let msg: [String: Any] = ["id": UUID().uuidString, "de": "ip-nativo", "t": t, "o": o]
         guard let json = try? JSONSerialization.data(withJSONObject: msg),
@@ -113,6 +134,7 @@ final class Envio: NSObject {
             if ok {
                 self.puntos.removeFirst(min(lote.count, self.puntos.count))
                 if let p = pasos { self.ultPasos = Int(p[1]) }
+                if reg != nil { self.ultReg = ahora; self.sueno.removeFirst(min(enviados, self.sueno.count)) }
             } else {
                 self.ultEnvio = Date().addingTimeInterval(-28)   // reintenta en ~2 s
             }
