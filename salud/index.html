@@ -325,7 +325,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-u';
+const VSUB = '2026-12-19-v';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -1238,17 +1238,41 @@ async function syPublica(topic, body, retain) {
   let n = 0; for (const c of SY.clients) if (c.connected && msg.length <= c.maxB) { c.publish(topic, msg, { qos: 1, retain }); n++; }
   return n;
 }
+/* Lo que solo va creciendo (pasos, GPS, sueño…) puede pesar varios MB: no se manda completo, solo lo de un rango de tiempo.
+   El otro aparato lo junta con lo que ya tiene, así que basta con mandar lo nuevo. */
+const syMs = x => x < 1e11 ? x * 1000 : x;
+function syRecorta(v, desde, hasta = Infinity) {
+  const d0 = DK(new Date(desde)), d1 = hasta === Infinity ? '9999' : DK(new Date(hasta - 1)), dentro = t => { t = syMs(t); return t >= desde && t < hasta; };
+  const r = x => {
+    if (Array.isArray(x)) {
+      if (!x.length) return x;
+      if (x.every(e => typeof e === 'number')) return x.filter(dentro);
+      if (x.every(e => Array.isArray(e) && typeof e[0] === 'number')) return x.filter(e => { const a = syMs(e[0]), b = typeof e[1] === 'number' && e[1] > 1e9 ? syMs(e[1]) : a; return b >= desde && a < hasta; });
+      if (x.every(e => e && typeof e === 'object' && !Array.isArray(e) && typeof e.t === 'number')) return x.filter(e => { const a = syMs(e.t), b = syMs(Math.max(e.t, e.e || 0)); return b >= desde && a < hasta; });
+      return x;
+    }
+    if (x && typeof x === 'object') {
+      const o = {};
+      for (const [k, val] of Object.entries(x)) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && (k < d0 || k > d1)) continue; if (/^\d{9,13}$/.test(k) && !dentro(+k)) continue; o[k] = r(val); }
+      return o;
+    }
+    return x;
+  };
+  return r(v);
+}
+const syValor = (k, v, desde, hasta) => { if (v == null || !SY_UNION.test(k)) return v; try { return JSON.stringify(syRecorta(JSON.parse(v), desde, hasta)); } catch (e) { return v; } };
 async function syEnvia() {
   if (!SY || !syPend.size) return;
   if (!SY.clients.some(c => c.connected)) { clearTimeout(syTimer); syTimer = setTimeout(syEnvia, 3000); return; }
   const now = Date.now(), m = syMeta(), o = {}, luego = [];
   let espera = 0;
   for (const k of syPend) {
-    const v = localStorage.getItem(k), n = v ? v.length : 0;
+    /* de lo que solo crece, va lo de desde el último envío (con 15 min de margen); la primera vez, lo de 36 h */
+    const v0 = localStorage.getItem(k), v = syValor(k, v0, syUltEnvio[k] ? syUltEnvio[k] - 15 * 60000 : now - 36 * 36e5), n = v ? v.length : 0;
     /* lo que tú cambias (café, peso, meta, sueño…) va al instante; lo que crece solo (pasos y ruta en vivo) a lo más cada 3–15 s */
     const ritmo = SY.ya ? 0 : n < 8000 ? 0 : n < 60000 ? 3000 : 15000, falta = ritmo - (now - (syUltEnvio[k] || 0));
     if (falta > 0) { luego.push(k); espera = Math.max(espera, falta); continue; }
-    o[k] = [m[k] || now, v]; syUlt[k] = v; syUltEnvio[k] = now;
+    o[k] = [m[k] || now, v]; syUlt[k] = v0; syUltEnvio[k] = now;
   }
   syPend = new Set(luego); if (luego.length) { clearTimeout(syTimer); syTimer = setTimeout(syEnvia, espera + 50); }
   if (Object.keys(o).length) { await syPublica(SY.canal + '/d', { o }, false); syPideFoto(); }
@@ -1263,12 +1287,24 @@ function syPideFoto(ms) {
 async function syFoto() {
   if (!SY || !SY.clients.some(c => c.connected)) return; const m = syMeta(), o = {};
   let tam = 0;
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!syOk(k)) continue; const v = localStorage.getItem(k); if (v != null && v.length < 700000) { o[k] = [m[k] || 1, v]; tam += v.length; } }
+  /* la foto lleva todo lo que cambias tú y, de lo que solo crece, lo de las últimas 48 h (lo anterior va por días, abajo) */
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!syOk(k)) continue; const v = syValor(k, localStorage.getItem(k), Date.now() - 48 * 36e5); if (v != null && v.length < 700000) { o[k] = [m[k] || 1, v]; tam += v.length; } }
   /* si es enorme, la ruta y los pasos en vivo se quedan fuera de la foto (igual viajan como cambios) */
   if (tam > 3e6) { delete o['salud-ruta-vivo']; delete o['salud-pasos-vivo']; }
   for (let i = 0; i < 8; i++) {
     if (await syPublica(SY.canal + '/f/' + SY.yo, { o, foto: 1 }, true) !== -1) return;
     const k = Object.keys(o).sort((a, b) => o[b][1].length - o[a][1].length)[0]; if (!k) return; delete o[k];
+  }
+}
+/* historial por día (10 días), guardado en el servidor: así el otro aparato tiene también los días anteriores completos */
+async function syHistoria() {
+  if (!SY || !SY.clients.some(c => c.connected)) return;
+  const m = syMeta(), hoy0 = k0(today());
+  for (let d = 2; d <= 10; d++) {
+    const a = hoy0 - d * 864e5, b = a + 864e5, dia = DK(new Date(a + 12 * 36e5)), o = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!syOk(k) || !SY_UNION.test(k)) continue; const v = syValor(k, localStorage.getItem(k), a, b); if (v && v.length > 2 && v !== '{}' && v !== '[]') o[k] = [m[k] || 1, v]; }
+    if (Object.keys(o).length) await syPublica(SY.canal + '/h/' + SY.yo + '/' + dia, { o, h: SY.yo + '/' + dia }, true);
+    await new Promise(r => setTimeout(r, 400));
   }
 }
 async function syRecibe(payload) {
@@ -1278,6 +1314,7 @@ async function syRecibe(payload) {
     /* lo de la app nativa llega sin comprimir */
     const raw = new Uint8Array(pt), P = JSON.parse(new TextDecoder().decode(raw[0] === 123 ? raw : await eGz(raw, true)));
     if (P.de === SY.yo || syIds.has(P.id)) return; syIds.add(P.id);
+    if (P.h) { const H = get('salud-sync-h') || {}; if ((H[P.h] || 0) >= P.t) return; H[P.h] = P.t; put('salud-sync-h', H); }
     syAplica(P.o || {}); SY.ultimo = Math.max(SY.ultimo || 0, Math.min(P.t || 0, Date.now())); try { localStorage.setItem('salud-sync-otro', String(SY.ultimo)); } catch (e) {}
   } catch (e) {}
 }
@@ -1341,7 +1378,7 @@ async function syArranca() {
         if (u.includes('shiftr')) Object.assign(opt, { username: 'public', password: 'public' });
         const c = mqtt.connect(u, opt);
         c.maxB = u.includes('shiftr') ? 60000 : 900000;   /* shiftr corta la conexión con mensajes grandes */
-        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); } if (tab === 'panel') draw('panel'); });
+        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+', canal + '/h/+/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); setTimeout(syHistoria, 15000); } if (tab === 'panel') draw('panel'); });
         c.on('message', (t, p) => syRecibe(p));
         c.on('error', () => {});
         SY.clients.push(c);
@@ -1352,13 +1389,14 @@ async function syArranca() {
     document.addEventListener('visibilitychange', () => { if (document.hidden) vete(); else { SY.clients.forEach(c => { if (!c.connected) try { c.reconnect(); } catch (e) {} }); } });
     window.addEventListener('pagehide', vete);
     setInterval(() => { if (SY.cambio) { SY.cambio = 0; syFoto(); } }, 2 * 60000);
+    setInterval(syHistoria, 6 * 36e5);
   } catch (e) { SY = null; setTimeout(syArranca, 60000); }
 }
 const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-u';
+const VER = '2026-12-19-v';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
