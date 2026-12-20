@@ -57,7 +57,7 @@ final class Envio: NSObject {
 
     /// Cada lectura buena del GPS
     func punto(_ l: CLLocation) {
-        guard l.horizontalAccuracy > 0, l.horizontalAccuracy <= 40 else { return }
+        guard l.horizontalAccuracy > 0, l.horizontalAccuracy <= Control.actual.envioPrecision else { return }
         cola.async {
             if let u = self.ultimo, l.distance(from: u) < max(5, l.horizontalAccuracy / 2), l.timestamp.timeIntervalSince(u.timestamp) < 60 { return }
             self.ultimo = l
@@ -78,9 +78,10 @@ final class Envio: NSObject {
 
     /// En movimiento cada segundo; quieto cada 30 s (la conexión se queda abierta, así cada envío tarda milisegundos)
     private func enviar(forzar: Bool) {
-        guard let clave = clave, !enviando else { return }
+        let c = Control.actual
+        guard c.envioNativo, let clave = clave, !enviando else { return }
         let ahora = Date(), moviendo = (ultimo.map { ahora.timeIntervalSince($0.timestamp) < 30 } ?? false)
-        if !forzar && ahora.timeIntervalSince(ultEnvio) < (moviendo ? 1 : 30) { return }
+        if !forzar && ahora.timeIntervalSince(ultEnvio) < (moviendo ? c.envioMovSeg : c.envioQuietoSeg) { return }
         enviando = true
         ultEnvio = ahora
         let hoy = Calendar.current.startOfDay(for: ahora)
@@ -107,6 +108,24 @@ final class Envio: NSObject {
             Rastreo.shared.pasosYActividad(desde: ahora.addingTimeInterval(-1800), hasta: ahora) { lineas in
                 self.cola.async { sigue("##sueno\n" + ev.joined(separator: "\n") + "\n##sol\n" + lineas.joined(separator: "\n")) }
             }
+        }
+    }
+
+    /// Lo que mande motor.js: {clave: [ms, "valor"]}, cifrado, por el mismo canal en vivo
+    func publicarMotor(_ o: [String: Any], listo: @escaping (Bool) -> Void) {
+        cola.async {
+            guard let clave = self.clave, !o.isEmpty else { listo(false); return }
+            let t = (Date().timeIntervalSince1970 * 1000).rounded()
+            let msg: [String: Any] = ["id": UUID().uuidString, "de": "ip-motor", "t": t, "o": o]
+            guard JSONSerialization.isValidJSONObject(msg), let json = try? JSONSerialization.data(withJSONObject: msg),
+                  let sellado = try? AES.GCM.seal(json, using: clave).combined else { listo(false); return }
+            let tema = self.canal + "/d", grupo = DispatchGroup()
+            var ok = false
+            for c in self.conexiones {
+                grupo.enter()
+                c.publicar(tema: tema, datos: sellado) { bien in self.cola.async { if bien { ok = true }; grupo.leave() } }
+            }
+            grupo.notify(queue: self.cola) { listo(ok) }
         }
     }
 

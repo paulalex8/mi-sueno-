@@ -1115,6 +1115,8 @@ function vPanel() {
   const llego = get('salud-llego');
   if (ES_PC || ES_IOS) { const otro = ES_PC ? 'tu iPhone' : 'tu PC', u = +(localStorage.getItem('salud-sync-otro') || 0);
     h += `<p class="foot">${!syEnVivo() ? '🔄 Conectando iPhone ⇄ PC…' : u ? `🔄 iPhone ⇄ PC en vivo · lo último de ${otro}: ${new Date(u).toDateString() === new Date().toDateString() ? ft(u) : new Date(u).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + ft(u)}` : `🔄 En vivo · esperando a ${otro} (ábrelo una vez)`}</p>`; }
+  if (ES_PC || ES_IOS) { let ap = null; try { ap = JSON.parse(localStorage.getItem('salud-iphone-app') || 'null'); } catch (e) {}
+    if (ap && ap.t) h += `<p class="foot">📱 App del iPhone ${esc(ap.app || '?')} · motor ${esc(ap.motor || '–')} · ${new Date(ap.t).toDateString() === new Date().toDateString() ? ft(ap.t) : new Date(ap.t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + ft(ap.t)}${ap.errores && ap.errores.length ? ' · ⚠️ ' + ap.errores.length + ' error(es)' : ''}</p>`; }
   if (ES_PC && !syEnVivo()) h += `<p class="foot">${get('salud-espejo-t') ? '🔒 Copia de tu iPhone: ' + ft(get('salud-espejo-t')) + (DK(new Date(get('salud-espejo-t'))) !== today() ? ' (de otro día)' : '') : espEstado || '🔒 Conectando con tu iPhone…'}</p>`;
   h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
   $('v-panel').innerHTML = h;
@@ -1494,7 +1496,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-zd';
+const VER = '2026-12-19-zm';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

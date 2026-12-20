@@ -42,6 +42,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 if Calendar.current.startOfDay(for: Date()) != hoy { self.pasosEnVivo(); self.pasosAhora(); return }
+                Motor.shared.pasos(n, m, su, t)
                 self.alContar?(n, m, su, t)
             }
         }
@@ -96,9 +97,11 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
                 /* el modo del GPS según lo que haces: en auto se pega a las calles (como Waze); caminando, modo peatón */
                 let modo: CLActivityType = a.automotive ? .automotiveNavigation : (a.walking || a.running || a.cycling) ? .fitness : .otherNavigation
                 if self.gps.activityType != modo { self.gps.activityType = modo }
+                Motor.shared.evento("actividad", a.automotive ? "auto" : a.cycling ? "bici" : a.running ? "corre" : a.walking ? "camina" : a.stationary ? "quieto" : "?")
             }
         }
         permisos()
+        pasosEnVivo()
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.latido() }
         RunLoop.main.add(t, forMode: .common)
         reloj = t
@@ -112,6 +115,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
         case "100m": gps.desiredAccuracy = kCLLocationAccuracyHundredMeters
         default: gps.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         }
+        gps.distanceFilter = Control.actual.distancia > 0 ? Control.actual.distancia : kCLDistanceFilterNone
     }
 
     func aplicarControl() {
@@ -151,6 +155,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
             guard let l = filtro.filtrar(crudo) else { continue }
             alMoverse?(l)
             Envio.shared.punto(l)
+            Motor.shared.ubicacion(l)
             /* en movimiento se guarda cada movSeg; quieto, cada quietoSeg o si te moviste más que el margen de error */
             if let u = ultimoPunto {
                 let dt = l.timestamp.timeIntervalSince(u.timestamp), dd = l.distance(from: u)
@@ -168,6 +173,7 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     /// Cada segundo: durante una llamada deja constancia cada 4 min (para que no cuente como sueño)
     private func latido() {
         Envio.shared.latido()
+        Motor.shared.latido()
         guard enLlamada else { return }
         let ahora = Date()
         if ahora.timeIntervalSince(ultLlamada) >= Control.actual.llamadaSeg { ultLlamada = ahora; escribir("S|" + Rastreo.iso.string(from: ahora) + " Llamada") }
@@ -184,9 +190,12 @@ final class Rastreo: NSObject, CLLocationManagerDelegate, CXCallObserverDelegate
     @objc func seDesbloqueo() { escribir("S|" + Rastreo.iso.string(from: Date()) + " Desbloqueo") }
     @objc func seBloqueo() { escribir("S|" + Rastreo.iso.string(from: Date()) + " Bloqueo") }
 
-    private func escribir(_ linea: String) {
+    func escribir(_ linea: String, avisarMotor: Bool = true) {
         /* desbloqueos, bloqueos y llamadas (tu sueño) también van en vivo a la PC */
-        if linea.hasPrefix("S|") { Envio.shared.evento(String(linea.dropFirst(2))) }
+        if linea.hasPrefix("S|") {
+            Envio.shared.evento(String(linea.dropFirst(2)))
+            if avisarMotor { Motor.shared.evento("sueno", String(linea.dropFirst(2))) }
+        }
         let url = archivo
         cola.async {
             guard let datos = (linea + "\n").data(using: .utf8) else { return }

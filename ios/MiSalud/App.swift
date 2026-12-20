@@ -19,6 +19,7 @@ struct MiSaludApp: App {
 final class Arranque: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         Rastreo.shared.iniciar()
+        Motor.shared.iniciar()
         return true
     }
 }

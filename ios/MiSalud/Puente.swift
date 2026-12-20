@@ -63,6 +63,7 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
     }
 
     @objc private func activa() {
+        Motor.shared.revisar(forzar: true)
         Rastreo.shared.permisos()
         Rastreo.shared.pasosEnVivo()
         Rastreo.shared.pasosAhora()
@@ -92,6 +93,12 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
             w.load(URLRequest(url: url))
             if hayAlgo { d.set(ahora, forKey: "ultimaSync") }
         }
+    }
+
+    /// Lo que motor.js le quiera decir a la página: window.__miSaludMotor(objeto)
+    func aPagina(_ json: String) {
+        guard let w = web, let d = json.data(using: .utf8), (try? JSONSerialization.jsonObject(with: d, options: .fragmentsAllowed)) != nil else { return }
+        w.evaluateJavaScript("window.__miSaludMotor&&window.__miSaludMotor(" + json + ")", completionHandler: nil)
     }
 
     /// Los pasos de hoy en vivo para la página (solo con la app abierta en pantalla)
@@ -130,6 +137,7 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if let d = message.body as? [String: Any], let m = d["motor"] { Motor.shared.dePagina(m) }
         if (message.body as? String) == "actualizar" {
             Control.revisar(forzar: true) { [weak self] _ in self?.controlCambio() }
             sincronizar(forzar: true)

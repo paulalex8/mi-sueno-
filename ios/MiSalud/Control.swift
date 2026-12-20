@@ -15,6 +15,13 @@ struct Control: Codable, Equatable {
     var aPaginaSeg = 5.0           /* a la página le pasa un punto cada tantos segundos */
     var recargaSeg = 90.0          /* al abrir la app, recarga si pasó más que esto */
     var revisarHoras = 3.0         /* cada cuánto vuelve a leer este archivo */
+    var distancia = 0.0            /* GPS: avisar solo si te moviste tantos metros (0 = cada lectura) */
+    var envioNativo = true         /* la app manda ubicación, pasos y sueño a la PC (false: lo hace motor.js) */
+    var envioMovSeg = 1.0          /* en movimiento manda a la PC cada tantos segundos */
+    var envioQuietoSeg = 30.0      /* quieto manda cada tantos segundos */
+    var envioPrecision = 40.0      /* a la PC solo van puntos con margen menor a esto (metros) */
+    var motor = "https://paulalex8.github.io/mi-sueno-/salud/motor.js"   /* la lógica a distancia */
+    var motorMin = 10.0            /* cada cuántos minutos revisa si hay motor.js nuevo */
 
     init() {}
     init(from d: Decoder) throws {
@@ -32,17 +39,41 @@ struct Control: Codable, Equatable {
         aPaginaSeg = (try? c.decode(Double.self, forKey: .aPaginaSeg)) ?? x.aPaginaSeg
         recargaSeg = (try? c.decode(Double.self, forKey: .recargaSeg)) ?? x.recargaSeg
         revisarHoras = (try? c.decode(Double.self, forKey: .revisarHoras)) ?? x.revisarHoras
+        distancia = (try? c.decode(Double.self, forKey: .distancia)) ?? x.distancia
+        envioNativo = (try? c.decode(Bool.self, forKey: .envioNativo)) ?? x.envioNativo
+        envioMovSeg = (try? c.decode(Double.self, forKey: .envioMovSeg)) ?? x.envioMovSeg
+        envioQuietoSeg = (try? c.decode(Double.self, forKey: .envioQuietoSeg)) ?? x.envioQuietoSeg
+        envioPrecision = (try? c.decode(Double.self, forKey: .envioPrecision)) ?? x.envioPrecision
+        motor = (try? c.decode(String.self, forKey: .motor)) ?? x.motor
+        motorMin = (try? c.decode(Double.self, forKey: .motorMin)) ?? x.motorMin
     }
 
     private static let clave = "control"
     private static var ultimaRevision = Date.distantPast
     static let url = URL(string: "https://paulalex8.github.io/mi-sueno-/salud/control.json")!
 
-    /// Lo vigente ahora (lo último que se bajó, o lo de fábrica)
-    static var actual: Control = {
+    /// Lo último que se bajó de control.json (o lo de fábrica)
+    static var descargado: Control = {
         if let d = UserDefaults.standard.data(forKey: clave), let c = try? JSONDecoder().decode(Control.self, from: d) { return c.sano() }
         return Control()
     }()
+
+    /// Lo vigente ahora: control.json más lo que haya cambiado motor.js al momento
+    static var actual: Control = descargado
+    private static var extra: [String: Any] = [:]
+
+    static func ponerExtra(_ e: [String: Any]) {
+        for (k, v) in e { extra[k] = (v is NSNull) ? nil : v }
+        recalcular()
+    }
+
+    private static func recalcular() {
+        guard !extra.isEmpty, let d = try? JSONEncoder().encode(descargado),
+              var o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { actual = descargado; return }
+        for (k, v) in extra { o[k] = v }
+        if let d2 = try? JSONSerialization.data(withJSONObject: o), let n = try? JSONDecoder().decode(Control.self, from: d2) { actual = n.sano() }
+        else { actual = descargado }
+    }
 
     /// Valores dentro de rangos seguros, por si el archivo trae algo raro
     func sano() -> Control {
@@ -58,6 +89,12 @@ struct Control: Codable, Equatable {
         c.aPaginaSeg = min(max(c.aPaginaSeg, 0), 600)
         c.recargaSeg = min(max(c.recargaSeg, 0), 86400)
         c.revisarHoras = min(max(c.revisarHoras, 0.25), 48)
+        c.distancia = min(max(c.distancia, 0), 1000)
+        c.envioMovSeg = min(max(c.envioMovSeg, 0.5), 3600)
+        c.envioQuietoSeg = min(max(c.envioQuietoSeg, 1), 3600)
+        c.envioPrecision = min(max(c.envioPrecision, 5), 5000)
+        if URL(string: c.motor)?.scheme != "https" { c.motor = Control().motor }
+        c.motorMin = min(max(c.motorMin, 1), 1440)
         return c
     }
 
@@ -78,10 +115,11 @@ struct Control: Codable, Equatable {
                   let nuevo = try? JSONDecoder().decode(Control.self, from: datos) else { return }
             let n = nuevo.sano()
             DispatchQueue.main.async {
-                guard n != actual else { return }
-                actual = n
+                guard n != descargado else { return }
+                descargado = n
                 UserDefaults.standard.set(try? JSONEncoder().encode(n), forKey: clave)
-                cambio?(n)
+                recalcular()
+                cambio?(actual)
             }
         }.resume()
     }
