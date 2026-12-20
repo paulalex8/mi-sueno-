@@ -111,7 +111,7 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .cStats>div:last-child{border-right:0}
 .cStats b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
 .cStats small{font-size:12px;color:var(--mut);font-weight:700}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr{font-size:11px;color:var(--mut);opacity:.7}
 .metaMini{background:none;border:0;color:var(--mut);font-size:14px;font-weight:700;padding:2px 8px}
 .metaMini b{color:var(--ink)}
 .metaBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:15px;color:var(--ink)}
@@ -326,7 +326,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-x';
+const VSUB = '2026-12-19-y';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -1400,7 +1400,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-x';
+const VER = '2026-12-19-y';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
