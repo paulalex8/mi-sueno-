@@ -325,7 +325,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-v';
+const VSUB = '2026-12-19-w';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -712,7 +712,7 @@ function ligaHero() {
 /* en vivo: círculo, pasos, km, calorías y la ruta del mapa, sin volver a armar toda la pestaña */
 let vivoT = 0, vivoPend = 0;
 function vivoCaminar() {
-  if (tab !== 'caminar' || document.hidden || !$('cHero')) return;
+  if (tab !== 'caminar' || !$('cHero')) return;
   const ahora = Date.now(); if (ahora - vivoT < 2500) { if (!vivoPend) vivoPend = setTimeout(() => { vivoPend = 0; vivoCaminar(); }, 2600); return; }
   vivoT = ahora;
   if ($('psh').open && pSel === today()) { pDia(); dibujaDia(); }
@@ -1396,7 +1396,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-v';
+const VER = '2026-12-19-w';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
@@ -1404,12 +1404,14 @@ async function revisaVersion() {
   if (verNueva && !$('psh').open && !editMeta && !(document.activeElement && document.activeElement.tagName === 'INPUT')) location.replace(location.pathname);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisaVersion(); });
-setInterval(() => { if (!document.hidden) revisaVersion(); }, 5 * 60000);
+/* también con la ventana tapada o minimizada: así la PC siempre tiene la versión nueva */
+setInterval(revisaVersion, 5 * 60000);
 const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, peso: vPeso, cafe: vCafe, sentado: vSentado };
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
 clima(true);
-setInterval(() => { if (document.hidden) return; clima(); const escribe = document.activeElement && document.activeElement.tagName === 'INPUT'; if (tab === 'caminar') { vivoT = 0; vivoCaminar(); badges(); } else if (escribe) badges(); else draw(tab); }, 60000);
+/* cada minuto se redibuja aunque la ventana esté tapada o minimizada: al verla ya está al día */
+setInterval(() => { if (!document.hidden) clima(); const escribe = document.activeElement && document.activeElement.tagName === 'INPUT'; if (tab === 'caminar') { vivoT = 0; vivoCaminar(); badges(); } else if (escribe) badges(); else draw(tab); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { clima(); draw(tab); } });
 }
 </script>
