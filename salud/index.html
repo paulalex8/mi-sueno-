@@ -111,7 +111,6 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .cStats>div:last-child{border-right:0}
 .cStats b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
 .cStats small{font-size:12px;color:var(--mut);font-weight:700}
-.sr{font-size:11px;color:var(--mut);opacity:.7}
 .metaMini{background:none;border:0;color:var(--mut);font-size:14px;font-weight:700;padding:2px 8px}
 .metaMini b{color:var(--ink)}
 .metaBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:15px;color:var(--ink)}
@@ -326,7 +325,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-y';
+const VSUB = '2026-12-19-z';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -702,9 +701,6 @@ function heroCaminar() {
   h += p >= M ? `<div class="falta" style="--c:${col}"><small>Extra</small>+${num(p - M)}</div>` : `<div class="falta" style="--c:${col}"><small>Faltan</small>${num(M - p)}</div>`;
   h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div><b>${fkm(km)}</b><small>km</small></div><div><b>${hmin(caminado)}</b><small>caminando</small></div></div>`;
   h += `<button class="metaMini" id="mBtn">Meta <b>${num(M)}</b> · ${editMeta ? 'Cerrar' : 'Cambiar'}</button>`;
-  /* revisión interna (no se ve en pantalla): de dónde salen los pasos de hoy */
-  try { const fp = fondo().p.filter(x => x[1] * 1000 >= k0(k)), zz = vivoP.s.at(-1), hm = t => t ? new Date(t).toTimeString().slice(0, 5) : '-';
-    h += `<span class="sr">diag ${VER} | vivo ${vivoP.s.length} ult ${zz ? zz[1] + '@' + hm(zz[0]) : '-'} | min ${Math.round(pasosMin(k).reduce((a, v) => a + v, 0))} | fondoP ${fp.length} ult ${fp.length ? hm(fp.at(-1)[1] * 1000) : '-'} | sync ${syEnVivo() ? 'si' : 'no'} otro ${hm(+(localStorage.getItem('salud-sync-otro') || 0))}</span>`; } catch (e) {}
   return h;
 }
 function ligaHero() {
@@ -1400,7 +1396,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-y';
+const VER = '2026-12-19-z';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
