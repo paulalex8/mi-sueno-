@@ -18,7 +18,7 @@ final class Envio: NSObject {
     private var ultPasos = -1
     private var ultEnvio = Date.distantPast
     private var enviando = false
-    private let servidores = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"]
+    private lazy var conexiones = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"].map { Conexion(servidor: $0) }
 
     private static let dia: DateFormatter = {
         let f = DateFormatter()
@@ -69,11 +69,11 @@ final class Envio: NSObject {
     /// Cada segundo desde el latido del rastreo: revisa si toca mandar
     func latido() { cola.async { self.enviar(forzar: false) } }
 
-    /// En movimiento cada 10 s; quieto cada minuto
+    /// En movimiento cada segundo; quieto cada 30 s (la conexión se queda abierta, así cada envío tarda milisegundos)
     private func enviar(forzar: Bool) {
         guard let clave = clave, !enviando else { return }
         let ahora = Date(), moviendo = (ultimo.map { ahora.timeIntervalSince($0.timestamp) < 30 } ?? false)
-        if !forzar && ahora.timeIntervalSince(ultEnvio) < (moviendo ? 10 : 60) { return }
+        if !forzar && ahora.timeIntervalSince(ultEnvio) < (moviendo ? 1 : 30) { return }
         enviando = true
         ultEnvio = ahora
         let hoy = Calendar.current.startOfDay(for: ahora)
@@ -105,16 +105,16 @@ final class Envio: NSObject {
         let tema = canal + "/d"
         let tarea = UIApplication.shared.beginBackgroundTask(withName: "envio", expirationHandler: nil)
         let grupo = DispatchGroup(); var ok = false
-        for s in servidores {
+        for c in conexiones {
             grupo.enter()
-            MQTT.publicar(servidor: s, tema: tema, datos: sellado) { bien in self.cola.async { if bien { ok = true }; grupo.leave() } }
+            c.publicar(tema: tema, datos: sellado) { bien in self.cola.async { if bien { ok = true }; grupo.leave() } }
         }
         grupo.notify(queue: cola) {
             if ok {
                 self.puntos.removeFirst(min(lote.count, self.puntos.count))
                 if let p = pasos { self.ultPasos = Int(p[1]) }
             } else {
-                self.ultEnvio = Date().addingTimeInterval(-50)   // reintenta en ~10 s
+                self.ultEnvio = Date().addingTimeInterval(-28)   // reintenta en ~2 s
             }
             self.enviando = false
             UIApplication.shared.endBackgroundTask(tarea)
@@ -122,8 +122,17 @@ final class Envio: NSObject {
     }
 }
 
-/// MQTT 3.1.1 mínimo sobre WebSocket: conectar, publicar un mensaje y desconectar
-enum MQTT {
+/// MQTT 3.1.1 mínimo sobre WebSocket, con la conexión abierta todo el tiempo (se reconecta sola)
+final class Conexion: NSObject {
+    private let servidor: URL
+    private let cola = DispatchQueue(label: "misalud.mqtt")
+    private var ws: URLSessionWebSocketTask?
+    private var lista = false
+    private var pendientes: [(Data, (Bool) -> Void)] = []
+    private var latido: DispatchSourceTimer?
+
+    init(servidor: String) { self.servidor = URL(string: servidor)! }
+
     private static func largo(_ n: Int) -> [UInt8] {
         var x = n, out: [UInt8] = []
         repeat { var b = UInt8(x % 128); x /= 128; if x > 0 { b |= 0x80 }; out.append(b) } while x > 0
@@ -131,33 +140,63 @@ enum MQTT {
     }
     private static func cadena(_ s: String) -> [UInt8] { let b = Array(s.utf8); return [UInt8(b.count >> 8), UInt8(b.count & 255)] + b }
 
-    static func publicar(servidor: String, tema: String, datos: Data, listo: @escaping (Bool) -> Void) {
-        guard let url = URL(string: servidor) else { listo(false); return }
-        let ws = URLSession.shared.webSocketTask(with: url, protocols: ["mqtt"])
-        let candado = NSLock()
-        var terminado = false
-        let fin: (Bool) -> Void = { b in
-            candado.lock(); let ya = terminado; terminado = true; candado.unlock()
-            if ya { return }
-            ws.cancel(with: .normalClosure, reason: nil); listo(b)
+    func publicar(tema: String, datos: Data, listo: @escaping (Bool) -> Void) {
+        let cuerpo = Conexion.cadena(tema) + Array(datos)
+        let pub = Data([0x30] + Conexion.largo(cuerpo.count) + cuerpo)
+        cola.async {
+            if self.lista, let ws = self.ws {
+                ws.send(.data(pub)) { e in if e != nil { self.cola.async { self.caer() } }; listo(e == nil) }
+            } else {
+                if self.pendientes.count > 20 { self.pendientes.removeFirst().1(false) }
+                self.pendientes.append((pub, listo))
+                if self.ws == nil { self.conectar() }
+            }
         }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 15) { fin(false) }
+    }
+
+    private func conectar() {
+        let ws = URLSession.shared.webSocketTask(with: servidor, protocols: ["mqtt"])
+        self.ws = ws; lista = false
         ws.resume()
-        let id = "msn-" + String(UUID().uuidString.prefix(10))
-        let vh: [UInt8] = cadena("MQTT") + [4, 0x02, 0, 60]
-        let pl = cadena(id)
-        let connect = Data([0x10] + largo(vh.count + pl.count) + vh + pl)
-        ws.send(.data(connect)) { e in
-            if e != nil { fin(false); return }
-            ws.receive { r in
-                guard case .success(let m) = r, case .data(let d) = m, d.count >= 4, d[d.startIndex] == 0x20, d[d.startIndex + 3] == 0 else { fin(false); return }
-                let cuerpo = cadena(tema) + Array(datos)
-                let pub = Data([0x30] + largo(cuerpo.count) + cuerpo)
-                ws.send(.data(pub)) { e in
-                    if e != nil { fin(false); return }
-                    ws.send(.data(Data([0xE0, 0x00]))) { _ in DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { fin(true) } }
+        let vh: [UInt8] = Conexion.cadena("MQTT") + [4, 0x02, 0, 60]
+        let pl = Conexion.cadena("msn-" + String(UUID().uuidString.prefix(10)))
+        ws.send(.data(Data([0x10] + Conexion.largo(vh.count + pl.count) + vh + pl))) { e in if e != nil { self.cola.async { self.caer() } } }
+        recibir(ws)
+        cola.asyncAfter(deadline: .now() + 12) { if self.ws === ws && !self.lista { self.caer() } }
+    }
+
+    private func recibir(_ ws: URLSessionWebSocketTask) {
+        ws.receive { r in
+            self.cola.async {
+                guard self.ws === ws else { return }
+                switch r {
+                case .failure: self.caer()
+                case .success(let m):
+                    if case .data(let d) = m, d.count >= 4, d[d.startIndex] == 0x20 {
+                        if d[d.startIndex + 3] == 0 { self.listo() } else { self.caer(); return }
+                    }
+                    self.recibir(ws)
                 }
             }
         }
+    }
+
+    private func listo() {
+        lista = true
+        let p = pendientes; pendientes = []
+        for (pub, fin) in p { ws?.send(.data(pub)) { e in fin(e == nil) } }
+        /* ping cada 30 s para que el servidor no la cierre */
+        latido?.cancel()
+        let t = DispatchSource.makeTimerSource(queue: cola)
+        t.schedule(deadline: .now() + 30, repeating: 30)
+        t.setEventHandler { [weak self] in self?.ws?.send(.data(Data([0xC0, 0x00]))) { e in if e != nil { self?.cola.async { self?.caer() } } } }
+        t.resume(); latido = t
+    }
+
+    private func caer() {
+        latido?.cancel(); latido = nil
+        ws?.cancel(with: .goingAway, reason: nil); ws = nil; lista = false
+        let p = pendientes; pendientes = []
+        for (_, fin) in p { fin(false) }
     }
 }
