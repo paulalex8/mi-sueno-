@@ -325,7 +325,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-19-z';
+const VSUB = '2026-12-19-zb';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -772,7 +772,7 @@ function nuevoPunto(q) {
   rutaV.p.push([q.t, +q.lat.toFixed(6), +q.lon.toFixed(6), Math.round(q.acc), q.v >= 0 ? +q.v.toFixed(1) : -1]);
   if (rutaV.p.length > 8000) rutaV.p = rutaV.p.slice(-8000);
   ultGeo = Date.now();
-  if (Date.now() - rutaGuardada > 20000) { rutaGuardada = Date.now(); put('salud-ruta-vivo', rutaV); }
+  if (Date.now() - rutaGuardada > 1000) { rutaGuardada = Date.now(); put('salud-ruta-vivo', rutaV); }
   vivoCaminar();
 }
 if (/MiSaludApp/.test(navigator.userAgent) && navigator.geolocation) {
@@ -786,8 +786,10 @@ window.__miSaludPasos = q => {
   const z = vivoP.s.at(-1); if (z && q.n < z[1]) return;
   if (z && q.n === z[1] && q.t - z[0] < 60000) return;
   vivoP.s.push([Math.round(q.t), q.n, q.d > 0 ? Math.round(q.d * 10) / 10 : 0, q.f > 0 ? q.f : 0]); if (vivoP.s.length > 4000) vivoP.s = vivoP.s.slice(-4000);
-  if (Date.now() - vivoGuardado > 15000) { vivoGuardado = Date.now(); put('salud-pasos-vivo', vivoP); diasPasos(); }
-  vivoCaminar(); badges();
+  put('salud-pasos-vivo', vivoP);
+  if (Date.now() - vivoGuardado > 15000) { vivoGuardado = Date.now(); diasPasos(); }
+  /* primero sale hacia la PC y luego se dibuja aquí */
+  setTimeout(() => { vivoCaminar(); badges(); }, 15);
 };
 /* km de una ruta sin contar el temblor del GPS: solo suma cuando te mueves más de 12 m */
 function kmRuta(P) { let km = 0, a = P[0]; for (let i = 1; i < P.length; i++) { const d = dm(a, P[i]); if (d >= 12) { km += d / 1000; a = P[i]; } } return km; }
@@ -1219,7 +1221,7 @@ function syCambio(k) {
   const v = localStorage.getItem(k); if (v === syUlt[k]) return;
   const m = syMeta(); m[k] = Date.now(); try { localStorage.setItem('salud-sync-meta', JSON.stringify(m)); } catch (e) {}
   syPend.add(k); if (SY) SY.cambio = 1;
-  clearTimeout(syTimer); syTimer = setTimeout(syEnvia, 80);
+  clearTimeout(syTimer); syTimer = setTimeout(syEnvia, 0);
 }
 /* todo lo que se guarde aquí o en Mi sueño / Mi sol se manda al otro aparato */
 {
@@ -1268,9 +1270,9 @@ async function syEnvia() {
   let espera = 0;
   for (const k of syPend) {
     /* de lo que solo crece, va lo de desde el último envío (con 15 min de margen); la primera vez, lo de 36 h */
-    const v0 = localStorage.getItem(k), v = syValor(k, v0, syUltEnvio[k] ? syUltEnvio[k] - 15 * 60000 : now - 36 * 36e5), n = v ? v.length : 0;
+    const v0 = localStorage.getItem(k), v = syValor(k, v0, syUltEnvio[k] ? syUltEnvio[k] - 30000 : now - 36 * 36e5), n = v ? v.length : 0;
     /* lo que tú cambias (café, peso, meta, sueño…) va al instante; lo que crece solo (pasos y ruta en vivo) a lo más cada 3–15 s */
-    const ritmo = SY.ya ? 0 : n < 8000 ? 0 : n < 60000 ? 3000 : 15000, falta = ritmo - (now - (syUltEnvio[k] || 0));
+    const ritmo = SY.ya ? 0 : n < 60000 ? 0 : n < 300000 ? 2000 : 10000, falta = ritmo - (now - (syUltEnvio[k] || 0));
     if (falta > 0) { luego.push(k); espera = Math.max(espera, falta); continue; }
     o[k] = [m[k] || now, v]; syUlt[k] = v0; syUltEnvio[k] = now;
   }
@@ -1296,16 +1298,37 @@ async function syFoto() {
     const k = Object.keys(o).sort((a, b) => o[b][1].length - o[a][1].length)[0]; if (!k) return; delete o[k];
   }
 }
-/* historial por día (10 días), guardado en el servidor: así el otro aparato tiene también los días anteriores completos */
-async function syHistoria() {
+/* historial completo, día por día (todos los días que haya: pasos, sueño, sol, GPS…), guardado en el servidor:
+   así la PC y el iPhone tienen el mismo historial entero. Solo se vuelve a mandar el día que cambió. */
+function syRango(x) {
+  let a = Infinity, b = -Infinity; const ve = t => { t = syMs(t); if (t > 1e12 && t < 4e12) { if (t < a) a = t; if (t > b) b = t; } };
+  const r = y => {
+    if (Array.isArray(y)) { if (!y.length) return; if (typeof y[0] === 'number') { for (const e of y) ve(e); return; } for (const e of y) { if (Array.isArray(e) && typeof e[0] === 'number') { ve(e[0]); if (typeof e[1] === 'number' && e[1] > 1e9) ve(e[1]); } else if (e && typeof e.t === 'number') { ve(e.t); if (e.e) ve(e.e); } } return; }
+    if (y && typeof y === 'object') for (const [k, v] of Object.entries(y)) { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) { const t = k0(k); if (t < a) a = t; if (t + 864e5 - 1 > b) b = t + 864e5 - 1; } else if (/^\d{9,13}$/.test(k)) ve(+k); r(v); }
+  };
+  r(x); return [a, b];
+}
+/* vacío = sin nada fechado: un día con al menos un dato fechado (pasos de ese día, marcas, puntos) sí se manda */
+const syVacio = x => Array.isArray(x) ? x.length === 0 : x && typeof x === 'object' ? Object.entries(x).every(([k, v]) => !/^(\d{4}-\d{2}-\d{2}|\d{9,13})$/.test(k) && syVacio(v)) : true;
+const syHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + t.length; };
+let syHistAt = 0;
+async function syHistoria(forzar) {
   if (!SY || !SY.clients.some(c => c.connected)) return;
-  const m = syMeta(), hoy0 = k0(today());
-  for (let d = 2; d <= 10; d++) {
-    const a = hoy0 - d * 864e5, b = a + 864e5, dia = DK(new Date(a + 12 * 36e5)), o = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!syOk(k) || !SY_UNION.test(k)) continue; const v = syValor(k, localStorage.getItem(k), a, b); if (v && v.length > 2 && v !== '{}' && v !== '[]') o[k] = [m[k] || 1, v]; }
-    if (Object.keys(o).length) await syPublica(SY.canal + '/h/' + SY.yo + '/' + dia, { o, h: SY.yo + '/' + dia }, true);
-    await new Promise(r => setTimeout(r, 400));
+  if (!forzar && Date.now() - syHistAt < 60000) return; syHistAt = Date.now();
+  const m = syMeta(), V = {}, R = {}, hoy0 = k0(today()), dias = new Set(), H = get('salud-sync-hh') || {};
+  const todo = forzar || Date.now() - (+(localStorage.getItem('salud-sync-hh-at') || 0)) > 864e5;
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!syOk(k) || !SY_UNION.test(k)) continue; try { V[k] = JSON.parse(localStorage.getItem(k)); R[k] = syRango(V[k]); } catch (e) {} }
+  for (const k in R) { const [a, b] = R[k]; if (!(a <= b)) continue; for (let t = k0(DK(new Date(Math.max(a, hoy0 - 400 * 864e5)))); t <= Math.min(b, hoy0 + 864e5); t = k0(DK(new Date(t + 30 * 36e5)))) dias.add(DK(new Date(t + 12 * 36e5))); }
+  for (const dia of [...dias].sort().reverse()) {
+    const s0 = k0(dia), s1 = s0 + 864e5, o = {};
+    for (const k in V) { const [a, b] = R[k]; if (b < s0 || a >= s1) continue; const x = syRecorta(V[k], s0, s1); if (!syVacio(x)) o[k] = [m[k] || 1, JSON.stringify(x)]; }
+    if (!Object.keys(o).length) continue;
+    const firma = syHash(Object.keys(o).sort().map(k => k + o[k][1]).join('|'));
+    if (!todo && H[dia] === firma) continue;
+    if (await syPublica(SY.canal + '/h/' + SY.yo + '/' + dia, { o, h: SY.yo + '/' + dia }, true) > 0) H[dia] = firma;
+    await new Promise(r => setTimeout(r, 120));
   }
+  put('salud-sync-hh', H); if (todo) localStorage.setItem('salud-sync-hh-at', String(Date.now()));
 }
 async function syRecibe(payload) {
   try {
@@ -1354,7 +1377,7 @@ function syRefresca() {
     const escribe = document.activeElement && document.activeElement.tagName === 'INPUT';
     if (tab === 'caminar') { vivoT = 0; vivoCaminar(); } else if (!escribe && !(tab === 'sueno' || tab === 'sol')) draw(tab);
     badges();
-  }, 60);
+  }, 16);
 }
 async function syArranca() {
   if (SY || !(ES_PC || ES_IOS)) return;
@@ -1378,7 +1401,7 @@ async function syArranca() {
         if (u.includes('shiftr')) Object.assign(opt, { username: 'public', password: 'public' });
         const c = mqtt.connect(u, opt);
         c.maxB = u.includes('shiftr') ? 60000 : 900000;   /* shiftr corta la conexión con mensajes grandes */
-        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+', canal + '/h/+/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); setTimeout(syHistoria, 15000); } if (tab === 'panel') draw('panel'); });
+        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+', canal + '/h/+/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); setTimeout(() => syHistoria(false), 8000); } if (tab === 'panel') draw('panel'); });
         c.on('message', (t, p) => syRecibe(p));
         c.on('error', () => {});
         SY.clients.push(c);
@@ -1389,14 +1412,15 @@ async function syArranca() {
     document.addEventListener('visibilitychange', () => { if (document.hidden) vete(); else { SY.clients.forEach(c => { if (!c.connected) try { c.reconnect(); } catch (e) {} }); } });
     window.addEventListener('pagehide', vete);
     setInterval(() => { if (SY.cambio) { SY.cambio = 0; syFoto(); } }, 2 * 60000);
-    setInterval(syHistoria, 6 * 36e5);
+    /* cada 5 min revisa qué días cambiaron (lo de hoy viaja al momento; esto es el respaldo del historial) */
+    setInterval(() => syHistoria(false), 5 * 60000);
   } catch (e) { SY = null; setTimeout(syArranca, 60000); }
 }
 const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-z';
+const VER = '2026-12-19-zb';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
