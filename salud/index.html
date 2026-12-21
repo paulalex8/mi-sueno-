@@ -129,6 +129,46 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .cont small{font-size:12px;color:var(--mut)}
 .metaMini{background:none;border:0;color:var(--mut);font-size:14px;font-weight:700;padding:2px 8px}
 .metaMini b{color:var(--ink)}
+.chipB{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;background:rgba(196,139,255,.14);border:1.5px solid #c48bff;color:var(--ink);font-size:15px;font-weight:800;box-shadow:0 0 14px rgba(177,76,255,.25);transition:transform .12s,background .12s;touch-action:manipulation}
+.chipB b{font-weight:900}.chipB:active{transform:scale(.95)}
+.chipB.on{background:#f6f1ff;border-color:#f6f1ff;color:#120a22;box-shadow:0 0 18px rgba(246,241,255,.35)}
+.cBtns.pill{gap:10px;margin-top:4px}
+.infBtn{width:100%;margin-top:10px;justify-content:center}
+#inf{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 0%,#3a1a66 0%,#1b0f33 55%,#0e0720 100%);color:var(--ink);padding:calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+#inf[hidden]{display:none}
+.iTop{display:flex;align-items:center;gap:12px}
+.iTop button{width:44px;height:44px;flex:none;border-radius:50%;background:rgba(255,255,255,.08);font-size:20px;line-height:1}
+.iSeg{flex:1;display:flex;gap:5px}.iSeg i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18)}.iSeg i.ya{background:#f6f1ff}
+.iCard{flex:1;margin:14px 0;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(196,139,255,.25);display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 20px;overflow:hidden;animation:iEnt .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes iEnt{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.iHd b{display:block;font-size:17px;font-weight:800}.iHd span{font-size:15px;color:var(--mut);font-weight:600}
+.iMain{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;width:100%}
+.iBig{font-size:clamp(54px,17vw,80px);font-weight:900;line-height:1;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.iTit{font-size:clamp(34px,10vw,46px);font-weight:900;line-height:1.05}
+.iSub{font-size:20px;color:var(--mut);font-weight:700}
+.iTxt{font-size:19px;color:#d9ccf5;font-weight:700;line-height:1.3;margin-top:18px;max-width:340px}
+.iTxt b{color:var(--ink)}
+.iIco{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;font-size:64px;background:radial-gradient(circle,#b14cff55,#b14cff11 70%);box-shadow:0 0 50px #b14cff55;margin-bottom:22px}
+.iBars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;width:100%;max-width:340px;height:200px;align-items:end;position:relative;margin-top:22px}
+.iBars>div{display:grid;justify-items:center;gap:6px;height:100%;align-content:end}
+.iBars span{width:100%;border-radius:12px;background:linear-gradient(180deg,#d6a8ff,#9b4dff);min-height:8px;display:grid;align-items:end;justify-items:center;padding-bottom:6px;font-size:13px;animation:iSube .6s cubic-bezier(.2,.8,.2,1) both}
+.iBars span.lo{background:rgba(196,139,255,.35)}
+@keyframes iSube{from{transform:scaleY(0);transform-origin:bottom}}
+.iBars small{font-size:13px;color:var(--mut);font-weight:800}
+.iMeta{position:absolute;left:0;right:0;border-top:2px dotted rgba(255,255,255,.55)}
+.iList{width:100%;max-width:360px;margin-top:20px}
+.iList div{display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:18px}
+.iList div:last-child{border-bottom:0}
+.iList span{flex:1;text-align:left}.iList span b{font-size:20px}.iList span small{color:var(--mut);font-size:15px;font-weight:600}
+.iList em{font-style:normal;font-weight:900;font-variant-numeric:tabular-nums}
+.iList i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:900;color:#120a22}
+.iRes{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:360px;margin-top:18px;text-align:left}
+.iRes>div{background:rgba(255,255,255,.06);border-radius:18px;padding:14px}
+.iRes small{display:block;font-size:13px;color:var(--mut);font-weight:700}.iRes b{display:block;font-size:24px;font-weight:900;margin-top:2px}
+.iRes em{font-style:normal;font-size:14px;font-weight:800}
+.iMini{display:flex;gap:4px;align-items:end;height:30px;margin:8px 0 4px}.iMini i{flex:1;border-radius:3px;background:rgba(255,255,255,.2)}.iMini i.top{background:#c48bff}
+.iNext{min-height:58px;border-radius:999px;background:#c48bff;color:#120a22;font-size:19px;font-weight:900;width:100%;box-shadow:0 0 24px rgba(196,139,255,.45)}
+.iNav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}.iNav button{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);font-size:18px}.iNav button:disabled{opacity:.25}
 .metaBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:15px;color:var(--ink)}
 .metaBtn b{font-weight:800}
 .metas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
@@ -547,10 +587,101 @@ function semanaHTML() {
   const con = pas.length, suma = pas.reduce((a, x) => a + x[1], 0), bien = pas.filter(x => x[1] >= M).length, prom = con ? suma / con : 0, vp = con ? veredicto('x', prom, M) : null;
   let h = `<div class="sTop"><button data-w="-7" aria-label="Semana anterior">‹</button><div><h3>Tu semana</h3><small>${rangoTxt(L[0], L[6])}${conHoy ? ' · toca un día' : ''}</small></div><button data-w="7" aria-label="Semana siguiente" ${fin >= hoy ? 'disabled' : ''}>›</button></div>`;
   h += `<svg id="sCh" role="img" aria-label="Pasos de cada día de la semana: toca un día para verlo arriba"></svg>`;
-  h += `<div class="row3" style="margin-top:8px"><div class="stat"><b style="color:${vp ? vp.c : 'inherit'}">${con ? num(prom) : '–'}</b><small>Promedio al día${conHoy ? ' (sin hoy)' : ''}</small></div><div class="stat"><b>${con ? bien + ' de ' + con : '–'}</b><small>Días con meta</small></div><div class="stat"><b>${con ? num(suma) : '–'}</b><small>Total</small></div></div>`;
-  if (con) { let km = 0, kcal = cuerpo().w ? 0 : null; for (const [d, p] of pas) { const g = d >= addDay(hoy, -12) ? gastoDia(d) : { m: p * zancada(), kcal: kcal == null ? null : .1 * p * zancada() * cuerpo().w * 5 / 1000 }; km += g.m / 1000; if (kcal != null) kcal += g.kcal || 0; } h += `<p class="calRes">📏 <b style="color:var(--ink)">${fkm(km)} km</b> caminados${kcal != null ? ` · 🔥 <b style="color:var(--ink)">${num(kcal)} kcal</b> quemadas caminando` : ''} en esos días</p>`; }
-  if (vp) h += `<p class="calRes">${['Bueno', 'Excelente'].includes(vp.t) ? '✅' : vp.t === 'Regular' ? '🟡' : '❌'} Tu semana fue <b style="color:${vp.c}">${({ Excelente: 'excelente', Bueno: 'buena', Regular: 'regular', Malo: 'mala', 'Muy malo': 'muy mala' })[vp.t] || vp.t.toLowerCase()}</b>${prom < M ? `: en promedio te faltaron ${num(M - prom)} al día para tu meta.` : ': en promedio cumpliste tu meta.'}</p>`;
+  const ul = ultimaSemana();
+  if (semanaTiene(ul)) h += `<button class="chipB infBtn" id="infBtn">📊 Ver tu informe semanal · <b>${rangoTxt(ul, addDay(ul, 6))}</b></button>`;
   return h;
+}
+/* ===== informe semanal (lunes a domingo): sale solo al terminar la semana, el lunes desde las 12 am, y se puede volver a ver ===== */
+const lunesDe = k => addDay(k, -((new Date(k0(k)).getDay() + 6) % 7));
+const ultimaSemana = () => addDay(lunesDe(today()), -7);
+const semanaTiene = L0 => Array.from({ length: 7 }, (_, i) => addDay(L0, i)).some(k => pasosDe(k) > 0);
+function datosSemana(L0) {
+  const M = meta(), hoy = today(), c = cuerpo();
+  const dias = Array.from({ length: 7 }, (_, i) => {
+    const k = addDay(L0, i), p = pasosDe(k), rec = k >= addDay(hoy, -12);
+    const est = { m: p * zancada(), kcal: c.w ? .1 * p * zancada() * c.w * 5 / 1000 : null };
+    let g = rec ? gastoDia(k) : est; if (g.m < est.m * .5) g = est;   /* sin detalle por minuto: se calcula con el largo de tu paso */
+    const A = rec ? pasosMin(k) : null, min = A && A.some(v => v > 0) ? A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0) : null;
+    return { k, p, km: g.m / 1000, kcal: g.kcal, min };
+  });
+  const suma = f => dias.reduce((a, d) => a + (d[f] || 0), 0), con = dias.filter(d => d.p > 0);
+  const mejor = dias.reduce((a, d) => d.p > a.p ? d : a, dias[0]);
+  let racha = 0; for (let i = 6; i >= 0 && dias[i].p >= M; i--) racha++;
+  const entre = dias.slice(0, 5).reduce((a, d) => a + d.p, 0) / 5, finde = (dias[5].p + dias[6].p) / 2;
+  return { L0, M, dias, pasos: suma('p'), km: suma('km'), kcal: c.w ? suma('kcal') : null, min: dias.some(d => d.min != null) ? suma('min') : null,
+    meta: dias.filter(d => d.p >= M).length, prom: con.length ? suma('p') / con.length : 0, mejor, racha, entre, finde };
+}
+let INF = null;
+function abreInforme(L0) {
+  INF = { L0, i: 0, S: datosSemana(L0), A: datosSemana(addDay(L0, -7)) };
+  const V = get('salud-informe-visto') || {}; if (!V[L0]) { V[L0] = Date.now(); put('salud-informe-visto', V); }
+  $('inf').hidden = false; pintaInforme();
+}
+function cierraInforme() { $('inf').hidden = true; INF = null; }
+const INF_N = 6;
+function pintaInforme() {
+  if (!INF) return;
+  const { S, A, i, L0 } = INF, M = S.M, z = addDay(L0, 6), y = new Date(k0(z)).getFullYear();
+  const rango = `${rangoTxt(L0, z)} ${y}`, dl = k => { const d = new Date(k0(k)); return `${DIASL[d.getDay()].toLowerCase()} ${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
+  const pct = Math.round(S.prom / M * 100);
+  let main = '';
+  if (i === 0) {
+    const frase = S.prom >= M ? 'Cumpliste tu meta en promedio. Así se ve una semana top ✨' : S.prom >= M * .75 ? 'Estuviste muy cerca de tu meta, ya casi 💪' : S.prom >= M * .45 ? 'Unos días sí, otros no. Vamos a ver los números 👀' : 'Semana tranquila. Vamos a ver dónde puedes subir 👟';
+    main = `<div class="iIco">👟</div><div class="iTit">Tu informe semanal está listo</div><p class="iTxt">${frase}</p>`;
+  } else if (i === 1) {
+    const top = Math.max(M, ...S.dias.map(d => d.p)) * 1.08;
+    const bars = S.dias.map((d, j) => `<div><span class="${d.p >= M ? '' : 'lo'}" style="height:${Math.max(8, d.p / top * 170).toFixed(0)}px;animation-delay:${j * 60}ms">${d.p >= M ? '★' : ''}</span><small>${LETRA[new Date(k0(d.k)).getDay()]}</small></div>`).join('');
+    const dif = S.finde > 0 ? Math.round((S.entre / S.finde - 1) * 100) : null;
+    const frase = dif == null ? (S.entre > 0 ? 'El fin de semana casi no caminaste 😅' : '') : Math.abs(dif) < 10 ? 'Caminaste parejo toda la semana 👌' : dif > 0 ? `Entre semana caminas más: <b>${dif}%</b> más que el fin de semana` : `El fin de semana caminas más: <b>${Math.round((S.finde / S.entre - 1) * 100) || 0}%</b> más que entre semana`;
+    main = `<div class="iBig">${num(S.pasos)}</div><div class="iSub">pasos</div><div class="iBars"><i class="iMeta" style="bottom:${(25 + M / top * 170).toFixed(0)}px"></i>${bars}</div><p class="iTxt">${frase}</p>`;
+  } else if (i === 2) {
+    const fila = (ic, v, u, d, fmt) => { const ok = d == null ? null : d >= 0; return `<div><span>${ic} <b>${v}</b> <small>${u}</small></span>${d == null ? '<em style="color:var(--mut)">–</em>' : `<em style="color:${ok ? '#9fe870' : '#ff8a86'}">${ok ? '+' : '−'}${fmt(Math.abs(d))}</em><i style="background:${ok ? '#9fe870' : '#ff8a86'}">${ok ? '↗' : '↘'}</i>`}</div>`; };
+    const hay = A.pasos > 0, dd = (a, b) => hay && a != null && b != null ? a - b : null;
+    main = `<div class="iTit">Destacados</div><div class="iSub" style="font-size:16px">Comparado con la semana anterior</div><div class="iList">`
+      + fila('👟', num(S.pasos), 'pasos', dd(S.pasos, A.pasos), num)
+      + fila('🔥', S.kcal == null ? '–' : num(S.kcal), 'kcal', dd(S.kcal, A.kcal), num)
+      + fila('📏', fkm(S.km), 'km', dd(S.km, A.km), v => fkm(v))
+      + fila('⏱️', S.min == null ? '–' : hmin(S.min), 'caminando', dd(S.min, A.min), v => hmin(v))
+      + fila('🎯', S.meta, S.meta === 1 ? 'día con meta' : 'días con meta', dd(S.meta, A.meta), v => String(v))
+      + `</div><p class="iTxt" style="margin-top:8px">${!hay ? 'La semana pasada no hay datos para comparar.' : S.pasos >= A.pasos ? 'Subiste respecto a la semana pasada 🚀' : 'Bajaste un poco respecto a la semana pasada; esta semana lo recuperas 💜'}</p>`;
+  } else if (i === 3) {
+    main = `<div class="iIco">🏅</div><div class="iSub">Mejor día</div><div class="iBig">${num(S.mejor.p)}</div><div class="iSub">pasos</div><p class="iTxt">${S.mejor.p >= M ? '🤩 Tu mejor día fue el' : 'Tu día con más pasos fue el'}<br><b>${dl(S.mejor.k)}</b></p>`;
+  } else if (i === 4) {
+    if (S.kcal != null) { const t = Math.round(S.kcal / 150); main = `<div class="iIco">🌮</div><div class="iSub">Calorías quemadas caminando</div><div class="iBig">${num(S.kcal)} <span style="color:var(--mut);font-size:.6em">kcal</span></div><p class="iTxt">Eso es como <b>${num(t)} ${t === 1 ? 'taco al pastor' : 'tacos al pastor'}</b> (unas 150 kcal cada uno) 😋</p>`; }
+    else main = `<div class="iIco">📏</div><div class="iSub">Caminaste</div><div class="iBig">${fkm(S.km)} <span style="color:var(--mut);font-size:.6em">km</span></div><p class="iTxt">Pon tu peso en la pestaña Peso y aquí verás tus calorías quemadas.</p>`;
+  } else {
+    const dp = A.pasos > 0 ? S.pasos - A.pasos : null, mx = Math.max(...S.dias.map(d => d.p)) || 1;
+    const mini = S.dias.map(d => `<i class="${d.k === S.mejor.k ? 'top' : ''}" style="height:${Math.max(10, d.p / mx * 100).toFixed(0)}%"></i>`).join('');
+    main = `<div class="iIco" style="width:96px;height:96px;font-size:46px;margin-bottom:10px">💜</div><div class="iTit" style="font-size:30px">Tu semana</div>`
+      + `<div class="iRes"><div><small>Total de pasos</small><b>${num(S.pasos)}</b>${dp == null ? '' : `<em style="color:${dp >= 0 ? '#9fe870' : '#ff8a86'}">${dp >= 0 ? '+' : '−'}${num(Math.abs(dp))} vs. la anterior</em>`}</div>`
+      + `<div><small>Mejor día</small><b style="font-size:20px">${DIASL[new Date(k0(S.mejor.k)).getDay()].toLowerCase()}</b><div class="iMini">${mini}</div><em style="color:#c48bff">${num(S.mejor.p)} pasos</em></div>`
+      + `<div><small>Promedio al día</small><b>${num(S.prom)}</b><em style="color:var(--mut)">${pct}% de tu meta</em></div>`
+      + `<div><small>Días con meta</small><b>${S.meta} de 7</b><em style="color:var(--mut)">${S.racha >= 2 ? `🔥 racha de ${S.racha} días` : S.racha === 1 ? '🔥 racha de 1 día' : 'sin racha al cierre'}</em></div></div>`;
+  }
+  const seg = Array.from({ length: INF_N }, (_, j) => `<i class="${j <= i ? 'ya' : ''}"></i>`).join('');
+  const nav = i === 0 ? `<div class="iNav"><button data-iw="-7" aria-label="Informe de la semana anterior">‹</button><small class="mut">Cambiar semana</small><button data-iw="7" aria-label="Informe de la semana siguiente" ${addDay(L0, 7) > ultimaSemana() ? 'disabled' : ''}>›</button></div>` : '';
+  $('inf').innerHTML = `<div class="iTop"><button id="infX" aria-label="Cerrar informe">✕</button><div class="iSeg">${seg}</div></div>`
+    + `<div class="iCard" id="infC"><div class="iHd"><b>Informe semanal</b><span>${rango}</span></div><div class="iMain">${main}</div>${nav}</div>`
+    + `<button class="iNext" id="infN">${i < INF_N - 1 ? 'Siguiente' : 'Listo'}</button>`;
+}
+{
+  const el = document.createElement('div'); el.id = 'inf'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Informe semanal'); document.body.appendChild(el);
+  el.addEventListener('click', e => {
+    if (!INF) return;
+    if (e.target.closest('#infX')) { cierraInforme(); return; }
+    const w = e.target.closest('[data-iw]'); if (w) { if (!w.disabled) abreInforme(addDay(INF.L0, +w.dataset.iw)); return; }
+    if (e.target.closest('#infN')) { if (INF.i < INF_N - 1) { INF.i++; pintaInforme(); } else cierraInforme(); return; }
+    const c = e.target.closest('#infC'); if (!c) return;
+    const r = c.getBoundingClientRect(); if (e.clientX - r.left < r.width * .3) { if (INF.i > 0) { INF.i--; pintaInforme(); } } else if (INF.i < INF_N - 1) { INF.i++; pintaInforme(); }
+  });
+}
+/* el lunes desde las 12 am: si el informe de la semana que terminó no lo has visto, se abre solo */
+function informePendiente() {
+  if (INF || document.hidden) return;
+  const L0 = ultimaSemana(), V = get('salud-informe-visto') || {};
+  if (V[L0] || !semanaTiene(L0)) return;
+  if ($('psh').open) return;
+  abreInforme(L0);
 }
 /* curva suave que no se pasa de los puntos (monótona), como la de la referencia */
 function curva(P) {
@@ -595,7 +726,7 @@ function dibujaSemana() {
 }
 function ligaSemana() {
   const el = $('siete'); if (!el) return;
-  el.onclick = e => { const b = e.target.closest('[data-w]'); if (!b || b.disabled) return; const hoy = today(); let f = addDay(finSem(), +b.dataset.w); if (f >= hoy) f = hoy; semFin = f === hoy ? null : f; const L0 = addDay(f, -6); if (diaSel() < L0 || diaSel() > f) selDia = f === hoy ? null : f; medEnt = true; refrescaCaminar(); };
+  el.onclick = e => { if (e.target.closest('#infBtn')) { abreInforme(ultimaSemana()); return; } const b = e.target.closest('[data-w]'); if (!b || b.disabled) return; const hoy = today(); let f = addDay(finSem(), +b.dataset.w); if (f >= hoy) f = hoy; semFin = f === hoy ? null : f; const L0 = addDay(f, -6); if (diaSel() < L0 || diaSel() > f) selDia = f === hoy ? null : f; medEnt = true; refrescaCaminar(); };
 }
 /* elegir un día: el círculo de arriba, la gráfica y el ajuste pasan a ese día */
 function eligeDia(k) {
@@ -851,7 +982,7 @@ function heroCaminar() {
   else h += `<p class="diaRes">${p >= M ? `✅ Meta cumplida · <b>+${num(p - M)}</b> de más` : p > 0 ? `<b>${Math.round(p / M * 100)}%</b> de tu meta` : 'Sin pasos guardados'}</p>`;
   if (aj) h += `<p class="ajNota">Contó el iPhone ${num(Math.max(0, p - aj))} · tu ajuste <b>${aj > 0 ? '+' : '−'}${num(Math.abs(aj))}</b></p>`;
   h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div><b>${fkm(km)}</b><small>km</small></div><div><b>${conMin || esHoy ? hmin(caminado) : '–'}</b><small>caminando</small></div></div>`;
-  h += `<div class="cBtns"><button class="metaMini" id="mBtn">Meta <b>${num(M)}</b> · ${editMeta ? 'Cerrar' : 'Cambiar'}</button><button class="metaMini" id="ajBtn">${editAj ? '<b>Listo</b>' : '± <b>Ajustar pasos</b>'}</button></div>`;
+  h += `<div class="cBtns pill"><button class="chipB${editMeta ? ' on' : ''}" id="mBtn">🎯 Meta <b>${num(M)}</b></button><button class="chipB${editAj ? ' on' : ''}" id="ajBtn">${editAj ? '✓ <b>Listo</b>' : '± <b>Ajustar pasos</b>'}</button></div>`;
   return h;
 }
 function ligaHero() {
@@ -1627,12 +1758,12 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-21-cd';
+const VER = '2026-12-21-ce';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
   try { const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const VER = '([^']+)'/); if (m && m[1] !== VER) verNueva = true; } catch (e) {}
-  if (verNueva && !$('psh').open && !editMeta && !editAj && !(document.activeElement && document.activeElement.tagName === 'INPUT')) location.replace(location.pathname);
+  if (verNueva && !$('psh').open && !editMeta && !editAj && !INF && !(document.activeElement && document.activeElement.tagName === 'INPUT')) location.replace(location.pathname);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisaVersion(); });
 /* también con la ventana tapada o minimizada: así la PC siempre tiene la versión nueva */
@@ -1644,7 +1775,9 @@ go(tab);
 clima(true);
 /* cada minuto se redibuja aunque la ventana esté tapada o minimizada: al verla ya está al día */
 setInterval(() => { if (!document.hidden) clima(); const escribe = document.activeElement && document.activeElement.tagName === 'INPUT'; if (tab === 'caminar') { vivoT = 0; vivoCaminar(); badges(); } else if (escribe) badges(); else draw(tab); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { clima(); draw(tab); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { clima(); draw(tab); setTimeout(informePendiente, 1500); } });
+setTimeout(informePendiente, 2500);
+setInterval(informePendiente, 5 * 60000);
 }
 </script>
 <script src="../pasar.js?v=2"></script>
