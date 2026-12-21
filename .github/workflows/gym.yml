@@ -1,0 +1,38 @@
+name: Datos de Mi gym
+on:
+  push:
+    branches: [main]
+    paths: [relevo-gym.mjs, .github/workflows/gym.yml]
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gym
+jobs:
+  guardar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: relevo-gym.mjs
+          sparse-checkout-cone-mode: false
+      - name: Del buzón a la rama datos-gym
+        id: g
+        run: |
+          mkdir -p datos-gym
+          if git fetch -q --depth=1 origin datos-gym 2>/dev/null; then git show FETCH_HEAD:gym.json > datos-gym/gym.json 2>/dev/null || rm -f datos-gym/gym.json; fi
+          node relevo-gym.mjs
+      - name: Subir
+        if: steps.g.outputs.cambio == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd datos-gym
+          git init -q -b datos-gym
+          git add gym.json
+          git -c user.name=mi-gym -c user.email=noreply@github.com commit -qm gym
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" datos-gym
