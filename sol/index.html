@@ -124,6 +124,33 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 </section>
 
 <style>
+#calorSec{scroll-margin-top:10px}
+#cCard .chd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#cGr{font-size:56px;font-weight:900;line-height:1}
+#cGr em{font-style:normal;font-size:18px;font-weight:600;color:var(--mut);margin-left:6px}
+#cChip{font-size:14px;font-weight:800;padding:5px 14px;border-radius:999px;color:#fff}
+#cRd{font-size:14px;font-weight:600;margin:12px 0 2px;min-height:21px}
+#cCh{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#cCh text{font-family:Outfit,system-ui;fill:var(--mut);font-size:12px}
+#cCh .cv{fill:var(--ink);font-weight:800;font-size:13px}
+.cleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:4px}
+.cleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ctips{display:grid;gap:8px;margin-top:14px}
+.ctips div{border-radius:14px;padding:10px 12px;background:var(--bg);border-left:5px solid var(--c)}
+.ctips h3{margin:0 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.ctips p{margin:0;font-size:15px}
+.cesc{display:grid;gap:4px;margin-top:12px}
+.cesc div{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:5px 6px;border-radius:10px}
+.cesc div.yo{background:var(--line);font-weight:700}
+.cesc i{width:14px;height:14px;border-radius:4px}
+.cesc small{text-align:end}
+</style>
+<section id="calorSec">
+  <h2>Calor</h2>
+  <div class="card" id="cCard"><p class="mut" style="margin:0">Cargando la temperatura de donde estás…</p></div>
+</section>
+
+<style>
 #ex .big2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 #exMin{font-size:56px;font-weight:900;line-height:1;background:linear-gradient(135deg,#d08bff,#ff4fd8 55%,#ffb703);-webkit-background-clip:text;background-clip:text;color:transparent}
 #exSt{display:inline-block;font-size:14px;font-weight:600;padding:5px 12px;border-radius:999px;background:var(--line);margin:0 0 10px}
@@ -1121,6 +1148,67 @@ trim(); casaPorPC(); initMap(); showLoc(); fondoUI(); if (data) { fondoAplicar()
 setInterval(() => { if (!document.hidden) { hero(); exposure(); load(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); load(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- Calor: sensación térmica de hoy donde estás (Open-Meteo) ---------- */
+{
+  let cJ = null, cAt = 0, cPos = null, cSel = null;
+  const cCol = t => t >= 32 ? '#e0332e' : t >= 27 ? '#f2a900' : t >= 15 ? '#4eb400' : '#5ea2ff';
+  const cLv = t => t >= 32 ? 2 : t >= 27 ? 1 : 0;
+  const cNiv = ['Sin riesgo', 'Precaución', 'Riesgo'], cNivC = ['#4eb400', '#f2a900', '#e0332e'];
+  const hL = h => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
+  const hC = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
+  async function calorLoad(force) {
+    const movido = cPos ? Math.hypot(pos.lat - cPos.lat, pos.lon - cPos.lon) > .003 : true;
+    if (!force && !movido && Date.now() - cAt < 15 * 60000) return;
+    cAt = Date.now();
+    try {
+      const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&timezone=auto&forecast_days=1&current=temperature_2m,apparent_temperature,relative_humidity_2m&hourly=apparent_temperature&daily=temperature_2m_max,temperature_2m_min`;
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q, { cache: 'no-store' }); if (!r.ok) throw 0;
+      cJ = await r.json(); cPos = { lat: pos.lat, lon: pos.lon };
+    } catch (e) { if (!cJ) { $('cCard').innerHTML = '<p class="mut" style="margin:0">Sin internet: no pude traer la temperatura.</p>'; return; } }
+    calorDraw();
+  }
+  function calorDraw() {
+    if (!cJ?.current) return;
+    const c = cJ.current, t = c.apparent_temperature, l = cLv(t), hn = new Date().getHours();
+    const hs = Array.from({ length: 24 }, () => null);
+    (cJ.hourly?.time || []).forEach((x, i) => { const d = new Date(lt(x)); if (d.toDateString() === new Date().toDateString() && cJ.hourly.apparent_temperature[i] != null) hs[d.getHours()] = cJ.hourly.apparent_temperature[i]; });
+    const mx = cJ.daily?.temperature_2m_max?.[0], mn = cJ.daily?.temperature_2m_min?.[0], hum = c.relative_humidity_2m, frio = t < 10, seco = hum < 30;
+    const W = 480, H = 180, top = 22, bot = 22, ch = H - top - bot, bw = W / 24, tope = Math.max(36, ...hs.filter(v => v != null)), y = v => top + ch - Math.max(0, v) / tope * ch;
+    let iMax = -1; hs.forEach((v, h) => { if (v != null && (iMax < 0 || v > hs[iMax])) iMax = h; });
+    const graf = () => {
+      const sel = cSel ?? hn;
+      let g = `<line x1="0" x2="${W}" y1="${y(27)}" y2="${y(27)}" stroke="#f2a900" stroke-dasharray="5 5" stroke-width="1.5"/><text x="${W - 4}" y="${y(27) - 5}" text-anchor="end">27° precaución</text>`;
+      hs.forEach((v, h) => { if (v == null) return; const x = h * bw + 2, yy = y(v);
+        g += `<rect x="${x}" y="${yy}" width="${bw - 4}" height="${top + ch - yy}" rx="3" fill="${cCol(v)}" opacity="${h === sel ? 1 : h < hn ? .45 : .8}"${h === sel ? ' stroke="var(--ink)" stroke-width="2"' : ''}/>`;
+        if (h === sel || (h === iMax && Math.abs(iMax - sel) > 1)) g += `<text class="cv" x="${x + (bw - 4) / 2}" y="${yy - 6}" text-anchor="middle">${Math.round(v)}°</text>`; });
+      for (let h = 0; h < 24; h += 3) g += `<text x="${h * bw + bw / 2}" y="${H - 5}" text-anchor="middle">${hC(h)}</text>`;
+      return [g, hs[sel] != null ? `${sel === hn ? 'Ahora' : hL(sel)} · se siente <b>${Math.round(hs[sel])}°</b> · ${cNiv[cLv(hs[sel])]}` : ''];
+    };
+    const [g, rd] = graf();
+    const fis = l ? 'Con calor sudas más: más grasa en la cara y más brotes. Lávate la cara al llegar y usa bloqueador ligero que no tape poros.' : frio || seco ? `El ${frio ? 'frío' : 'aire'} ${seco ? 'seco ' : ''}reseca piel y labios: usa crema humectante y bálsamo de labios.` : 'Temperatura cómoda: tu piel no sufre por el clima hoy.';
+    const sal = l === 2 ? 'Riesgo de deshidratación y golpe de calor: toma agua seguido, busca sombra y evita esfuerzo fuerte al mediodía.' : l ? 'Toma agua seguido aunque no tengas sed.' : frio ? 'Abrígate al salir; el cambio brusco de temperatura baja las defensas.' : 'Sin riesgo por calor. Toma agua normal durante el día.';
+    const yo = t >= 41 ? 3 : l;
+    $('cCard').innerHTML = `<div class="chd"><div id="cGr">${Math.round(t)}°<em>se siente · ${Math.round(c.temperature_2m)}° real</em></div><span id="cChip" style="background:${cNivC[l]}">${cNiv[l]}</span></div>
+      <p class="mut" style="margin:6px 0 0">${mn != null ? `Hoy de ${Math.round(mn)}° a ${Math.round(mx)}° · ` : ''}humedad ${hum}%</p>
+      <div id="cRd">${rd}</div>
+      <svg id="cCh" viewBox="0 0 ${W} ${H}" aria-label="Sensación térmica de hoy por hora: toca o arrastra para ver cada hora">${g}</svg>
+      <div class="cleg"><span><i style="background:#5ea2ff"></i>Frío</span><span><i style="background:#4eb400"></i>Agradable</span><span><i style="background:#f2a900"></i>Calor</span><span><i style="background:#e0332e"></i>Mucho calor</span></div>
+      <div class="ctips"><div style="--c:${cNivC[l]}"><h3>Para tu físico</h3><p>${fis}</p></div><div style="--c:${cNivC[l]}"><h3>Para tu salud</h3><p>${sal}</p></div></div>
+      <div class="cesc">${[[0, 'Menos de 27°', 'Sin riesgo'], [1, '27° a 31°', 'Precaución'], [2, '32° a 40°', 'Riesgo'], [2, '41° o más', 'Peligro']].map(([n, r, x], i) => `<div class="${i === yo ? 'yo' : ''}"><i style="background:${cNivC[n]}"></i><span>${r}</span><small class="mut">${x}</small></div>`).join('')}</div>
+      <p class="mut" style="font-size:12px;margin:10px 0 0">Sensación térmica (temperatura + humedad + viento) · Datos: Open-Meteo</p>`;
+    const sv = $('cCh'), pinta = () => { const [g2, r2] = graf(); sv.innerHTML = g2; $('cRd').innerHTML = r2; };
+    let suelta = 0;
+    const pick = e => { const r = sv.getBoundingClientRect(), h = Math.max(0, Math.min(23, Math.floor((e.clientX - r.left) / r.width * 24))); clearTimeout(suelta); if (h !== cSel && hs[h] != null) { cSel = h; pinta(); } };
+    sv.addEventListener('pointerdown', e => { pick(e); try { sv.setPointerCapture(e.pointerId); } catch (er) {} });
+    sv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') pick(e); });
+    sv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && cSel != null) { cSel = null; pinta(); } });
+    sv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') suelta = setTimeout(() => { cSel = null; pinta(); }, 2500); });
+  }
+  calorLoad(true);
+  setInterval(() => { if (!document.hidden) { calorLoad(); if (cSel == null) calorDraw(); } }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) calorLoad(); });
+}
 }
 </script>
 <script src="../pasar.js?v=2"></script>

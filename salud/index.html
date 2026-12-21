@@ -270,6 +270,15 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .qty button{min-width:44px;height:38px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-weight:800;padding:0 12px}
 .qty button.on{background:#f6f1ff;color:#120a22;border-color:#f6f1ff}
 .hora{border-left:5px solid var(--c)}
+.pDat{display:grid;gap:0 16px}
+.pDat section{scroll-margin-top:12px}
+.dato .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dato .dn{font-size:40px;font-weight:900;line-height:1}
+.dato .dh>div>span{color:var(--mut);font-weight:600}
+.mas{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.mas summary{cursor:pointer;color:var(--mut);font-weight:700;font-size:14px;list-style:none}
+.mas summary::-webkit-details-marker{display:none}
+.mas summary::before{content:"▸ ";color:var(--uv)}.mas[open] summary::before{content:"▾ "}
 .alr{display:grid;gap:8px}
 .alr button{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:start}
 .alr button i{font-style:normal;font-size:22px}.alr button span{flex:1;display:grid;line-height:1.25}.alr button small{color:var(--mut);font-size:12px}
@@ -307,6 +316,8 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   .pTop .score .chip{justify-self:center}
   .pTop .grid{grid-template-columns:repeat(4,minmax(0,1fr));align-content:start}
   .mejor{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pDat{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .pDat .card{margin-bottom:0}
   /* Caminar: círculo grande a la izquierda, 7 días y calendario a la derecha */
   #v-caminar>.pasos{grid-column:1;grid-row:span 2;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px;margin:0 0 12px}
   #v-caminar>#siete{grid-column:2}
@@ -332,12 +343,9 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   <iframe class="view" id="v-gym" title="Gym"></iframe>
   <section class="view nat" id="v-caminar"></section>
   <section class="view nat" id="v-aire"></section>
-  <section class="view nat" id="v-calor"></section>
-  <section class="view nat" id="v-peso"></section>
   <section class="view nat" id="v-cafe"></section>
   <section class="view nat" id="v-sentado"></section>
   <section class="view nat" id="v-comida"></section>
-  <section class="view nat" id="v-agua"></section>
   <section class="view nat" id="v-tend"></section>
 </main>
 <nav id="tabs" aria-label="Secciones"></nav>
@@ -410,20 +418,28 @@ const pasosDia = k => Math.max(pasosMin(k).reduce((a, v) => a + v, 0), vivoN(k))
 const hayPasos = () => fondo().p.length > 0;
 
 /* ================= pestañas ================= */
-const TABS = [['panel', '📊', 'Panel'], ['gym', '🏋️', 'Gym'], ['sueno', '🌙', 'Sueño'], ['sol', '☀️', 'Rayos UV'], ['caminar', '👟', 'Caminar'], ['comida', '🍽️', 'Comida'], ['agua', '💧', 'Agua'], ['peso', '⚖️', 'Peso'], ['aire', '🌫️', 'Aire'], ['calor', '🌡️', 'Calor'], ['cafe', '☕', 'Cafeína'], ['sentado', '🪑', 'Sentado'], ['tend', '📈', 'Tendencias']];
-let tab = get('salud-tab') || 'panel'; { const q = new URLSearchParams(location.search).get('tab'); if (q) tab = q; } if (!TABS.some(t => t[0] === tab)) tab = 'panel';
+const TABS = [['panel', '📊', 'Panel'], ['gym', '🏋️', 'Gym'], ['sueno', '🌙', 'Sueño'], ['sol', '☀️', 'Rayos UV'], ['caminar', '👟', 'Caminar'], ['comida', '🍽️', 'Comida'], ['aire', '🌫️', 'Aire'], ['cafe', '☕', 'Cafeína'], ['sentado', '🪑', 'Sentado'], ['tend', '📈', 'Tendencias']];
+/* peso y agua ahora viven en el Panel (inicio); calor, dentro de Rayos UV */
+const ALIAS = { peso: ['panel', 'pPeso'], agua: ['panel', 'pAgua'], calor: ['sol', 'calor'] };
+let tab = get('salud-tab') || 'panel'; { const q = new URLSearchParams(location.search).get('tab'); if (q) tab = q; } if (ALIAS[tab]) tab = ALIAS[tab][0]; if (!TABS.some(t => t[0] === tab)) tab = 'panel';
 $('tabs').innerHTML = '<div class="marca"><img src="logo-pc.png" alt=""><div><b>Mi salud</b><small>Gómez Industries</small></div></div>' + TABS.map(([id, ic, n]) => `<button data-t="${id}" aria-label="${n}"><i>${ic}</i>${n}<b hidden></b></button>`).join('');
 function go(t) {
+  const al = ALIAS[t]; if (al) { go(al[0]); setTimeout(() => irA(al), 60); return; }
   tab = t; put('salud-tab', t); if (t === 'caminar') { animar = true; selDia = null; semFin = null; editAj = false; }
   for (const [id] of TABS) { $('v-' + id).classList.toggle('on', id === t); $('tabs').querySelector(`[data-t="${id}"]`).classList.toggle('on', id === t); }
   $('tabs').querySelector(`[data-t="${t}"]`).scrollIntoView({ inline: 'nearest', block: 'nearest' });
   draw(t);
 }
+/* lleva a la sección (peso o agua en el Panel; calor dentro de Rayos UV) */
+function irA([t, id]) {
+  if (t === 'sol') { try { const w = $('v-sol').contentWindow, el = w.document.getElementById('calorSec'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} return; }
+  const el = $(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); });
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-21-gym';
+const VSUB = '2026-12-21-calor';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -1282,49 +1298,38 @@ function vAire() {
 /* ================= CALOR ================= */
 const nivelCalor = t => t >= 32 ? 2 : t >= 27 ? 1 : 0;
 function evalCalor() { const t = calor?.current?.apparent_temperature; if (t == null) return null; return { v: Math.round(t) + '°', u: 'se siente', l: nivelCalor(t), t }; }
-function vCalor() {
-  const e = evalCalor();
-  if (!e) { $('v-calor').innerHTML = hero('Calor', '–', '', null, 'Cargando la temperatura de donde estás…'); return; }
-  const c = calor.current, k = today(), hn = new Date().getHours(), hs = horas(calor, 'apparent_temperature').filter(x => DK(new Date(x[0])) === k);
-  const col = t => t >= 32 ? '#e0332e' : t >= 27 ? '#f2a900' : t >= 15 ? '#4eb400' : '#5ea2ff';
-  const bars = Array.from({ length: 24 }, (_, h) => { const x = hs.find(q => new Date(q[0]).getHours() === h); const v = x ? x[1] : 0; return [hLab(h), Math.max(0, v), col(v)]; });
-  const max = calor.daily?.temperature_2m_max?.[0], min = calor.daily?.temperature_2m_min?.[0], hum = c.relative_humidity_2m, frio = e.t < 10, seco = hum < 30;
-  let h = hero('Calor', e.v, `se siente · ${Math.round(c.temperature_2m)}° real`, e.l, `Hoy de ${Math.round(min)}° a ${Math.round(max)}° · humedad ${hum}%`);
-  h += `<div class="card"><h3>Sensación térmica hoy</h3>${barras(bars, { ahora: hn, max: Math.max(36, ...bars.map(b => b[1])), meta: 27, metaTxt: '27° precaución' })}<div class="leg"><span><i style="background:#5ea2ff"></i>Frío</span><span><i style="background:#4eb400"></i>Agradable</span><span><i style="background:#f2a900"></i>Precaución</span><span><i style="background:#e0332e"></i>Riesgo</span></div></div>`;
-  const fis = e.l ? 'Con calor sudas más: más grasa en la cara y más brotes. Lávate la cara al llegar y usa bloqueador ligero que no tape poros.' : frio || seco ? `El ${frio ? 'frío' : 'aire'} ${seco ? 'seco ' : ''}reseca piel y labios: usa crema humectante y bálsamo de labios.` : 'Temperatura agradable para tu piel.';
-  const sal = e.l === 2 ? 'Riesgo de deshidratación y golpe de calor: toma agua seguido, busca sombra y evita esfuerzo fuerte al mediodía.' : e.l ? 'Toma agua seguido aunque no tengas sed.' : frio ? 'Abrígate al salir; el cambio brusco de temperatura baja las defensas.' : 'Sin riesgo por calor.';
-  h += tips(e.l, fis, sal);
-  h += escala([[0, 'Menos de 27°', 'Sin riesgo'], [1, '27° a 31°', 'Precaución'], [2, '32° a 40°', 'Riesgo'], [2, '41° o más', 'Peligro']], e.t >= 41 ? 3 : e.l);
-  h += '<p class="foot">Sensación térmica (temperatura + humedad + viento) · Datos: Open-Meteo</p>';
-  $('v-calor').innerHTML = h;
-}
-
 /* ================= PESO ================= */
 let peso = get('salud-peso') || [], altura = get('salud-altura') || null;
 const imcCat = i => i < 17 ? [2, 'Muy bajo'] : i < 18.5 ? [1, 'Bajo'] : i < 25 ? [0, 'Normal'] : i < 30 ? [1, 'Sobrepeso'] : [2, 'Obesidad'];
 function evalPeso() { const w = peso.at(-1); if (!w || !altura) return null; const i = w[1] / (altura / 100) ** 2, c = imcCat(i); return { v: i.toFixed(1), u: 'IMC', l: c[0], n: c[1] }; }
-function vPeso() {
-  const w = peso.at(-1), e = evalPeso();
-  let h = hero('Peso', w ? w[1].toFixed(1) : '–', 'kg', e ? e.l : null, e ? `IMC ${e.v} · ${e.n}` : 'Anota tu peso y tu estatura para ver tu IMC.', e?.n);
-  h += `<div class="card"><h3>Anotar</h3><div class="form"><input id="pKg" type="number" inputmode="decimal" step="0.1" placeholder="Peso en kg"><button class="btn" id="pOk">Guardar</button></div>
+/* en el Panel (inicio): tu peso, estatura, edad y sexo los usan todas las pestañas */
+function pesoHTML() {
+  const w = peso.at(-1), e = evalPeso(), sx = get('salud-sexo');
+  let h = `<div class="card dato"><div class="dh"><div><b class="dn">${w ? w[1].toFixed(1) : '–'}</b><span> kg</span></div>${e ? chip(e.l, e.n) : ''}</div>
+    <p class="mut">${e ? `IMC ${e.v} · ` : ''}${w ? 'anotado ' + new Date(w[0]).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : 'Anota tu peso y tu estatura: las demás pestañas los usan.'}</p>
+    <div class="form" style="margin-top:10px"><input id="pKg" type="number" inputmode="decimal" step="0.1" placeholder="Peso en kg"><button class="btn" id="pOk">Guardar</button></div>
     <div class="form" style="margin-top:8px"><input id="pCm" type="number" inputmode="numeric" placeholder="Estatura en cm" value="${altura || ''}"><button class="btn sec" id="pAl">Guardar estatura</button></div>
-    <div class="form" style="margin-top:8px"><input id="pEd" type="number" inputmode="numeric" placeholder="Edad" value="${get('salud-edad') || ''}"><button class="btn sec${get('salud-sexo') === 'h' ? '' : ' off'}" data-sx="h" style="${get('salud-sexo') === 'h' ? 'background:var(--uv);color:#fff' : ''}">Hombre</button><button class="btn sec" data-sx="m" style="${get('salud-sexo') === 'm' ? 'background:var(--uv);color:#fff' : ''}">Mujer</button></div>
-    <p class="mut" style="font-size:12px;margin-top:6px">Peso, estatura, edad y sexo se usan para calcular tus calorías (caminar y metabolismo en reposo).</p></div>`;
+    <div class="form" style="margin-top:8px"><input id="pEd" type="number" inputmode="numeric" placeholder="Edad" value="${get('salud-edad') || ''}"><button class="btn sec${sx === 'h' ? '' : ' off'}" data-sx="h" style="${sx === 'h' ? 'background:var(--uv);color:#fff' : ''}">Hombre</button><button class="btn sec" data-sx="m" style="${sx === 'm' ? 'background:var(--uv);color:#fff' : ''}">Mujer</button></div>
+    <p class="mut" style="font-size:12px;margin-top:6px">Se usan para tus calorías, tu meta de agua, Comida, Caminar y Gym.</p>`;
   if (peso.length) {
     const ult = peso.slice(-60), m = altura / 100, banda = altura ? [18.5 * m * m, 24.9 * m * m] : null;
     const prev = peso.filter(x => x[0] <= w[0] - 6 * 864e5).at(-1), dif = prev ? w[1] - prev[1] : null;
-    h += `<div class="card"><h3>Tu peso</h3>${linea(ult.map(x => [x[0], x[1]]), { banda, bandaTxt: 'Peso sano para tu estatura', fmtX: t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) })}
-      ${dif != null ? `<p class="mut" style="margin-top:6px">En la última semana: <b style="color:var(--ink)">${dif > 0 ? '+' : ''}${dif.toFixed(1)} kg</b>${Math.abs(dif) > 1 ? ' · un cambio de más de 1 kg por semana es rápido' : ''}</p>` : ''}</div>`;
-    h += `<div class="card lst">${peso.slice(-5).reverse().map(x => `<div><span>${new Date(x[0]).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} · ${ft(x[0])}</span><b>${x[1].toFixed(1)} kg</b><button data-del="${x[0]}" aria-label="Borrar">✕</button></div>`).join('')}</div>`;
+    h += `<div style="margin-top:12px">${linea(ult.map(x => [x[0], x[1]]), { banda, bandaTxt: 'Peso sano para tu estatura', fmtX: t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) })}</div>
+      ${dif != null ? `<p class="mut" style="margin-top:6px">En la última semana: <b style="color:var(--ink)">${dif > 0 ? '+' : ''}${dif.toFixed(1)} kg</b>${Math.abs(dif) > 1 ? ' · un cambio de más de 1 kg por semana es rápido' : ''}</p>` : ''}`;
+    h += `<div class="lst" style="margin-top:10px">${peso.slice(-3).reverse().map(x => `<div><span>${new Date(x[0]).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} · ${ft(x[0])}</span><b>${x[1].toFixed(1)} kg</b><button data-del="${x[0]}" aria-label="Borrar">✕</button></div>`).join('')}</div>`;
   }
+  h += `<details class="mas"><summary>Qué significa tu IMC</summary>`;
   h += tips(e?.l ?? 0, 'El IMC no distingue músculo de grasa: si haces pesas puede salir alto aunque estés marcado. Lo que más cambia cómo te ves es la constancia en ejercicio, sueño y comida, no la báscula de un día.', 'Un IMC de 18.5 a 24.9 es el rango sano. Fuera de ahí sube el riesgo de presión alta, diabetes y problemas de articulaciones. Si cambias mucho de peso sin buscarlo, coméntalo con tu médico.');
-  h += escala([[2, 'Menos de 17', 'Muy bajo'], [1, '17 a 18.4', 'Bajo'], [0, '18.5 a 24.9', 'Normal'], [1, '25 a 29.9', 'Sobrepeso'], [2, '30 o más', 'Obesidad']], e ? [17, 18.5, 25, 30, 1e9].findIndex(x => +e.v < x) : -1);
-  $('v-peso').innerHTML = h;
-  $('pOk').onclick = () => { const v = parseFloat(String($('pKg').value).replace(',', '.')); if (!(v > 20 && v < 400)) return; peso.push([Date.now(), v]); peso = peso.slice(-400); put('salud-peso', peso); vPeso(); };
-  $('pAl').onclick = () => { const v = parseFloat($('pCm').value); if (!(v > 100 && v < 250)) return; altura = v; put('salud-altura', v); vPeso(); };
-  $('v-peso').querySelectorAll('[data-sx]').forEach(b => b.onclick = () => { const e = parseInt($('pEd').value); if (e >= 10 && e <= 100) put('salud-edad', e); put('salud-sexo', b.dataset.sx); vPeso(); });
-  $('pEd').onchange = () => { const e = parseInt($('pEd').value); if (e >= 10 && e <= 100) put('salud-edad', e); };
-  $('v-peso').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { peso = peso.filter(x => x[0] !== +b.dataset.del); put('salud-peso', peso); vPeso(); });
+  const yo = e ? [17, 18.5, 25, 30, 1e9].findIndex(x => +e.v < x) : -1;
+  h += `<div class="esc">${[[2, 'Menos de 17', 'Muy bajo'], [1, '17 a 18.4', 'Bajo'], [0, '18.5 a 24.9', 'Normal'], [1, '25 a 29.9', 'Sobrepeso'], [2, '30 o más', 'Obesidad']].map(([l, r, n], i) => `<div class="${i === yo ? 'yo' : ''}"><i style="background:${LV[l].c}"></i><span>${r}</span><small>${n}</small></div>`).join('')}</div></details></div>`;
+  return h;
+}
+function ligaPeso(V, re) {
+  V.querySelector('#pOk').onclick = () => { const v = parseFloat(String($('pKg').value).replace(',', '.')); if (!(v > 20 && v < 400)) return; peso.push([Date.now(), v]); peso = peso.slice(-400); put('salud-peso', peso); re(); };
+  V.querySelector('#pAl').onclick = () => { const v = parseFloat($('pCm').value); if (!(v > 100 && v < 250)) return; altura = v; put('salud-altura', v); re(); };
+  V.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => { const e = parseInt($('pEd').value); if (e >= 10 && e <= 100) put('salud-edad', e); put('salud-sexo', b.dataset.sx); re(); });
+  V.querySelector('#pEd').onchange = () => { const e = parseInt($('pEd').value); if (e >= 10 && e <= 100) put('salud-edad', e); };
+  V.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { peso = peso.filter(x => x[0] !== +b.dataset.del); put('salud-peso', peso); re(); });
 }
 
 /* ================= CAFEÍNA ================= */
@@ -1469,7 +1474,7 @@ function listaComidas() {
 }
 function vComida() {
   const k = today(), hoy = comidaDia(k), kc = kcalDia(k), M = metaKcal(k), e = evalComida(), F = fotosG();
-  const sub = M ? (kc > M.m ? `Te pasaste por ${num(kc - M.m)} kcal de tu meta` : `Te quedan ${num(M.m - kc)} kcal para tu meta`) : 'Pon tu peso, estatura, edad y sexo en Peso para calcular tu meta (o escribe la tuya abajo).';
+  const sub = M ? (kc > M.m ? `Te pasaste por ${num(kc - M.m)} kcal de tu meta` : `Te quedan ${num(M.m - kc)} kcal para tu meta`) : 'Pon tu peso, estatura, edad y sexo en el Panel para calcular tu meta (o escribe la tuya abajo).';
   let h = hero('Comida', num(kc), M ? `de ${num(M.m)} kcal` : 'kcal hoy', e ? e.l : null, sub, e ? (kc > (M ? M.m : Infinity) ? 'Te pasaste' : LV[e.l].n) : null);
   if (M) { const q = Math.min(1.3, kc / M.m), c = kc > M.m * 1.08 ? (kc > M.m * 1.25 ? '#e0332e' : '#f2a900') : '#b14cff'; h += `<div class="wb" style="margin:0 0 14px"><i style="width:${Math.min(100, q * 100).toFixed(1)}%;background:${c}"></i></div>`; }
   /* agregar */
@@ -1529,25 +1534,30 @@ function evalAgua() {
   const l = q >= 1 || q >= f * .8 ? 0 : q >= f * .5 ? 1 : 2;
   return { v: fL(ml) + ' L', u: 'de agua', l, n: q >= 1 ? '¡Meta cumplida!' : `Faltan ${fL(M.m - ml)} L` };
 }
-function vAgua() {
+/* en el Panel (inicio): tu meta sale de tu peso, el calor de hoy y lo que caminas */
+function aguaHTML() {
   const k = today(), ml = mlDia(k), M = metaAgua(k), e = evalAgua(), hoy = agua.filter(x => DK(new Date(x[0])) === k);
-  let h = hero('Agua', fL(ml), `de ${fL(M.m)} L`, e ? e.l : null, ml >= M.m ? 'Ya tomaste lo de hoy 💧' : `Te faltan ${fL(M.m - ml)} L hoy`, e ? e.n : null);
-  h += `<div class="wb" style="margin:0 0 14px"><i style="width:${Math.min(100, ml / M.m * 100).toFixed(1)}%;background:#5ea2ff"></i></div>`;
-  h += `<div class="card"><h3>Agregar</h3><div class="cafes">${[[250, 'Vaso'], [500, 'Botella chica'], [600, 'Botella 600 ml'], [1000, 'Botella 1 L']].map(([v, n]) => `<button data-ml="${v}"><b>${n}</b><small>${v} ml</small></button>`).join('')}</div>
-    <div class="form" style="margin-top:10px"><input id="aMl" type="number" inputmode="numeric" placeholder="Otra (ml)"><button class="btn sec" id="aOk">Agregar</button></div></div>`;
-  h += `<div class="card"><h3>Cómo sale tu meta de hoy</h3><div class="lst">
+  let h = `<div class="card dato"><div class="dh"><div><b class="dn">${fL(ml)}</b><span> de ${fL(M.m)} L</span></div>${e ? chip(e.l, e.n) : ''}</div>
+    <p class="mut">${ml >= M.m ? 'Ya tomaste lo de hoy 💧' : 'Tu meta sale de tu peso, el calor de hoy y lo que caminas.'}</p>
+    <div class="wb" style="margin:10px 0 12px"><i style="width:${Math.min(100, ml / M.m * 100).toFixed(1)}%;background:#5ea2ff"></i></div>
+    <div class="cafes">${[[250, 'Vaso'], [500, 'Botella chica'], [600, 'Botella 600 ml'], [1000, 'Botella 1 L']].map(([v, n]) => `<button data-ml="${v}"><b>${n}</b><small>${v} ml</small></button>`).join('')}</div>
+    <div class="form" style="margin-top:10px"><input id="aMl" type="number" inputmode="numeric" placeholder="Otra (ml)"><button class="btn sec" id="aOk">Agregar</button></div>`;
+  if (hoy.length) h += `<div class="lst" style="margin-top:10px">${hoy.slice(-4).reverse().map(x => `<div><span>${ft(x[0])}</span><b>${x[1]} ml</b><button data-del="${x[0]}" aria-label="Borrar">✕</button></div>`).join('')}</div>`;
+  h += `<details class="mas"><summary>Cómo sale tu meta y tus últimos 7 días</summary><div class="lst" style="margin-top:8px">
     <div><span>${M.sinPeso ? 'Base (pon tu peso para calcularla)' : 'Por tu peso (35 ml por kg)'}</span><b>${fL(M.base)} L</b></div>
     <div><span>Por el calor${M.tx != null ? ` (hoy se siente hasta ${Math.round(M.tx)}°)` : ''}</span><b>+${fL(M.cal)} L</b></div>
-    <div><span>Por lo que caminas hoy</span><b>+${fL(M.pa)} L</b></div></div><p class="mut" style="font-size:12px;margin-top:6px">El agua de frutas, sopas y bebidas también cuenta; los refrescos y el café, menos.</p></div>`;
-  if (hoy.length) h += `<div class="card lst">${hoy.slice().reverse().map(x => `<div><span>${ft(x[0])}</span><b>${x[1]} ml</b><button data-del="${x[0]}" aria-label="Borrar">✕</button></div>`).join('')}</div>`;
+    <div><span>Por lo que caminas hoy</span><b>+${fL(M.pa)} L</b></div></div><p class="mut" style="font-size:12px;margin-top:6px">El agua de frutas, sopas y bebidas también cuenta; los refrescos y el café, menos.</p>`;
   const D7 = Array.from({ length: 7 }, (_, i) => addDay(k, i - 6));
-  if (D7.some(d => mlDia(d) > 0)) h += `<div class="card"><h3>Últimos 7 días</h3>${barras(D7.map(d => [LETRA[new Date(k0(d)).getDay()], mlDia(d) / 1000, '#5ea2ff']), { cada: 1, fmt: v => v.toFixed(1), meta: M.m / 1000, metaTxt: `meta de hoy ${fL(M.m)} L` })}</div>`;
+  if (D7.some(d => mlDia(d) > 0)) h += `<div style="margin-top:10px">${barras(D7.map(d => [LETRA[new Date(k0(d)).getDay()], mlDia(d) / 1000, '#5ea2ff']), { cada: 1, fmt: v => v.toFixed(1), meta: M.m / 1000, metaTxt: `meta de hoy ${fL(M.m)} L` })}</div>`;
   h += tips(e ? e.l : 0, 'Bien hidratado tu piel se ve más llena y con brillo, y retienes menos líquido: la cara y el abdomen se ven menos hinchados.', 'Con poca agua te da dolor de cabeza, cansancio y estreñimiento. Con calor o caminando mucho necesitas más.');
-  $('v-agua').innerHTML = h;
-  const add = v => { agua.push([Date.now(), v]); agua = agua.filter(x => x[0] > Date.now() - 120 * 864e5); put('salud-agua', agua); vAgua(); badges(); };
-  $('v-agua').querySelectorAll('[data-ml]').forEach(b => b.onclick = () => add(+b.dataset.ml));
-  $('aOk').onclick = () => { const v = parseInt($('aMl').value); if (v > 0 && v <= 3000) add(v); };
-  $('v-agua').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { agua = agua.filter(x => x[0] !== +b.dataset.del); put('salud-agua', agua); vAgua(); badges(); });
+  h += `</details></div>`;
+  return h;
+}
+function ligaAgua(V, re) {
+  const add = v => { agua.push([Date.now(), v]); agua = agua.filter(x => x[0] > Date.now() - 120 * 864e5); put('salud-agua', agua); re(); };
+  V.querySelectorAll('[data-ml]').forEach(b => b.onclick = () => add(+b.dataset.ml));
+  V.querySelector('#aOk').onclick = () => { const v = parseInt($('aMl').value); if (v > 0 && v <= 3000) add(v); };
+  V.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { agua = agua.filter(x => x[0] !== +b.dataset.del); put('salud-agua', agua); re(); });
 }
 
 /* ================= MEJOR HORA PARA CAMINAR: UV + aire + calor + lluvia, hora por hora ================= */
@@ -1805,6 +1815,7 @@ const AREAS = [
   ['agua', '💧', 'Agua', evalAgua, 5, 'Vas atrasado con el agua: tómate un vaso ahorita.']
 ];
 function vPanel() {
+  const abiertos = [...$('v-panel').querySelectorAll('details.mas')].map(d => d.open);
   const R = AREAS.map(([id, ic, n, f, w, tip]) => { let e = null; try { e = f(); } catch (er) {} return { id, ic, n, e, w, tip }; });
   const con = R.filter(r => r.e), tot = con.reduce((a, r) => a + r.w, 0), pen = con.reduce((a, r) => a + r.w * r.e.l / 2, 0);
   const sc = tot ? Math.round(100 - pen / tot * 100) : null, l = sc == null ? 0 : sc >= 80 ? 0 : sc >= 60 ? 1 : 2, C = 2 * Math.PI * 80;
@@ -1813,6 +1824,8 @@ function vPanel() {
   let h = `<div class="hero"><h1>Mi salud</h1><p class="mut">${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()]} ${d.getDate()} de ${d.toLocaleDateString('es-MX', { month: 'long' })} · ${ft(Date.now())}</p></div>`;
   h += `<div class="pTop"><div class="score"><div class="ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="var(--line)" stroke-width="16"/><circle cx="95" cy="95" r="80" fill="none" stroke="${LV[l].c}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - (sc ?? 0) / 100)}" style="filter:drop-shadow(0 0 8px ${LV[l].c})"/></svg><div><b>${sc ?? '–'}</b><small>de 100 hoy</small></div></div>${chip(l, sc == null ? 'Sin datos' : sc >= 80 ? 'Vas muy bien' : sc >= 60 ? 'Puedes mejorar' : 'Cuídate hoy')}</div>`;
   h += `<div class="grid">${R.map(r => `<button class="tile" data-go="${r.id}" style="--c:${r.e ? (r.e.c || LV[r.e.l].c) : 'var(--line)'}"><i>${r.ic}</i><b>${r.e ? r.e.v : '–'}</b><small>${r.n}${r.e ? ' · ' + r.e.u : ''}</small><em>${r.e ? (r.e.n || LV[r.e.l].n) : 'Sin datos'}</em></button>`).join('')}</div></div>`;
+  /* tu peso y tu agua: datos generales que usan todas las pestañas */
+  h += `<div class="pDat"><section id="pPeso"><h2>⚖️ Tu peso</h2>${pesoHTML()}</section><section id="pAgua"><h2>💧 Agua</h2>${aguaHTML()}</section></div>`;
   const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
   h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
   h += `<div style="margin-top:14px">${mejorHoraHTML(true)}</div>`;
@@ -1826,6 +1839,8 @@ function vPanel() {
   h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
   $('v-panel').innerHTML = h;
   $('v-panel').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  ligaPeso($('pPeso'), vPanel); ligaAgua($('pAgua'), vPanel);
+  $('v-panel').querySelectorAll('details.mas').forEach((d, i) => { if (abiertos[i]) d.open = true; });
   ligaAlertas($('v-panel'));
   badges(R);
 }
@@ -2202,7 +2217,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-21-dd';
+const VER = '2026-12-21-de';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
@@ -2213,7 +2228,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) revi
 /* también con la ventana tapada o minimizada: así la PC siempre tiene la versión nueva */
 setInterval(revisaVersion, 5 * 60000);
 window.addEventListener('resize', () => { if (tab === 'caminar') { dibujaSemana(); dibujaMejorHora(); } });
-const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, peso: vPeso, cafe: vCafe, sentado: vSentado, comida: vComida, agua: vAgua, tend: vTend };
+const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, cafe: vCafe, sentado: vSentado, comida: vComida, tend: vTend };
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
 clima(true);
