@@ -12,10 +12,10 @@ for (const m of msgs) {
   let txt = m.message;
   if (m.attachment && m.attachment.url && !process.env.BUZON_ARCHIVO) { try { const r = await fetch(m.attachment.url, { headers: UA }); if (r.ok) txt = await r.text(); } catch (e) { continue; } }
   let j; try { j = JSON.parse(txt); } catch (e) { continue; }
-  if (ok(j)) { best = { at: m.time, ...j }; break; }
+  if (ok(j) && (!best || (j.m || m.time * 1000) > (best.m || best.at * 1000))) best = { at: m.time, ...j };   /* iPhone y PC mandan: gana el más nuevo */
 }
 let old = null; try { old = JSON.parse(fs.readFileSync(F, 'utf8')); } catch (e) {}
-if (!best || (old && old.at >= best.at)) { console.log('sin cambios'); process.exit(0); }
+if (!best || (old && (old.m || old.at * 1000) >= (best.m || best.at * 1000))) { console.log('sin cambios'); process.exit(0); }
 fs.mkdirSync('datos-gym', { recursive: true });
 fs.writeFileSync(F, JSON.stringify(best));
 fs.appendFileSync(process.env.GITHUB_OUTPUT || '/dev/null', 'cambio=1\n');

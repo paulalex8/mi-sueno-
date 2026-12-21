@@ -329,6 +329,7 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   <section class="view nat" id="v-panel"></section>
   <iframe class="view" id="v-sueno" title="Sueño" allow="geolocation"></iframe>
   <iframe class="view" id="v-sol" title="Rayos UV" allow="geolocation; accelerometer; gyroscope"></iframe>
+  <iframe class="view" id="v-gym" title="Gym"></iframe>
   <section class="view nat" id="v-caminar"></section>
   <section class="view nat" id="v-aire"></section>
   <section class="view nat" id="v-calor"></section>
@@ -409,7 +410,7 @@ const pasosDia = k => Math.max(pasosMin(k).reduce((a, v) => a + v, 0), vivoN(k))
 const hayPasos = () => fondo().p.length > 0;
 
 /* ================= pestañas ================= */
-const TABS = [['panel', '📊', 'Panel'], ['sueno', '🌙', 'Sueño'], ['sol', '☀️', 'Rayos UV'], ['caminar', '👟', 'Caminar'], ['comida', '🍽️', 'Comida'], ['agua', '💧', 'Agua'], ['peso', '⚖️', 'Peso'], ['aire', '🌫️', 'Aire'], ['calor', '🌡️', 'Calor'], ['cafe', '☕', 'Cafeína'], ['sentado', '🪑', 'Sentado'], ['tend', '📈', 'Tendencias']];
+const TABS = [['panel', '📊', 'Panel'], ['gym', '🏋️', 'Gym'], ['sueno', '🌙', 'Sueño'], ['sol', '☀️', 'Rayos UV'], ['caminar', '👟', 'Caminar'], ['comida', '🍽️', 'Comida'], ['agua', '💧', 'Agua'], ['peso', '⚖️', 'Peso'], ['aire', '🌫️', 'Aire'], ['calor', '🌡️', 'Calor'], ['cafe', '☕', 'Cafeína'], ['sentado', '🪑', 'Sentado'], ['tend', '📈', 'Tendencias']];
 let tab = get('salud-tab') || 'panel'; { const q = new URLSearchParams(location.search).get('tab'); if (q) tab = q; } if (!TABS.some(t => t[0] === tab)) tab = 'panel';
 $('tabs').innerHTML = '<div class="marca"><img src="logo-pc.png" alt=""><div><b>Mi salud</b><small>Gómez Industries</small></div></div>' + TABS.map(([id, ic, n]) => `<button data-t="${id}" aria-label="${n}"><i>${ic}</i>${n}<b hidden></b></button>`).join('');
 function go(t) {
@@ -422,7 +423,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-21-uv';
+const VSUB = '2026-12-21-gym';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -436,7 +437,14 @@ let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
 }
-$('v-sueno').src = sSueno; $('v-sol').src = sSol;
+$('v-sueno').src = sSueno; $('v-sol').src = sSol; $('v-gym').src = '../gym/?v=' + VSUB;
+/* Gym (Mi gym) escribe tu peso y lo que comes en las mismas claves: aquí se vuelven a leer para no pisarlo */
+window.addEventListener('storage', e => {
+  if (!['salud-peso', 'salud-comida', 'salud-altura', 'salud-kcal-meta'].includes(e.key)) return;
+  peso = get('salud-peso') || []; altura = get('salud-altura') || null; comida = get('salud-comida') || [];
+  const escribe = document.activeElement && document.activeElement.tagName === 'INPUT';
+  if (!escribe && tab !== 'gym' && tab !== 'sueno' && tab !== 'sol') draw(tab); else badges();
+});
 /* lo mismo que trae la app al abrirse, pero en vivo: se lo pasa a Mi sueño y a Mi sol sin recargar */
 function regEntrega(t) {
   if (!t) return;
@@ -2144,7 +2152,7 @@ function syAplica(o) {
 function syRefresca() {
   clearTimeout(syRT);
   syRT = setTimeout(() => {
-    peso = get('salud-peso') || []; altura = get('salud-altura') || null; cafe = get('salud-cafe') || [];
+    peso = get('salud-peso') || []; altura = get('salud-altura') || null; cafe = get('salud-cafe') || []; comida = get('salud-comida') || [];
     const vp = get('salud-pasos-vivo'); if (vp && vp.k === today()) vivoP = vp;
     const rv = get('salud-ruta-vivo'); if (rv && rv.k === today()) rutaV = rv;
     zcache = null; firmaDias = '';
@@ -2194,7 +2202,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-21-dc';
+const VER = '2026-12-21-dd';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

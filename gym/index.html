@@ -73,6 +73,11 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
 .rate button{padding:7px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:14px;font-weight:700}
 .rate button.on{background:var(--uv);border-color:var(--uv);color:#fff}
 .hide{display:none!important}
+.sub{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px}
+.sub::-webkit-scrollbar{display:none}
+.sub button{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--mut)}
+.sub button.on{background:var(--uv);border-color:var(--uv);color:#fff}
+body.emb{padding-bottom:28px}
 </style>
 </head>
 <body>
@@ -83,9 +88,12 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
 /* ============ Mi gym: rutina de Smart Fit + comida del día + pronóstico ============
    Todo vive en este aparato (localStorage 'gym-v1'). Un resumen cifrado se manda para que
    Claude lo revise (solo Claude tiene la llave para abrirlo). */
-const VER = '2026-12-21-a';
+const VER = '2026-12-21-b';
 const TOPIC = 'migym-k7q2xv9d4m8tz3wpa6';
-const K = 'gym-v1';
+const K = 'salud-gym';   /* empieza con salud- para que Mi salud lo pase a tu PC */
+const EMB = window.parent !== window;   /* dentro de Mi salud: usa tu peso, tu comida y tus datos de ahí */
+const sget = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const sput = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad = n => String(n).padStart(2, '0');
@@ -103,7 +111,7 @@ const fmt = n => Math.round(n).toLocaleString('es-MX');
 const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 let S = load();
-function load() { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } }
+function load() { try { return JSON.parse(localStorage.getItem(K)) || JSON.parse(localStorage.getItem('gym-v1')) || {}; } catch (e) { return {}; } }
 function save() { S.mod = Date.now(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} programaEnvio(); }
 const dia = k => { S.dias = S.dias || {}; return S.dias[k] = S.dias[k] || { e: {}, c: {} }; };
 const verDia = k => (S.dias && S.dias[k]) || { e: {}, c: {} };
@@ -216,7 +224,11 @@ const PROT_EXTRA = [['Proteína extra: atún', [['atun', 1]]], ['Proteína extra
 /* ================= PLAN (sano) ================= */
 const P = () => S.perfil;
 function pesoAct() { const e = pesosArr(); return e.length ? e[e.length - 1][1] : P().peso0; }
-function pesosArr() { return Object.entries(S.pesos || {}).sort((a, b) => a[0] < b[0] ? -1 : 1); }
+function pesosArr() {
+  const o = { ...(S.pesos || {}) };
+  for (const [t, v] of (sget('salud-peso') || [])) if (+v > 20) o[DK(new Date(+t))] = r1(+v);   /* lo de la pestaña Peso de Mi salud manda */
+  return Object.entries(o).sort((a, b) => a[0] < b[0] ? -1 : 1);
+}
 function plan() {
   const p = P(), w = pesoAct(), h = p.est / 100, imc = w / (h * h);
   const metaImc = Math.min(23, Math.max(19.5, p.metaImc || 20.5)), TW = r1(metaImc * h * h);
@@ -230,6 +242,7 @@ function plan() {
   kcal = Math.round(kcal / 10) * 10;
   const prot = Math.round(1.8 * Math.min(w, TW + 8));
   const ritmoPlan = modo === 'bajar' ? Math.max(0, (tdee - kcal) * 7 / 7700) : 0; // kg/semana
+  if (EMB && sget('salud-kcal-meta') !== kcal) sput('salud-kcal-meta', kcal);   /* misma meta en la pestaña Comida de Mi salud */
   return { w, h, imc, TW, metaImc, tdee, kcal, prot, modo, piso, ritmoPlan };
 }
 const semanaN = k => Math.max(0, Math.floor(diffD(P().inicio, k) / 7));
@@ -388,34 +401,39 @@ async function cifra(obj) {
   const aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
   const d = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, datos));
   const k = new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', aes)));
-  return JSON.stringify({ v: 1, app: 'mi-gym', z, k: b64(k), i: b64(iv), d: b64(d) });
+  return JSON.stringify({ v: 1, app: 'mi-gym', m: S.mod || Date.now(), z, k: b64(k), i: b64(iv), d: b64(d) });
 }
-let enviando = false;
-async function envia(forzar) {
-  if (!P() || enviando) return;
+let enviando = null;
+function envia(forzar) { if (enviando) return enviando; enviando = envia2(forzar).finally(() => { enviando = null; }); return enviando; }
+async function envia2(forzar) {
+  if (!P()) return;
   if (!forzar && S.env && Date.now() - S.env < 90000) { programaEnvio(); return; }
-  enviando = true;
   try {
     const body = await cifra(resumen());
     const r = await fetch(`https://ntfy.sh/${TOPIC}`, { method: 'PUT', body, keepalive: body.length < 60000 });
     if (r.ok) { S.env = Date.now(); try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} if (tab === 'datos') render(); }
-  } catch (e) {} finally { enviando = false; }
+  } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.mod && (!S.env || S.mod > S.env)) envia(true); });
 
 /* ================= INTERFAZ ================= */
 let tab = 'hoy', diaE = null, diaC = null;
-const TABS = [['hoy', '🏠', 'Hoy'], ['ent', '🏋️', 'Entreno'], ['com', '🍽️', 'Comida'], ['pro', '📈', 'Progreso'], ['datos', '⚙️', 'Datos']];
+const TABS = [['hoy', '🏠', 'Hoy'], ['ent', '🏋️', 'Entreno'], ['com', '🍽️', 'Menú'], ['pro', '📈', 'Progreso'], ['datos', '⚙️', 'Datos']];
 function render() {
   if (!P()) { $('tabs').classList.add('hide'); $('app').innerHTML = vOnboard(); return; }
-  $('tabs').classList.remove('hide');
-  $('tabs').innerHTML = TABS.map(([id, i, n]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><i>${i}</i>${n}</button>`).join('');
-  $('app').innerHTML = tab === 'hoy' ? vHoy() : tab === 'ent' ? vEnt() : tab === 'com' ? vCom() : tab === 'pro' ? vPro() : vDatos();
+  if (EMB) $('tabs').classList.add('hide'); else { $('tabs').classList.remove('hide'); $('tabs').innerHTML = TABS.map(([id, i, n]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><i>${i}</i>${n}</button>`).join(''); }
+  $('app').innerHTML = (EMB ? `<div class="sub">${TABS.map(([id, i, n]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}">${i} ${n}</button>`).join('')}</div>` : '') + (tab === 'hoy' ? vHoy() : tab === 'ent' ? vEnt() : tab === 'com' ? vCom() : tab === 'pro' ? vPro() : vDatos());
 }
 
+function deSalud() {   /* lo que ya pusiste en la pestaña Peso de Mi salud */
+  const P = sget('salud-peso') || [], o = {};
+  if (+sget('salud-edad')) o.edad = +sget('salud-edad'); if (+sget('salud-altura')) o.est = +sget('salud-altura');
+  if (sget('salud-sexo') === 'h' || sget('salud-sexo') === 'm') o.sexo = sget('salud-sexo'); if (P.length) o.peso0 = r1(+P[P.length - 1][1]);
+  return o;
+}
 function vOnboard() {
-  const p = S.borr || {};
-  return `<h1>Mi gym</h1><p class="mut" style="margin-bottom:14px">Tu rutina de Smart Fit y tu comida de cada día. Con estos datos armo tu plan.</p>
+  const p = S.borr || (S.borr = deSalud());
+  return `<h1>Mi gym</h1><p class="mut" style="margin-bottom:14px">Tu rutina de Smart Fit y tu comida de cada día. ${EMB ? 'Ya tomé lo que tenías en Mi salud; revisa y completa.' : 'Con estos datos armo tu plan.'}</p>
   <div class="card" style="display:grid;gap:12px">${formPerfil(p)}
   <button class="btn" data-a="guardaPerfil">Armar mi plan</button></div>`;
 }
@@ -587,6 +605,30 @@ function vDatos() {
   <p class="tip" style="text-align:center">Mi gym · ${VER}</p>`;
 }
 
+/* ================= JUNTO CON MI SALUD ================= */
+function aSalud(p, w) {
+  if (!EMB) return;
+  if (p) { sput('salud-edad', p.edad); sput('salud-altura', p.est); sput('salud-sexo', p.sexo); }
+  if (w) { const P = sget('salud-peso') || [], t = today(), u = P.length ? P[P.length - 1] : null;
+    if (u && DK(new Date(+u[0])) === t) u[1] = w; else P.push([Date.now(), w]); sput('salud-peso', P.slice(-400)); }
+}
+function anota(k, s, c) {   /* lo que marcas en el menú también cuenta en la pestaña Comida de Mi salud */
+  if (!EMB) return;
+  let L = sget('salud-comida') || [];
+  if (c.ts) { L = L.filter(x => x[0] !== c.ts); delete c.ts; }
+  let kc = null, n = null;
+  if (c.otro != null) { kc = c.otro; n = 'Otra cosa en ' + (SLOTS.find(x => x[0] === s) || [0, 'comida'])[1].toLowerCase(); }
+  else if (c.ok) { const m = menuDe(k).find(x => x.s === s); if (m) { kc = Math.round(m.kcal); n = 'Mi gym: ' + m.n; } }
+  if (kc != null) { let ts = k === today() ? Date.now() : PD(k).getTime(); while (L.some(x => x[0] === ts)) ts++; L.push([ts, kc, n, 1]); c.ts = ts; }
+  sput('salud-comida', L);
+}
+window.addEventListener('storage', e => {   /* llegó algo de tu PC o de otra pestaña de Mi salud */
+  if (![K, 'salud-peso', 'salud-edad', 'salud-altura', 'salud-sexo'].includes(e.key)) return;
+  if (e.key === K) S = load();
+  if (!(document.activeElement && document.activeElement.tagName === 'INPUT')) render();
+});
+if (EMB) document.body.classList.add('emb');
+
 /* ================= ACCIONES ================= */
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-a],[data-tab]'); if (!b) return;
@@ -599,8 +641,8 @@ document.addEventListener('click', ev => {
     case 'fDia': { keepForm(); const o = formObj(), d = +v; o.dias = o.dias || [1, 2, 3, 4, 5]; o.dias = o.dias.includes(d) ? o.dias.filter(x => x !== d) : [...o.dias, d].sort(); render(); break; }
     case 'fNo': { keepForm(); const o = formObj(); o.no = o.no || []; o.no = o.no.includes(v) ? o.no.filter(x => x !== v) : [...o.no, v]; render(); break; }
     case 'guardaPerfil': { const p = leeForm(S.borr || {}), e = valida(p); if (e) return alert(e);
-      p.metaImc = 20.5; p.inicio = today(); S.perfil = p; S.pesos = { [today()]: p.peso0 }; if (p.cint0) S.cint = { [today()]: p.cint0 }; delete S.borr; save(); envia(true); render(); break; }
-    case 'guardaDatos': { const p = leeForm(S.edit || P()), e = valida(p); if (e) return alert(e); p.metaImc = +$('fImc').value; S.perfil = p; S.edit = null; save(); render(); alert('Listo. Tu plan se actualizó.'); break; }
+      const ya = deSalud().peso0 === r1(p.peso0); p.metaImc = 20.5; p.inicio = today(); S.perfil = p; S.pesos = ya ? {} : { [today()]: p.peso0 }; if (p.cint0) S.cint = { [today()]: p.cint0 }; delete S.borr; aSalud(p, ya ? null : p.peso0); save(); envia(true); render(); break; }
+    case 'guardaDatos': { const p = leeForm(S.edit || P()), e = valida(p); if (e) return alert(e); p.metaImc = +$('fImc').value; S.perfil = p; S.edit = null; aSalud(p, null); save(); render(); alert('Listo. Tu plan se actualizó.'); break; }
     case 'ir': tab = v; render(); scrollTo(0, 0); break;
     case 'diaE': diaE = addD(diaE || today(), +v); render(); break;
     case 'diaC': diaC = addD(diaC || today(), +v); render(); break;
@@ -613,11 +655,11 @@ document.addEventListener('click', ev => {
     case 'fin': { const d = dia(k); d.e.ses = b.dataset.ses; d.e.done = !d.e.done; save(); render(); break; }
     case 'desc': { const d = dia(k); d.e.desc = !d.e.desc; save(); render(); break; }
     case 'extra': { const d = dia(k); d.e.extra = true; save(); render(); break; }
-    case 'comi': { const c = (dia(k).c[b.dataset.s] = dia(k).c[b.dataset.s] || {}); c.ok = !c.ok; if (c.ok) delete c.otro; save(); render(); break; }
-    case 'cambia': { const c = (dia(k).c[b.dataset.s] = dia(k).c[b.dataset.s] || {}); c.op = (c.op || 0) + 1; c.ok = false; save(); render(); break; }
-    case 'otro': { const c = (dia(k).c[b.dataset.s] = dia(k).c[b.dataset.s] || {}); if (c.otro === +v) delete c.otro; else { c.otro = +v; c.ok = false; } save(); render(); break; }
+    case 'comi': { const c = (dia(k).c[b.dataset.s] = dia(k).c[b.dataset.s] || {}); c.ok = !c.ok; if (c.ok) delete c.otro; anota(k, b.dataset.s, c); save(); render(); break; }
+    case 'cambia': { const c = (dia(k).c[b.dataset.s] = dia(k).c[b.dataset.s] || {}); c.op = (c.op || 0) + 1; c.ok = false; anota(k, b.dataset.s, c); save(); render(); break; }
+    case 'otro': { const c = (dia(k).c[b.dataset.s] = dia(k).c[b.dataset.s] || {}); if (c.otro === +v) delete c.otro; else { c.otro = +v; c.ok = false; } anota(k, b.dataset.s, c); save(); render(); break; }
     case 'guardaPeso': { const w = +$('pPeso').value, ci = +$('pCint').value, t = today();
-      if (w) { if (w < 35 || w > 250) return alert('Revisa tu peso.'); S.pesos = S.pesos || {}; S.pesos[t] = r1(w); }
+      if (w) { if (w < 35 || w > 250) return alert('Revisa tu peso.'); S.pesos = S.pesos || {}; S.pesos[t] = r1(w); aSalud(null, r1(w)); }
       if (ci) { S.cint = S.cint || {}; S.cint[t] = ci; } if (!w && !ci) return; save(); render(); break; }
     case 'enviar': envia(true).then(() => alert(S.env && Date.now() - S.env < 10000 ? 'Mandado.' : 'No se pudo mandar. Revisa tu internet.')); break;
   }
