@@ -110,10 +110,30 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 #gcard .tst b{font-size:24px}
 #gcard .dlg{font-size:13px;padding:0 6px}
 #hDet{margin-top:0}
+/* días: 7 atrás, hoy y 7 adelante */
+.dnv{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
+.dnv>button{width:44px;height:44px;min-height:0;border-radius:50%;padding:0;font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;background:var(--line);color:var(--ink)}
+.dnv>button:disabled{opacity:.25}
+.dnv>div{text-align:center;line-height:1.15}
+.dnv>div b{display:block;font-size:20px;font-weight:900}
+.dnv>div small{font-size:13px;color:var(--mut);font-weight:700}
+.dnv>div em{font-style:normal;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:6px;background:var(--line);color:var(--ink)}
+.dnv>div em.fut{background:#5b3a9e;color:#fff}
+.dst{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}
+.dst::-webkit-scrollbar{display:none}
+.dst button{flex:0 0 44px;min-height:0;display:grid;justify-items:center;gap:3px;padding:6px 0;border-radius:14px;background:none;border:1.5px solid transparent;color:var(--mut);font:700 11px Outfit,system-ui}
+.dst button i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900}
+.dst button.fut i{outline:1.5px solid rgba(177,76,255,.75);outline-offset:2px}
+.dst button.hoy{color:var(--ink)}
+.dst button.hoy small::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:var(--uv);margin:2px auto 0}
+.dst button.on{background:rgba(177,76,255,.16);border-color:var(--uv);color:var(--ink)}
+#uvNav{display:grid;gap:8px;padding:0 6px}
+#cNav{display:grid;gap:8px;margin:0 0 12px}
 </style>
 <section>
   <h2>Tu día y el UV</h2>
   <div class="card" id="gcard">
+    <div id="uvNav"></div>
     <div class="tdh"><h3 id="dayT"></h3><span class="vch" id="hVch"></span></div>
     <div class="tst" id="hSt"></div>
     <div id="read"></div>
@@ -147,6 +167,7 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 </style>
 <section id="calorSec">
   <h2>Calor</h2>
+  <div id="cNav"></div>
   <div class="card" id="cCard"><p class="mut" style="margin:0">Cargando la temperatura de donde estás…</p></div>
 </section>
 
@@ -401,6 +422,29 @@ function sumDay(k) {
   return { m, pt, a, b, r: a == null ? 0 : Math.round((b - a) / 60000) };
 }
 
+/* ---------- días: 7 atrás (historial), hoy y 7 adelante (pronóstico) con flechitas ---------- */
+const LETRA = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+function navDias(id, ks, k, pill) {
+  const t = today(), i = ks.indexOf(k), d = new Date(k0(k)), dif = Math.round((k0(k) - k0(t)) / 864e5);
+  const nom = dif === 0 ? 'Hoy' : dif === 1 ? 'Mañana' : dif === -1 ? 'Ayer' : DIAS[d.getDay()];
+  const tag = dif > 0 ? '<em class="fut">Pronóstico</em>' : dif < 0 ? '<em>Historial</em>' : '';
+  let h = `<div class="dnv"><button data-nd="${id}" data-k="${ks[i - 1] || ''}" aria-label="Día anterior"${i > 0 ? '' : ' disabled'}>‹</button><div><b>${nom}</b><small>${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}</small>${tag}</div><button data-nd="${id}" data-k="${ks[i + 1] || ''}" aria-label="Día siguiente"${i >= 0 && i < ks.length - 1 ? '' : ' disabled'}>›</button></div><div class="dst" data-st="${id}">`;
+  for (const q of ks) {
+    const p = pill(q) || {}, dq = new Date(k0(q));
+    h += `<button data-nd="${id}" data-k="${q}" class="${q === k ? 'on ' : ''}${q === t ? 'hoy ' : ''}${q > t ? 'fut' : ''}" aria-label="${fecha(q)}"><small>${q === t ? 'Hoy' : LETRA[dq.getDay()]}</small><i style="background:${p.c || 'var(--line)'};color:${p.t || '#fff'}">${p.v ?? '–'}</i><span>${dq.getDate()}</span></button>`;
+  }
+  return h + '</div>';
+}
+/* deja el día elegido a la vista en la tira, sin mover la página */
+function centraTira(id) { const st = document.querySelector(`[data-st="${id}"]`), b = st?.querySelector('.on'); if (st && b) st.scrollLeft = b.offsetLeft - st.clientWidth / 2 + b.offsetWidth / 2; }
+const NAVD = {};
+document.addEventListener('click', e => { const b = e.target.closest('button[data-nd]'); if (!b || b.disabled || !b.dataset.k) return; const f = NAVD[b.dataset.nd]; if (f) f(Math.round((k0(b.dataset.k) - k0(today())) / 864e5)); });
+let uvOff = 0;
+const uvDias = () => { const t = today(), o = []; for (let n = -7; n <= 7; n++) { const k = addDay(t, n); if (hasDay(k)) o.push(k); } return o; };
+NAVD.uv = n => { uvOff = n; drawHome(); };
+/* Mi salud avisa al entrar a la pestaña: vuelve a hoy */
+window.addEventListener('mi-hoy', () => { uvOff = 0; drawHome(); });
+
 /* ---------- arriba ---------- */
 function hero() {
   const now = Date.now(), t = today(), D = data.d[t];
@@ -433,11 +477,21 @@ tick(); setInterval(tick, 1000);
 /* ---------- inicio: tu día de HOY sobre el UV, grande y en vivo. A las 12 de la noche cambia solo al día nuevo ---------- */
 function drawHome() {
   if (!data) return;
-  if (sel !== today()) { sel = today(); homeF.cur = null; homeF.show = false; }
-  const k = sel, y = nivel(k), e = expo[k];
+  const t = today(), ks = uvDias(); let k = addDay(t, uvOff); if (!ks.includes(k)) { uvOff = 0; k = t; }
+  if (sel !== k) { sel = k; homeF.cur = null; homeF.show = false; }
+  const y = nivel(k), e = expo[k], fut = k > t;
+  $('uvNav').innerHTML = navDias('uv', ks, k, q => { const m = sumDay(q).m, c = cat(m); return { v: m >= 9.95 ? Math.round(m) : m.toFixed(1), c: c.c, t: c.t }; }); centraTira('uv');
   $('dayT').textContent = fecha(k);
-  const v = $('hVch'); v.textContent = y ? KC[y][1] : 'Todavía sin sol'; v.style.background = y ? KC[y][0] : 'var(--line)'; v.style.color = y === 2 ? '#2a1600' : '#fff';
-  $('hSt').innerHTML = `<span><b>${e ? Math.round(e.s / 60) : 0} min</b><small>Al sol caminando</small></span><span><b>${Math.round(dosis(k) * 100)}%</b><small>Dosis del día</small></span><span><b>${hasDay(k) ? sumDay(k).m.toFixed(1) : '–'}</b><small>UV máximo del día</small></span>`;
+  const v = $('hVch');
+  if (fut) {
+    const S = sumDay(k), c = cat(S.m);
+    v.textContent = 'UV ' + c.n.toLowerCase(); v.style.background = c.c; v.style.color = c.t;
+    $('hSt').innerHTML = `<span><b>${S.m.toFixed(1)}</b><small>UV máximo</small></span><span><b>${S.pt ? ft(S.pt) : '–'}</b><small>Hora del máximo</small></span><span><b>${S.r ? hmin(S.r) : '0'}</b><small>Con riesgo (UV 3+)</small></span>`;
+  } else {
+    v.textContent = y ? KC[y][1] : k === t ? 'Todavía sin sol' : 'Sin registro'; v.style.background = y ? KC[y][0] : 'var(--line)'; v.style.color = y === 2 ? '#2a1600' : '#fff';
+    $('hSt').innerHTML = `<span><b>${e ? Math.round(e.s / 60) : 0} min</b><small>Al sol caminando</small></span><span><b>${Math.round(dosis(k) * 100)}%</b><small>Dosis del día</small></span><span><b>${hasDay(k) ? sumDay(k).m.toFixed(1) : '–'}</b><small>UV máximo del día</small></span>`;
+  }
+  $('hDet').hidden = fut; $('hDet').textContent = k === t ? 'Ver los tramos de hoy' : 'Ver los tramos de ese día';
   homeF.draw(k, k);
 }
 
@@ -1017,7 +1071,7 @@ const homeF = Fused('h', 'ch', 'read', { H: 720, SB: 74, L: 34, T: 40, B: 30, f:
 const dayF = Fused('d', 'dch', 'dread', { H: 360, SB: 46, L: 30, T: 30, B: 26, f: 1, rich: false });
 function dayChart(k) { dayF.draw(k, k + '|' + (dayF.opened || 0)); }
 $('hLg').innerHTML = LEYENDA;
-$('hDet').addEventListener('click', () => { tSel = today(); dayF.cur = null; dayF.show = false; dayF.opened = Date.now(); tan(); try { if (!$('tsh').open) $('tsh').showModal(); } catch (er) {} $('tsh').scrollTop = 0; });
+$('hDet').addEventListener('click', () => { tSel = sel; dayF.cur = null; dayF.show = false; dayF.opened = Date.now(); tan(); try { if (!$('tsh').open) $('tsh').showModal(); } catch (er) {} $('tsh').scrollTop = 0; });
 { const svg = $('ch'); let lw = 0; new ResizeObserver(() => { const w = svg.clientWidth; if (w && w !== lw) { lw = w; drawHome(); } }).observe(svg); }
 /* el inicio se va llenando solo; al pasar las 12 de la noche empieza el día nuevo */
 setInterval(() => { if (!document.hidden) drawHome(); }, 30000);
@@ -1054,11 +1108,13 @@ async function load(force) {
   const byMove = !force && fetchedPos && moved >= 200;
   load.busy = true;
   try {
-    const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&minutely_15=uv_index&daily=sunrise,sunset&timezone=auto&past_days=31&forecast_days=3`;
+    const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&minutely_15=uv_index&hourly=uv_index&daily=sunrise,sunset&timezone=auto&past_days=31&forecast_days=8`;
     const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q, { cache: 'no-store' }); if (!r.ok) throw 0;
     const j = await r.json(), m = j.minutely_15, d = {};
     j.daily.time.forEach((k, i) => { d[k] = { sr: lt(j.daily.sunrise[i]), ss: lt(j.daily.sunset[i]) }; });
-    data = { q0: lt(m.time[0]), st: 900000, u: m.uv_index.map(v => v ?? 0), d };
+    const hU = new Map(); (j.hourly?.time || []).forEach((x, i) => { if (j.hourly.uv_index[i] != null) hU.set(lt(x), j.hourly.uv_index[i]); });
+    const porHora = t => { const a = Math.floor(t / 36e5) * 36e5, ua = hU.get(a), ub = hU.get(a + 36e5); return ua == null ? null : ub == null ? ua : ua + (ub - ua) * (t - a) / 36e5; };
+    data = { q0: lt(m.time[0]), st: 900000, u: m.uv_index.map((v, i) => v ?? porHora(lt(m.time[i])) ?? 0), d };
     fetchedAt = Date.now(); fetchedPos = { ...pos }; put('sol-data5', data); load.moved = byMove;
     fondoAplicar(); hero(); drawHome(); lists(); exposure(); tan(); fondoUI();
   } catch (e) { $('upd').textContent = data ? 'Sin internet' : ''; if (!data) $('upd').textContent = 'Sin internet'; render(); }
@@ -1157,42 +1213,57 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   const cNiv = ['Sin riesgo', 'Precaución', 'Riesgo'], cNivC = ['#4eb400', '#f2a900', '#e0332e'];
   const hL = h => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
   const hC = h => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
+  let cOff = 0;
   async function calorLoad(force) {
     const movido = cPos ? Math.hypot(pos.lat - cPos.lat, pos.lon - cPos.lon) > .003 : true;
     if (!force && !movido && Date.now() - cAt < 15 * 60000) return;
     cAt = Date.now();
     try {
-      const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&timezone=auto&forecast_days=1&current=temperature_2m,apparent_temperature,relative_humidity_2m&hourly=apparent_temperature&daily=temperature_2m_max,temperature_2m_min`;
+      const q = `latitude=${pos.lat.toFixed(4)}&longitude=${pos.lon.toFixed(4)}&timezone=auto&past_days=7&forecast_days=8&current=temperature_2m,apparent_temperature,relative_humidity_2m&hourly=apparent_temperature,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min`;
       const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q, { cache: 'no-store' }); if (!r.ok) throw 0;
       cJ = await r.json(); cPos = { lat: pos.lat, lon: pos.lon };
     } catch (e) { if (!cJ) { $('cCard').innerHTML = '<p class="mut" style="margin:0">Sin internet: no pude traer la temperatura.</p>'; return; } }
     calorDraw();
   }
+  /* sensación de cada hora de un día (24 lugares) */
+  function horasDe(k) {
+    const hs = Array.from({ length: 24 }, () => null), hu = Array.from({ length: 24 }, () => null), H = cJ.hourly || {};
+    (H.time || []).forEach((x, i) => { if (x.slice(0, 10) !== k) return; const h = +x.slice(11, 13); if (H.apparent_temperature?.[i] != null) hs[h] = H.apparent_temperature[i]; if (H.relative_humidity_2m?.[i] != null) hu[h] = H.relative_humidity_2m[i]; });
+    return [hs, hu];
+  }
+  const maxDe = k => { const v = horasDe(k)[0].filter(x => x != null); return v.length ? Math.max(...v) : null; };
+  const cDias = () => { const t = today(), o = []; for (let n = -7; n <= 7; n++) { const k = addDay(t, n); if (cJ?.hourly && horasDe(k)[0].filter(x => x != null).length >= 20) o.push(k); } return o; };
+  NAVD.calor = n => { cOff = n; cSel = null; calorDraw(); };
+  window.addEventListener('mi-hoy', () => { cOff = 0; cSel = null; calorDraw(); });
   function calorDraw() {
     if (!cJ?.current) return;
-    const c = cJ.current, t = c.apparent_temperature, l = cLv(t), hn = new Date().getHours();
-    const hs = Array.from({ length: 24 }, () => null);
-    (cJ.hourly?.time || []).forEach((x, i) => { const d = new Date(lt(x)); if (d.toDateString() === new Date().toDateString() && cJ.hourly.apparent_temperature[i] != null) hs[d.getHours()] = cJ.hourly.apparent_temperature[i]; });
-    const mx = cJ.daily?.temperature_2m_max?.[0], mn = cJ.daily?.temperature_2m_min?.[0], hum = c.relative_humidity_2m, frio = t < 10, seco = hum < 30;
-    const W = 480, H = 180, top = 22, bot = 22, ch = H - top - bot, bw = W / 24, tope = Math.max(36, ...hs.filter(v => v != null)), y = v => top + ch - Math.max(0, v) / tope * ch;
+    const tk = today(), ks = cDias(); let k = addDay(tk, cOff); if (!ks.includes(k)) { cOff = 0; k = tk; }
+    const hoy = k === tk, fut = k > tk, c = cJ.current, hn = new Date().getHours(), [hs, hu] = horasDe(k);
     let iMax = -1; hs.forEach((v, h) => { if (v != null && (iMax < 0 || v > hs[iMax])) iMax = h; });
+    const t = hoy ? c.apparent_temperature : hs[iMax] ?? 0, l = cLv(t);
+    const di = (cJ.daily?.time || []).indexOf(k), mx = cJ.daily?.temperature_2m_max?.[di], mn = cJ.daily?.temperature_2m_min?.[di];
+    const huV = hu.filter(x => x != null), hum = hoy ? c.relative_humidity_2m : huV.length ? Math.round(huV.reduce((a, b) => a + b, 0) / huV.length) : null, frio = t < 10, seco = hum != null && hum < 30;
+    $('cNav').innerHTML = navDias('calor', ks, k, q => { const m = maxDe(q); return m == null ? null : { v: Math.round(m) + '°', c: cCol(m), t: '#fff' }; }); centraTira('calor');
+    const W = 480, H = 180, top = 22, bot = 22, ch = H - top - bot, bw = W / 24, tope = Math.max(36, ...hs.filter(v => v != null)), y = v => top + ch - Math.max(0, v) / tope * ch;
+    const base = hoy ? hn : iMax;
     const graf = () => {
-      const sel = cSel ?? hn;
+      const sel = cSel ?? base;
       let g = `<line x1="0" x2="${W}" y1="${y(27)}" y2="${y(27)}" stroke="#f2a900" stroke-dasharray="5 5" stroke-width="1.5"/><text x="${W - 4}" y="${y(27) - 5}" text-anchor="end">27° precaución</text>`;
       hs.forEach((v, h) => { if (v == null) return; const x = h * bw + 2, yy = y(v);
-        g += `<rect x="${x}" y="${yy}" width="${bw - 4}" height="${top + ch - yy}" rx="3" fill="${cCol(v)}" opacity="${h === sel ? 1 : h < hn ? .45 : .8}"${h === sel ? ' stroke="var(--ink)" stroke-width="2"' : ''}/>`;
+        g += `<rect x="${x}" y="${yy}" width="${bw - 4}" height="${top + ch - yy}" rx="3" fill="${cCol(v)}" opacity="${h === sel ? 1 : hoy && h < hn ? .45 : .8}"${h === sel ? ' stroke="var(--ink)" stroke-width="2"' : ''}${fut ? ' stroke-dasharray="3 3"' : ''}/>`;
         if (h === sel || (h === iMax && Math.abs(iMax - sel) > 1)) g += `<text class="cv" x="${x + (bw - 4) / 2}" y="${yy - 6}" text-anchor="middle">${Math.round(v)}°</text>`; });
       for (let h = 0; h < 24; h += 3) g += `<text x="${h * bw + bw / 2}" y="${H - 5}" text-anchor="middle">${hC(h)}</text>`;
-      return [g, hs[sel] != null ? `${sel === hn ? 'Ahora' : hL(sel)} · se siente <b>${Math.round(hs[sel])}°</b> · ${cNiv[cLv(hs[sel])]}` : ''];
+      return [g, hs[sel] != null ? `${hoy && sel === hn ? 'Ahora' : hL(sel)} · ${fut ? 'se va a sentir' : hoy && sel < hn || !hoy ? 'se sintió' : 'se siente'} <b>${Math.round(hs[sel])}°</b> · ${cNiv[cLv(hs[sel])]}` : ''];
     };
     const [g, rd] = graf();
-    const fis = l ? 'Con calor sudas más: más grasa en la cara y más brotes. Lávate la cara al llegar y usa bloqueador ligero que no tape poros.' : frio || seco ? `El ${frio ? 'frío' : 'aire'} ${seco ? 'seco ' : ''}reseca piel y labios: usa crema humectante y bálsamo de labios.` : 'Temperatura cómoda: tu piel no sufre por el clima hoy.';
+    const fis = l ? 'Con calor sudas más: más grasa en la cara y más brotes. Lávate la cara al llegar y usa bloqueador ligero que no tape poros.' : frio || seco ? `El ${frio ? 'frío' : 'aire'} ${seco ? 'seco ' : ''}reseca piel y labios: usa crema humectante y bálsamo de labios.` : 'Temperatura cómoda: tu piel no sufre por el clima ese día.';
     const sal = l === 2 ? 'Riesgo de deshidratación y golpe de calor: toma agua seguido, busca sombra y evita esfuerzo fuerte al mediodía.' : l ? 'Toma agua seguido aunque no tengas sed.' : frio ? 'Abrígate al salir; el cambio brusco de temperatura baja las defensas.' : 'Sin riesgo por calor. Toma agua normal durante el día.';
     const yo = t >= 41 ? 3 : l;
-    $('cCard').innerHTML = `<div class="chd"><div id="cGr">${Math.round(t)}°<em>se siente · ${Math.round(c.temperature_2m)}° real</em></div><span id="cChip" style="background:${cNivC[l]}">${cNiv[l]}</span></div>
-      <p class="mut" style="margin:6px 0 0">${mn != null ? `Hoy de ${Math.round(mn)}° a ${Math.round(mx)}° · ` : ''}humedad ${hum}%</p>
+    const sub = hoy ? `se siente · ${Math.round(c.temperature_2m)}° real` : fut ? 'máximo que se va a sentir' : 'máximo que se sintió';
+    $('cCard').innerHTML = `<div class="chd"><div id="cGr">${Math.round(t)}°<em>${sub}</em></div><span id="cChip" style="background:${cNivC[l]}">${cNiv[l]}</span></div>
+      <p class="mut" style="margin:6px 0 0">${mn != null ? `${hoy ? 'Hoy' : 'Ese día'} de ${Math.round(mn)}° a ${Math.round(mx)}°` : ''}${hum != null ? `${mn != null ? ' · ' : ''}humedad ${hum}%` : ''}</p>
       <div id="cRd">${rd}</div>
-      <svg id="cCh" viewBox="0 0 ${W} ${H}" aria-label="Sensación térmica de hoy por hora: toca o arrastra para ver cada hora">${g}</svg>
+      <svg id="cCh" viewBox="0 0 ${W} ${H}" aria-label="Sensación térmica por hora: toca o arrastra para ver cada hora">${g}</svg>
       <div class="cleg"><span><i style="background:#5ea2ff"></i>Frío</span><span><i style="background:#4eb400"></i>Agradable</span><span><i style="background:#f2a900"></i>Calor</span><span><i style="background:#e0332e"></i>Mucho calor</span></div>
       <div class="ctips"><div style="--c:${cNivC[l]}"><h3>Para tu físico</h3><p>${fis}</p></div><div style="--c:${cNivC[l]}"><h3>Para tu salud</h3><p>${sal}</p></div></div>
       <div class="cesc">${[[0, 'Menos de 27°', 'Sin riesgo'], [1, '27° a 31°', 'Precaución'], [2, '32° a 40°', 'Riesgo'], [2, '41° o más', 'Peligro']].map(([n, r, x], i) => `<div class="${i === yo ? 'yo' : ''}"><i style="background:${cNivC[n]}"></i><span>${r}</span><small class="mut">${x}</small></div>`).join('')}</div>
