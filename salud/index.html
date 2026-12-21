@@ -192,7 +192,7 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .hoyBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--ink);text-transform:none}
 .cBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px}
 .ajNota{margin:-2px 0 0;font-size:13px;color:var(--mut);font-weight:600}.ajNota b{color:var(--ink)}
-.med .c em.dn{font-style:normal;font-size:18px;font-weight:800;color:var(--c);margin-bottom:4px}
+.med .c em.dn{font-style:normal;font-size:18px;font-weight:800;color:#c48bff;margin-bottom:4px}
 .diaRes{margin:-4px 0 0;font-size:16px;font-weight:700;color:var(--mut)}.diaRes b{color:var(--ink)}
 #v-caminar>#ajC{width:100%}
 .ajBox{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 16px 10px;margin:0 0 12px}
@@ -1627,7 +1627,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-21-cc';
+const VER = '2026-12-21-cd';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
