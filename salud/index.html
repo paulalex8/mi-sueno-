@@ -631,8 +631,10 @@ function pintaInforme() {
   } else if (i === 1) {
     const top = Math.max(M, ...S.dias.map(d => d.p)) * 1.08;
     const bars = S.dias.map((d, j) => `<div><span class="${d.p >= M ? '' : 'lo'}" style="height:${Math.max(8, d.p / top * 170).toFixed(0)}px;animation-delay:${j * 60}ms">${d.p >= M ? '★' : ''}</span><small>${LETRA[new Date(k0(d.k)).getDay()]}</small></div>`).join('');
-    const dif = S.finde > 0 ? Math.round((S.entre / S.finde - 1) * 100) : null;
-    const frase = dif == null ? (S.entre > 0 ? 'El fin de semana casi no caminaste 😅' : '') : Math.abs(dif) < 10 ? 'Caminaste parejo toda la semana 👌' : dif > 0 ? `Entre semana caminas más: <b>${dif}%</b> más que el fin de semana` : `El fin de semana caminas más: <b>${Math.round((S.finde / S.entre - 1) * 100) || 0}%</b> más que entre semana`;
+    let frase = '';
+    if (S.entre > 0 && S.finde > 0) { const d = S.entre / S.finde - 1; frase = Math.abs(d) < .1 ? 'Caminaste parejo toda la semana 👌' : d > 0 ? `Entre semana caminas más: <b>${Math.round(d * 100)}%</b> más que el fin de semana 👏` : `El fin de semana caminas más: <b>${Math.round((S.finde / S.entre - 1) * 100)}%</b> más que entre semana 👏`; }
+    else if (S.entre > 0) frase = 'El fin de semana casi no caminaste 😅';
+    else if (S.finde > 0) frase = 'Casi todo lo caminaste el fin de semana 🚶';
     main = `<div class="iBig">${num(S.pasos)}</div><div class="iSub">pasos</div><div class="iBars"><i class="iMeta" style="bottom:${(25 + M / top * 170).toFixed(0)}px"></i>${bars}</div><p class="iTxt">${frase}</p>`;
   } else if (i === 2) {
     const fila = (ic, v, u, d, fmt) => { const ok = d == null ? null : d >= 0; return `<div><span>${ic} <b>${v}</b> <small>${u}</small></span>${d == null ? '<em style="color:var(--mut)">–</em>' : `<em style="color:${ok ? '#9fe870' : '#ff8a86'}">${ok ? '+' : '−'}${fmt(Math.abs(d))}</em><i style="background:${ok ? '#9fe870' : '#ff8a86'}">${ok ? '↗' : '↘'}</i>`}</div>`; };
@@ -994,9 +996,12 @@ function ligaHero() {
   $('cHero').querySelectorAll('.dot').forEach(d => d.classList.add('ya'));
 }
 /* en vivo: círculo, pasos, km, calorías y la ruta del mapa, sin volver a armar toda la pestaña */
-let vivoT = 0, vivoPend = 0;
+let vivoT = 0, vivoPend = 0, dedo = 0;
+document.addEventListener('pointerdown', () => { dedo = Date.now(); }, true);
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { dedo = 0; }, true);
 function vivoCaminar() {
   if (tab !== 'caminar' || !$('cHero')) return;
+  if (dedo && Date.now() - dedo < 8000 && !ajTmp) { if (!vivoPend) vivoPend = setTimeout(() => { vivoPend = 0; vivoCaminar(); }, 700); return; }
   const ahora = Date.now(); if (ahora - vivoT < 2500) { if (!vivoPend) vivoPend = setTimeout(() => { vivoPend = 0; vivoCaminar(); }, 2600); return; }
   vivoT = ahora;
   if ($('psh').open && pSel === today()) { pDia(); dibujaDia(); }
@@ -1758,7 +1763,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-21-ce';
+const VER = '2026-12-21-cf';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
