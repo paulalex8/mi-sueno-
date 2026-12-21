@@ -20,6 +20,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key><string>Mi salud usa tu ubicación para saber si estás en casa, en la calle al sol o en auto, y para dibujar tu ruta.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key><string>Elige "Siempre" para que Mi salud siga midiendo tu sol, tu ruta y tus pasos aunque la pantalla esté bloqueada.</string>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key><dict><key>MiSalud</key><string>Mi salud necesita tu ubicación exacta para dibujar tu ruta y saber si estás en casa sin margen de error.</string></dict>
+	<key>NSCameraUsageDescription</key><string>Mi salud usa la cámara solo cuando tú tomas una foto de tu comida para anotar sus calorías.</string>
 	<key>NSMotionUsageDescription</key><string>Mi salud usa el sensor de movimiento para contar tus pasos y saber si caminas, vas en auto o estás quieto.</string>
 	<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.paulalex8.misalud</string><key>CFBundleURLSchemes</key><array><string>misalud</string></array></dict></array>
 </dict>

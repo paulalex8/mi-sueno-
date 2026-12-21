@@ -56,6 +56,7 @@ jobs:
           priv = {
             "NSLocationWhenInUseUsageDescription": "Mi salud usa tu ubicación para saber si estás en casa, en la calle al sol o en auto, y para dibujar tu ruta.",
             "NSLocationAlwaysAndWhenInUseUsageDescription": "Elige \"Siempre\" para que Mi salud siga midiendo tu sol, tu ruta y tus pasos aunque la pantalla esté bloqueada.",
+            "NSCameraUsageDescription": "Mi salud usa la cámara solo cuando tú tomas una foto de tu comida para anotar sus calorías.",
             "NSMotionUsageDescription": "Mi salud usa el sensor de movimiento para contar tus pasos y saber si caminas, vas en auto o estás quieto.",
             "NSLocationTemporaryUsageDescriptionDictionary": "Mi salud necesita tu ubicación exacta para dibujar tu ruta y saber si estás en casa sin margen de error."}
           src = {"name": "Apps de Paul", "identifier": "com.paulalex8.fuente", "subtitle": "Mi salud",

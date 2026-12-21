@@ -254,6 +254,22 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .ws{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px}
 .ws b{display:block;font-size:18px;font-weight:800;line-height:1.2;white-space:nowrap}
 .ws span{font-size:12.5px;color:var(--mut)}
+/* comida, agua, tendencias, alertas */
+.fotoB{cursor:pointer;margin-top:4px}
+.fPrev{display:flex;gap:12px;align-items:center;margin-top:10px;background:var(--card2);border-radius:14px;padding:8px}
+.fPrev img{width:84px;height:84px;object-fit:cover;border-radius:12px;flex:none}.fPrev p{font-size:13px;color:var(--mut)}
+.lst img.th{width:40px;height:40px;object-fit:cover;border-radius:10px;flex:none}
+.qty{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}.qty small{color:var(--mut);font-weight:700;margin-right:4px}
+.qty button{min-width:44px;height:38px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-weight:800;padding:0 12px}
+.qty button.on{background:#f6f1ff;color:#120a22;border-color:#f6f1ff}
+.hora{border-left:5px solid var(--c)}
+.alr{display:grid;gap:8px}
+.alr button{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:start}
+.alr button i{font-style:normal;font-size:22px}.alr button span{flex:1;display:grid;line-height:1.25}.alr button small{color:var(--mut);font-size:12px}
+.alr button em{width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.alr button em::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.alr button.on em{background:var(--uv)}.alr button.on em::after{left:21px}
+.infBtn:disabled{opacity:.4}
 /* ===== versión de PC (pantalla ancha): menú a la izquierda y contenido en columnas ===== */
 .marca{display:none}
 @media (min-width:960px){
@@ -312,6 +328,9 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   <section class="view nat" id="v-peso"></section>
   <section class="view nat" id="v-cafe"></section>
   <section class="view nat" id="v-sentado"></section>
+  <section class="view nat" id="v-comida"></section>
+  <section class="view nat" id="v-agua"></section>
+  <section class="view nat" id="v-tend"></section>
 </main>
 <nav id="tabs" aria-label="Secciones"></nav>
 <dialog id="psh" aria-label="Detalle del día"><div class="shh"><button id="pshX" aria-label="Regresar a Caminar">‹ Caminar</button><b>Tu día</b><span></span></div><div id="pday"></div></dialog>
@@ -383,7 +402,7 @@ const pasosDia = k => Math.max(pasosMin(k).reduce((a, v) => a + v, 0), vivoN(k))
 const hayPasos = () => fondo().p.length > 0;
 
 /* ================= pestañas ================= */
-const TABS = [['panel', '📊', 'Panel'], ['sueno', '🌙', 'Sueño'], ['sol', '☀️', 'Rayos UV'], ['caminar', '👟', 'Caminar'], ['aire', '🌫️', 'Aire'], ['calor', '🌡️', 'Calor'], ['peso', '⚖️', 'Peso'], ['cafe', '☕', 'Cafeína'], ['sentado', '🪑', 'Sentado']];
+const TABS = [['panel', '📊', 'Panel'], ['sueno', '🌙', 'Sueño'], ['sol', '☀️', 'Rayos UV'], ['caminar', '👟', 'Caminar'], ['comida', '🍽️', 'Comida'], ['agua', '💧', 'Agua'], ['peso', '⚖️', 'Peso'], ['aire', '🌫️', 'Aire'], ['calor', '🌡️', 'Calor'], ['cafe', '☕', 'Cafeína'], ['sentado', '🪑', 'Sentado'], ['tend', '📈', 'Tendencias']];
 let tab = get('salud-tab') || 'panel'; { const q = new URLSearchParams(location.search).get('tab'); if (q) tab = q; } if (!TABS.some(t => t[0] === tab)) tab = 'panel';
 $('tabs').innerHTML = '<div class="marca"><img src="logo-pc.png" alt=""><div><b>Mi salud</b><small>Gómez Industries</small></div></div>' + TABS.map(([id, ic, n]) => `<button data-t="${id}" aria-label="${n}"><i>${ic}</i>${n}<b hidden></b></button>`).join('');
 function go(t) {
@@ -427,7 +446,7 @@ async function clima(force) {
   if (!force && Date.now() - wxAt < 15 * 60000) return; wxAt = Date.now();
   const p = pos(), q = `latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}&timezone=auto&forecast_days=2`;
   try { aire = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=us_aqi,pm2_5,ozone`)).json(); } catch (e) {}
-  try { calor = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,relative_humidity_2m&hourly=apparent_temperature,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min`)).json(); } catch (e) {}
+  try { calor = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,relative_humidity_2m&hourly=apparent_temperature,relative_humidity_2m,uv_index,precipitation_probability&daily=temperature_2m_max,temperature_2m_min`)).json(); } catch (e) {}
   draw(tab);
 }
 const lt = s => { const [d, h] = s.split('T'), [y, m, dd] = d.split('-').map(Number), [H, M] = h.split(':').map(Number); return new Date(y, m - 1, dd, H, M).getTime(); };
@@ -618,7 +637,7 @@ function abreInforme(L0) {
   $('inf').hidden = false; pintaInforme();
 }
 function cierraInforme() { $('inf').hidden = true; INF = null; }
-const INF_N = 6;
+const INF_N = 7;
 function pintaInforme() {
   if (!INF) return;
   const { S, A, i, L0 } = INF, M = S.M, z = addDay(L0, 6), y = new Date(k0(z)).getFullYear();
@@ -651,6 +670,17 @@ function pintaInforme() {
   } else if (i === 4) {
     if (S.kcal != null) { const t = Math.round(S.kcal / 150); main = `<div class="iIco">🌮</div><div class="iSub">Calorías quemadas caminando</div><div class="iBig">${num(S.kcal)} <span style="color:var(--mut);font-size:.6em">kcal</span></div><p class="iTxt">Eso es como <b>${num(t)} ${t === 1 ? 'taco al pastor' : 'tacos al pastor'}</b> (unas 150 kcal cada uno) 😋</p>`; }
     else main = `<div class="iIco">📏</div><div class="iSub">Caminaste</div><div class="iBig">${fkm(S.km)} <span style="color:var(--mut);font-size:.6em">km</span></div><p class="iTxt">Pon tu peso en la pestaña Peso y aquí verás tus calorías quemadas.</p>`;
+  } else if (i === 5) {
+    const H = datosSalud(L0), f = (ic, n, v) => `<div><span>${ic} <b>${n}</b></span><em>${v}</em></div>`;
+    main = `<div class="iIco" style="width:96px;height:96px;font-size:46px;margin-bottom:10px">🩺</div><div class="iTit" style="font-size:30px">Tu semana de salud</div><div class="iList">`
+      + f('🌙', 'Sueño por noche', H.sue == null ? '–' : hmin(H.sue * 60))
+      + f('😴', 'Deuda de sueño', H.noches ? (H.deuda < .1 ? '0 h' : hmin(H.deuda * 60)) : '–')
+      + f('🍽️', 'Comida al día', H.kc == null ? '–' : num(H.kc) + ' kcal')
+      + f('💧', 'Agua al día', H.ml == null ? '–' : fL(H.ml) + ' L')
+      + f('⚖️', 'Peso', H.pesoF == null ? '–' : H.pesoF.toFixed(1) + ' kg' + (H.pesoD != null ? ` (${H.pesoD >= 0 ? '+' : '−'}${Math.abs(H.pesoD).toFixed(1)})` : ''))
+      + f('☕', 'Cafeína al día', H.mg == null ? '–' : num(H.mg) + ' mg')
+      + f('📊', 'Score promedio', H.sc == null ? '–' : Math.round(H.sc))
+      + `</div><p class="iTxt" style="margin-top:8px;font-size:14px">${H.noches} ${H.noches === 1 ? 'noche medida' : 'noches medidas'} · ${H.dKc} ${H.dKc === 1 ? 'día' : 'días'} con comida · ${H.dMl} ${H.dMl === 1 ? 'día' : 'días'} con agua</p>`;
   } else {
     const dp = A.pasos > 0 ? S.pasos - A.pasos : null, mx = Math.max(...S.dias.map(d => d.p)) || 1;
     const mini = S.dias.map(d => `<i class="${d.k === S.mejor.k ? 'top' : ''}" style="height:${Math.max(10, d.p / mx * 100).toFixed(0)}%"></i>`).join('');
@@ -1024,6 +1054,7 @@ function vCaminar() {
   }
   h += `<div class="ajBox" id="ajC" hidden></div><div class="card" id="siete">${semanaHTML()}</div>`;
   h += '<div class="card" id="cal"></div><div id="semanas" style="margin-bottom:12px"></div>';
+  h += mejorHoraHTML(false);
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
   h += `<h2>La ruta que llevas hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
   h += tips(nv.l, '14,000 pasos al día es la meta pensada para cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo: caminar quema grasa de todo el cuerpo (la cintura se afina cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Evita pesas pesadas de oblicuos, que ensanchan la cintura. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes. Delgado y sano: sin dietas extremas ni bajar de un IMC de 18.5, porque eso quita músculo, apaga la piel y el pelo y baja tus defensas.');
@@ -1358,6 +1389,341 @@ function evalSueno() {
 }
 function evalSol() { const e = (get('sol-expo') || {})[today()], med = +(get('sol-piel') || 300); const q = e ? e.d / med : 0; return { v: Math.round(q * 100) + '%', u: 'dosis de sol', l: q >= .5 ? 2 : q >= .15 ? 1 : 0 }; }
 
+/* ================= COMIDA: calorías (con foto de lo que comes), tu meta del día y tu peso ================= */
+/* kcal por porción, valores de tablas de alimentos (aprox.) */
+const COMIDAS = [
+  ['Taco al pastor', 150, '1 taco'], ['Taco de bistec', 170, '1 taco'], ['Taco de suadero', 190, '1 taco'], ['Taco de carnitas', 180, '1 taco'], ['Taco de canasta', 140, '1 taco'],
+  ['Quesadilla con queso', 210, '1 pieza'], ['Gordita de chicharrón', 330, '1 pieza'], ['Sope', 220, '1 pieza'], ['Tlacoyo', 220, '1 pieza'], ['Tamal', 280, '1 pieza'], ['Guajolota', 550, '1 pieza'],
+  ['Torta de jamón', 450, '1 torta'], ['Torta de milanesa', 650, '1 torta'], ['Tostada de tinga', 220, '1 pieza'], ['Enchiladas', 550, '3 piezas'], ['Chilaquiles con pollo', 600, '1 plato'],
+  ['Pozole', 400, '1 plato'], ['Burrito', 600, '1 pieza'], ['Elote con mayonesa', 250, '1 pieza'], ['Esquites', 300, 'vaso mediano'], ['Hamburguesa', 550, '1 pieza'], ['Pizza', 285, '1 rebanada'],
+  ['Hot dog', 300, '1 pieza'], ['Maruchan', 380, '1 vaso'], ['Sándwich de jamón y queso', 320, '1 pieza'], ['Hot cakes', 450, '3 piezas'], ['Molletes', 380, '2 piezas'],
+  ['Huevos revueltos', 200, '2 huevos'], ['Huevo estrellado', 90, '1 huevo'], ['Pechuga de pollo asada', 250, '150 g'], ['Bistec de res', 300, '150 g'], ['Pescado empanizado', 350, '1 filete'],
+  ['Atún en agua', 120, '1 lata'], ['Salchicha', 120, '1 pieza'], ['Jamón', 60, '2 rebanadas'], ['Queso panela', 130, '50 g'], ['Arroz rojo', 220, '1 taza'], ['Frijoles de olla', 225, '1 taza'],
+  ['Frijoles refritos', 180, '½ taza'], ['Sopa de pasta', 200, '1 plato'], ['Caldo de pollo', 250, '1 plato'], ['Ensalada verde', 50, 'sin aderezo'], ['Tortilla de maíz', 60, '1 pieza'],
+  ['Tortilla de harina', 140, '1 pieza'], ['Bolillo', 200, '1 pieza'], ['Concha', 380, '1 pieza'], ['Dona', 260, '1 pieza'], ['Aguacate', 120, '½ pieza'], ['Plátano', 105, '1 pieza'],
+  ['Manzana', 95, '1 pieza'], ['Naranja', 60, '1 pieza'], ['Mango', 100, '1 pieza'], ['Papaya', 60, '1 taza'], ['Yogur natural', 150, '1 vaso'], ['Yogur bebible', 200, '1 botella'],
+  ['Avena con leche', 300, '1 taza'], ['Cereal con leche', 280, '1 plato'], ['Leche entera', 150, '1 vaso'], ['Leche descremada', 85, '1 vaso'], ['Refresco', 250, '600 ml'],
+  ['Coca-Cola', 140, '1 lata'], ['Jugo de naranja', 110, '1 vaso'], ['Agua de horchata', 220, '1 vaso'], ['Agua de jamaica', 120, '1 vaso'], ['Cerveza', 150, '1 lata'],
+  ['Café con leche y azúcar', 110, '1 taza'], ['Frappé', 400, 'mediano'], ['Papas fritas', 230, 'bolsa chica'], ['Takis', 230, 'bolsa chica'], ['Galletas Marías', 140, '6 piezas'],
+  ['Gansito', 190, '1 pieza'], ['Mazapán', 140, '1 pieza'], ['Chocolate', 230, '1 barra'], ['Helado', 140, '1 bola'], ['Palomitas', 400, 'bolsa de microondas']
+];
+let comida = get('salud-comida') || [];   /* [hora, kcal, nombre, cantidad] */
+let fotoPend = null, comQ = '', comCant = 1, comMsg = '';
+const fotosG = () => get('salud-fotos') || {};   /* {hora: foto chica}: solo se guardan en este aparato */
+const comidaDia = k => { const s0 = k0(k), s1 = s0 + 864e5; return comida.filter(x => x[0] >= s0 && x[0] < s1); };
+const kcalDia = k => comidaDia(k).reduce((a, x) => a + x[1], 0);
+const diaComido = k => kcalDia(k) >= 800;   /* un día "anotado" en serio, para comparar */
+function metaKcal(k = today()) {
+  const man = +get('salud-kcal-meta'), obj = get('salud-kcal-obj') || 'bajar', r = reposoDia(), c = cuerpo();
+  let act = 0; try { act = gastoDia(k).kcal || 0; } catch (e) {}
+  if (man >= 800 && man <= 6000) return { m: Math.round(man), man: true, obj, r, act };
+  if (!r) return null;
+  const base = r * 1.2 + act, aj = obj === 'bajar' ? -400 : obj === 'subir' ? 300 : 0, piso = c.x === 'm' ? 1200 : 1500;
+  return { m: Math.round(Math.max(piso, base + aj) / 10) * 10, man: false, obj, r, act, base, aj, piso, topo: base + aj < piso };
+}
+function evalComida() {
+  const k = today(); if (!comidaDia(k).length) return null;
+  const kc = kcalDia(k), M = metaKcal(k), h = new Date().getHours();
+  let l = 0; if (M) { const q = kc / M.m; l = q > 1.25 ? 2 : q > 1.08 ? 1 : h >= 21 && q < .6 ? 1 : 0; }
+  return { v: num(kc), u: 'kcal comidas', l, n: !M ? LV[l].n : kc > M.m ? `${num(kc - M.m)} de más` : `Quedan ${num(M.m - kc)}` };
+}
+/* la foto se achica a 360 px para que quepa en el teléfono */
+function achica(file) {
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const s = Math.min(1, 360 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .62)); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(); };
+    im.src = u;
+  });
+}
+function guardaFoto(t, src) {
+  const F = fotosG(); F[t] = src; const ks = Object.keys(F).map(Number).sort((a, b) => a - b);
+  while (ks.length > 45) delete F[ks.shift()];   /* las 45 más nuevas */
+  for (let i = 0; i < 5; i++) { try { localStorage.setItem('salud-fotos', JSON.stringify(F)); return true; } catch (e) { const a = Object.keys(F).map(Number).sort((x, y) => x - y)[0]; if (a == null) return false; delete F[a]; } }
+  return false;
+}
+/* la app del iPhone de antes no traía permiso de cámara: con ella el botón de foto queda apagado hasta que actualices */
+const APP_CAM = 11;
+const camLista = () => { const nat = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.miSalud; if (!nat) return true; let ap = null; try { ap = JSON.parse(localStorage.getItem('salud-iphone-app') || 'null'); } catch (e) {} return ap && +ap.build >= APP_CAM; };
+const sinAc = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function listaComidas() {
+  const qn = sinAc(comQ.trim()), L = COMIDAS.filter(x => !qn || sinAc(x[0]).includes(qn));
+  return L.slice(0, qn ? 40 : 18).map(([n, kc2, p]) => `<button data-kc="${kc2}" data-n="${esc(n)}"><b>${n}</b><small>${p} · ${kc2} kcal</small></button>`).join('') + (!L.length ? '<p class="mut">No está en la lista: escríbelo abajo con sus calorías.</p>' : '');
+}
+function vComida() {
+  const k = today(), hoy = comidaDia(k), kc = kcalDia(k), M = metaKcal(k), e = evalComida(), F = fotosG();
+  const sub = M ? (kc > M.m ? `Te pasaste por ${num(kc - M.m)} kcal de tu meta` : `Te quedan ${num(M.m - kc)} kcal para tu meta`) : 'Pon tu peso, estatura, edad y sexo en Peso para calcular tu meta (o escribe la tuya abajo).';
+  let h = hero('Comida', num(kc), M ? `de ${num(M.m)} kcal` : 'kcal hoy', e ? e.l : null, sub, e ? (kc > (M ? M.m : Infinity) ? 'Te pasaste' : LV[e.l].n) : null);
+  if (M) { const q = Math.min(1.3, kc / M.m), c = kc > M.m * 1.08 ? (kc > M.m * 1.25 ? '#e0332e' : '#f2a900') : '#b14cff'; h += `<div class="wb" style="margin:0 0 14px"><i style="width:${Math.min(100, q * 100).toFixed(1)}%;background:${c}"></i></div>`; }
+  /* agregar */
+  const cam = camLista();
+  h += `<div class="card"><h3>Agregar lo que comiste</h3>`;
+  h += cam ? `<label class="chipB fotoB">📷 ${fotoPend ? 'Cambiar foto' : 'Foto de tu comida'}<input id="fIn" type="file" accept="image/*" hidden></label>` : `<p class="mut" style="font-size:13px">📷 Para tomar foto de tu comida, actualiza Mi salud en AltStore (versión ${APP_CAM} o más nueva).</p>`;
+  if (fotoPend) h += `<div class="fPrev"><img src="${fotoPend}" alt="Tu foto"><p>Ahora elige qué es y cuánto: la foto se guarda con eso.<br><button class="metaMini" id="fX">Quitar foto</button></p></div>`;
+  h += `<div class="form" style="margin-top:10px"><input id="cQ" type="search" placeholder="Buscar: taco, torta, refresco…" value="${esc(comQ)}" autocomplete="off"></div>`;
+  h += `<div class="qty"><small>Cantidad</small>${[.5, 1, 2, 3, 4].map(q => `<button data-q="${q}" class="${q === comCant ? 'on' : ''}">${q === .5 ? '½' : q}</button>`).join('')}</div>`;
+  h += `<div class="cafes" id="cLst" style="margin-top:10px">${listaComidas()}</div>`;
+  h += `<div class="form" style="margin-top:10px"><input id="cN" type="text" placeholder="Otra comida" value=""><input id="cK" type="number" inputmode="numeric" placeholder="kcal" style="flex:0 1 96px"><button class="btn sec" id="cAdd">Agregar</button></div>${comMsg ? `<p class="err">${comMsg}</p>` : ''}</div>`;
+  /* hoy */
+  if (hoy.length) h += `<div class="card"><h3>Hoy</h3><div class="lst">${hoy.slice().reverse().map(x => `<div>${F[x[0]] ? `<img class="th" src="${F[x[0]]}" alt="">` : ''}<span style="flex:1">${ft(x[0])} · ${esc(x[2] || 'Comida')}${x[3] && x[3] !== 1 ? ` <small class="mut">×${x[3] === .5 ? '½' : x[3]}</small>` : ''}</span><b>${num(x[1])} kcal</b><button data-del="${x[0]}" aria-label="Borrar">✕</button></div>`).join('')}</div></div>`;
+  /* meta */
+  const obj = M ? M.obj : (get('salud-kcal-obj') || 'bajar');
+  h += `<div class="card"><h3>Tu meta del día</h3><div class="cBtns pill" style="justify-content:flex-start">${[['bajar', 'Bajar grasa'], ['mantener', 'Mantener'], ['subir', 'Subir']].map(([v, n]) => `<button class="chipB ${obj === v && !(M && M.man) ? 'on' : ''}" data-obj="${v}">${n}</button>`).join('')}</div>`;
+  if (M && !M.man) h += `<p class="mut" style="font-size:13px;margin-top:10px">Tu cuerpo en reposo gasta <b style="color:var(--ink)">${num(M.r)}</b> kcal; con tu día normal, <b style="color:var(--ink)">${num(M.r * 1.2)}</b>; caminando hoy llevas <b style="color:var(--ink)">+${num(M.act)}</b>.${M.aj ? ` Para ${M.obj === 'bajar' ? 'bajar grasa' : 'subir'}: ${M.aj > 0 ? '+' : '−'}${Math.abs(M.aj)} kcal.` : ''} La meta sube sola mientras caminas.${M.topo ? ` No baja de ${num(M.piso)} kcal, para no comer de menos.` : ''}</p>`;
+  if (M && M.man) h += `<p class="mut" style="font-size:13px;margin-top:10px">Usas tu propia meta de <b style="color:var(--ink)">${num(M.m)}</b> kcal. <button class="metaMini" id="kAuto">Volver a la calculada</button></p>`;
+  h += `<div class="form" style="margin-top:8px"><input id="kMan" type="number" inputmode="numeric" placeholder="Escribe tu propia meta (kcal)"><button class="btn sec" id="kOk">Guardar</button></div></div>`;
+  /* 7 días + peso */
+  const D7 = Array.from({ length: 7 }, (_, i) => addDay(k, i - 6)), mm = M ? M.m : null;
+  if (D7.some(d => comidaDia(d).length)) h += `<div class="card"><h3>Últimos 7 días</h3>${barras(D7.map(d => { const v = kcalDia(d); return [LETRA[new Date(k0(d)).getDay()], v, mm && v > mm * 1.08 ? '#f2a900' : '#b14cff']; }), { cada: 1, meta: mm, metaTxt: mm ? `meta ${num(mm)}` : '' })}</div>`;
+  if (peso.length) { const m = altura ? altura / 100 : 0; h += `<div class="card"><h3>Tu peso</h3>${linea(peso.slice(-60).map(x => [x[0], x[1]]), { banda: altura ? [18.5 * m * m, 24.9 * m * m] : null, bandaTxt: 'Peso sano para tu estatura', fmtX: t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) })}<button class="chipB" data-go="peso" style="margin-top:8px">⚖️ Anotar peso</button></div>`; }
+  else h += `<div class="card"><h3>Tu peso</h3><p class="mut">Anota tu peso para ver aquí su gráfica.</p><button class="chipB" data-go="peso" style="margin-top:8px">⚖️ Anotar peso</button></div>`;
+  h += tips(e ? e.l : 0, 'Para cintura delgada y poca grasa lo que más cuenta es comer un poco menos de lo que gastas, todos los días, y con suficiente proteína (pollo, huevo, atún, frijoles) para no perder músculo. Refrescos, pan dulce y frituras son las calorías que más rápido se juntan.', 'Bajar de medio kilo a 1 kg por semana es lo sano. Comer muy poco (menos de 1,500 kcal siendo hombre) te quita energía y músculo, y hace que la grasa regrese.');
+  h += '<p class="foot">Calorías aproximadas por porción. Las fotos se quedan solo en este aparato; lo que anotas se sincroniza con tu PC.</p>';
+  $('v-comida').innerHTML = h;
+  const V = $('v-comida');
+  const add = (kc2, n, q) => { const t = Date.now(); comida.push([t, Math.round(kc2 * q), n, q]); comida = comida.filter(x => x[0] > t - 120 * 864e5); put('salud-comida', comida); if (fotoPend) { if (!guardaFoto(t, fotoPend)) comMsg = 'No hubo espacio para guardar la foto; lo demás sí se guardó.'; fotoPend = null; } comQ = ''; comCant = 1; vComida(); badges(); };
+  const ligaLista = () => V.querySelectorAll('#cLst [data-kc]').forEach(b => b.onclick = () => { comMsg = ''; add(+b.dataset.kc, b.dataset.n, comCant); });
+  ligaLista();
+  V.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { comCant = +b.dataset.q; vComida(); });
+  $('cQ').oninput = () => { comQ = $('cQ').value; $('cLst').innerHTML = listaComidas(); ligaLista(); };
+  $('cAdd').onclick = () => { const n = $('cN').value.trim(), v = parseInt($('cK').value); if (!(v > 0 && v < 5000)) { comMsg = 'Pon las calorías (un número de 1 a 5,000).'; vComida(); return; } comMsg = ''; add(v, n || 'Comida', 1); };
+  if ($('fIn')) $('fIn').onchange = async () => { const f = $('fIn').files && $('fIn').files[0]; if (!f) return; try { fotoPend = await achica(f); comMsg = ''; } catch (er) { comMsg = 'No pude abrir esa foto.'; } vComida(); };
+  if ($('fX')) $('fX').onclick = () => { fotoPend = null; vComida(); };
+  V.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const t = +b.dataset.del; comida = comida.filter(x => x[0] !== t); put('salud-comida', comida); const F2 = fotosG(); if (F2[t]) { delete F2[t]; put('salud-fotos', F2); } vComida(); badges(); });
+  V.querySelectorAll('[data-obj]').forEach(b => b.onclick = () => { put('salud-kcal-obj', b.dataset.obj); try { localStorage.removeItem('salud-kcal-meta'); } catch (er) {} vComida(); badges(); });
+  $('kOk').onclick = () => { const v = parseInt($('kMan').value); if (!(v >= 800 && v <= 6000)) { comMsg = 'La meta va de 800 a 6,000 kcal.'; vComida(); return; } comMsg = ''; put('salud-kcal-meta', v); vComida(); badges(); };
+  if ($('kAuto')) $('kAuto').onclick = () => { try { localStorage.removeItem('salud-kcal-meta'); } catch (er) {} vComida(); badges(); };
+  V.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+}
+
+/* ================= AGUA: según tu peso, el calor de hoy y lo que caminas ================= */
+let agua = get('salud-agua') || [];   /* [hora, ml] */
+const mlDia = k => { const s0 = k0(k), s1 = s0 + 864e5; return agua.reduce((a, x) => a + (x[0] >= s0 && x[0] < s1 ? x[1] : 0), 0); };
+function maxSiente(k) { const v = horas(calor, 'apparent_temperature').filter(x => DK(new Date(x[0])) === k && new Date(x[0]).getHours() >= 9 && new Date(x[0]).getHours() <= 19).map(x => x[1]); return v.length ? Math.max(...v) : null; }
+function metaAgua(k = today()) {
+  const c = cuerpo(), base = c.w ? c.w * 35 : 2000, tx = k === today() ? maxSiente(k) : null;
+  const cal = tx == null ? 0 : tx >= 32 ? 750 : tx >= 27 ? 500 : tx >= 24 ? 250 : 0, pa = Math.min(1000, pasosDe(k) * .05);
+  return { m: Math.round((base + cal + pa) / 50) * 50, base: Math.round(base / 50) * 50, cal, pa: Math.round(pa / 50) * 50, tx, sinPeso: !c.w };
+}
+const fL = ml => (ml / 1000).toFixed(ml % 1000 === 0 ? 0 : ml % 100 === 0 ? 1 : 2).replace(/\.?0+$/, '') || '0';
+function evalAgua() {
+  if (!agua.length) return null;
+  const k = today(), ml = mlDia(k), M = metaAgua(k), f = Math.max(.15, Math.min(1, (new Date().getHours() + new Date().getMinutes() / 60 - 7) / 15)), q = ml / M.m;
+  const l = q >= 1 || q >= f * .8 ? 0 : q >= f * .5 ? 1 : 2;
+  return { v: fL(ml) + ' L', u: 'de agua', l, n: q >= 1 ? '¡Meta cumplida!' : `Faltan ${fL(M.m - ml)} L` };
+}
+function vAgua() {
+  const k = today(), ml = mlDia(k), M = metaAgua(k), e = evalAgua(), hoy = agua.filter(x => DK(new Date(x[0])) === k);
+  let h = hero('Agua', fL(ml), `de ${fL(M.m)} L`, e ? e.l : null, ml >= M.m ? 'Ya tomaste lo de hoy 💧' : `Te faltan ${fL(M.m - ml)} L hoy`, e ? e.n : null);
+  h += `<div class="wb" style="margin:0 0 14px"><i style="width:${Math.min(100, ml / M.m * 100).toFixed(1)}%;background:#5ea2ff"></i></div>`;
+  h += `<div class="card"><h3>Agregar</h3><div class="cafes">${[[250, 'Vaso'], [500, 'Botella chica'], [600, 'Botella 600 ml'], [1000, 'Botella 1 L']].map(([v, n]) => `<button data-ml="${v}"><b>${n}</b><small>${v} ml</small></button>`).join('')}</div>
+    <div class="form" style="margin-top:10px"><input id="aMl" type="number" inputmode="numeric" placeholder="Otra (ml)"><button class="btn sec" id="aOk">Agregar</button></div></div>`;
+  h += `<div class="card"><h3>Cómo sale tu meta de hoy</h3><div class="lst">
+    <div><span>${M.sinPeso ? 'Base (pon tu peso para calcularla)' : 'Por tu peso (35 ml por kg)'}</span><b>${fL(M.base)} L</b></div>
+    <div><span>Por el calor${M.tx != null ? ` (hoy se siente hasta ${Math.round(M.tx)}°)` : ''}</span><b>+${fL(M.cal)} L</b></div>
+    <div><span>Por lo que caminas hoy</span><b>+${fL(M.pa)} L</b></div></div><p class="mut" style="font-size:12px;margin-top:6px">El agua de frutas, sopas y bebidas también cuenta; los refrescos y el café, menos.</p></div>`;
+  if (hoy.length) h += `<div class="card lst">${hoy.slice().reverse().map(x => `<div><span>${ft(x[0])}</span><b>${x[1]} ml</b><button data-del="${x[0]}" aria-label="Borrar">✕</button></div>`).join('')}</div>`;
+  const D7 = Array.from({ length: 7 }, (_, i) => addDay(k, i - 6));
+  if (D7.some(d => mlDia(d) > 0)) h += `<div class="card"><h3>Últimos 7 días</h3>${barras(D7.map(d => [LETRA[new Date(k0(d)).getDay()], mlDia(d) / 1000, '#5ea2ff']), { cada: 1, fmt: v => v.toFixed(1), meta: M.m / 1000, metaTxt: `meta de hoy ${fL(M.m)} L` })}</div>`;
+  h += tips(e ? e.l : 0, 'Bien hidratado tu piel se ve más llena y con brillo, y retienes menos líquido: la cara y el abdomen se ven menos hinchados.', 'Con poca agua te da dolor de cabeza, cansancio y estreñimiento. Con calor o caminando mucho necesitas más.');
+  $('v-agua').innerHTML = h;
+  const add = v => { agua.push([Date.now(), v]); agua = agua.filter(x => x[0] > Date.now() - 120 * 864e5); put('salud-agua', agua); vAgua(); badges(); };
+  $('v-agua').querySelectorAll('[data-ml]').forEach(b => b.onclick = () => add(+b.dataset.ml));
+  $('aOk').onclick = () => { const v = parseInt($('aMl').value); if (v > 0 && v <= 3000) add(v); };
+  $('v-agua').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { agua = agua.filter(x => x[0] !== +b.dataset.del); put('salud-agua', agua); vAgua(); badges(); });
+}
+
+/* ================= MEJOR HORA PARA CAMINAR: UV + aire + calor + lluvia, hora por hora ================= */
+function horasCaminar() {
+  if (!calor || !calor.hourly) return null;
+  const T = horas(calor, 'apparent_temperature'), U = new Map(horas(calor, 'uv_index')), P = new Map(horas(calor, 'precipitation_probability')), A = new Map(horas(aire, 'us_aqi'));
+  const h0 = Math.floor(Date.now() / 36e5) * 36e5;
+  return T.filter(([t]) => t >= h0 && t < h0 + 36 * 36e5).map(([t, ap]) => {
+    const h = new Date(t).getHours(), uv = U.get(t), pp = P.get(t), aq = A.get(t), malo = [];
+    let s = 100;
+    if (h < 6 || h >= 21) { s -= 70; malo.push('de noche'); } else if (h < 7 || h >= 20) s -= 15;
+    if (uv != null) { if (uv >= 6) { s -= 55; malo.push(`UV ${Math.round(uv)}`); } else if (uv >= 3) { s -= 30; malo.push(`UV ${Math.round(uv)}`); } else if (uv >= 1) s -= 8; }
+    if (aq != null) { if (aq > 150) { s -= 60; malo.push('aire dañino'); } else if (aq > 100) { s -= 40; malo.push('aire malo'); } else if (aq > 50) s -= 12; }
+    if (ap != null) { if (ap >= 32) { s -= 40; malo.push('mucho calor'); } else if (ap >= 27) { s -= 18; malo.push('calor'); } else if (ap < 8) { s -= 25; malo.push('frío'); } else if (ap < 13) s -= 8; }
+    if (pp != null) { if (pp >= 60) { s -= 40; malo.push('lluvia'); } else if (pp >= 30) { s -= 15; malo.push('puede llover'); } }
+    return { t, h, s: Math.max(0, s), uv, aq, ap, pp, malo };
+  });
+}
+function mejorHora() {
+  const H = horasCaminar(); if (!H || !H.length) return null;
+  const k = today(), hoy = H.filter(x => DK(new Date(x.t)) === k), man = H.filter(x => DK(new Date(x.t)) === addDay(k, 1));
+  const top = L => L.reduce((a, x) => !a || x.s > a.s ? x : a, null);
+  let b = top(hoy), dia = 'hoy';
+  if (!b || b.s < 45) { const m = top(man); if (m && (!b || m.s > b.s)) { b = m; dia = 'mañana'; } }
+  return b && { b, dia, hoy, man };
+}
+const COLH = s => s >= 75 ? '#4eb400' : s >= 50 ? '#a6d608' : s >= 30 ? '#f2a900' : '#e0332e';
+function mejorHoraHTML(corto) {
+  const R = mejorHora();
+  if (!R) return `<div class="card"><h3>🚶 Mejor hora para caminar</h3><p class="mut">Cargando el clima de donde estás…</p></div>`;
+  const { b, dia, hoy, man } = R, x = b, f = n => n == null ? '–' : Math.round(n);
+  const datos = `<div class="aireChips" style="justify-content:flex-start;margin-top:8px"><span class="aChip">☀️ UV ${f(x.uv)}</span><span class="aChip">🌫️ AQI ${f(x.aq)}</span><span class="aChip">🌡️ ${f(x.ap)}°</span><span class="aChip">🌧️ ${f(x.pp)}%</span></div>`;
+  let h = `<div class="card hora" style="--c:${COLH(x.s)}"><h3>🚶 Mejor hora para caminar</h3><div class="big" style="margin:4px 0"><b style="font-size:40px">${hLab(x.h)} – ${hLab((x.h + 1) % 24)}</b><span>${dia}</span></div>`;
+  h += `<p class="mut" style="font-size:14px">${x.s >= 75 ? 'Poco sol, aire limpio y buena temperatura.' : x.malo.length ? 'Es la menos mala: ' + x.malo.join(', ') + '.' : 'Buena hora.'}</p>${datos}`;
+  if (!corto) {
+    const L = dia === 'hoy' ? hoy : man, uno = L.filter(y => y.h >= 6 && y.h <= 21);
+    if (uno.length > 1) h += `<div style="margin-top:10px">${barras(uno.map(y => [hLab(y.h), Math.max(4, y.s), COLH(y.s)]), { H: 120, max: 100, cada: 2 })}</div><div class="leg"><span><i style="background:#4eb400"></i>Muy buena</span><span><i style="background:#a6d608"></i>Buena</span><span><i style="background:#f2a900"></i>Regular</span><span><i style="background:#e0332e"></i>Mala</span></div>`;
+  }
+  return h + '</div>';
+}
+
+/* ================= SCORE DIARIO: se guarda cada día para ver tu historia ================= */
+function guardaScore(sc) {
+  if (sc == null) return; const S = get('salud-score') || {}, k = today(); if (S[k] === sc) return;
+  S[k] = sc; const ks = Object.keys(S).sort(); while (ks.length > 400) delete S[ks.shift()]; put('salud-score', S);
+}
+
+/* ================= SUEÑO INTELIGENTE ================= */
+const metaSueno = () => { const v = +get('salud-sueno-meta'); return v >= 6 && v <= 10 ? v : 8; };
+const nocheDe = k => { const r = (suenoSt().days || {})[k]; return r && r.t > 0 ? r : null; };
+function suenoInt() {
+  const k = today(), ms = metaSueno(), L = Array.from({ length: 7 }, (_, i) => addDay(k, i - 6)), N7 = L.map(d => [d, nocheDe(d)]).filter(x => x[1]);
+  const deuda = N7.reduce((a, [, r]) => a + Math.max(0, ms - r.t / 36e5), 0), extra = N7.reduce((a, [, r]) => a + Math.max(0, r.t / 36e5 - ms), 0);
+  /* a qué hora te despiertas normalmente (mediana de las últimas 14 noches) */
+  const des = Array.from({ length: 14 }, (_, i) => nocheDe(addDay(k, -i))).filter(Boolean).map(r => { const d = new Date(r.e); return d.getHours() * 60 + d.getMinutes(); }).sort((a, b) => a - b);
+  const wake = des.length >= 3 ? des[Math.floor(des.length / 2)] : null;
+  const cama = wake == null ? null : ((wake - ms * 60 - 15) % 1440 + 1440) % 1440;
+  return { ms, N7, deuda, extra, wake, cama, prom: N7.length ? N7.reduce((a, [, r]) => a + r.t, 0) / N7.length / 36e5 : null };
+}
+const hm12 = m => { const H = Math.floor(m / 60) % 24, M2 = Math.round(m % 60); return `${H % 12 || 12}:${pad(M2)} ${H < 12 ? 'am' : 'pm'}`; };
+
+/* ================= PATRONES: lo que se repite en tus días ================= */
+function datosDias(n = 60) {
+  const k = today(), S = get('salud-score') || {}, D = diasPasos();
+  return Array.from({ length: n }, (_, i) => addDay(k, -i - 1)).map(d => {
+    const r = nocheDe(d), s0 = k0(d), s1 = s0 + 864e5;
+    return { k: d, sue: r ? r.t / 36e5 : null, kc: diaComido(d) ? kcalDia(d) : null, pa: pasosDe(d, D) || null, mg: cafe.some(x => x[0] >= s0 - 30 * 864e5) ? cafe.reduce((a, x) => a + (x[0] >= s0 && x[0] < s1 ? x[1] : 0), 0) : null, ml: mlDia(d) || null, sc: S[d] ?? null, fin: [0, 6].includes(new Date(s0).getDay()) };
+  });
+}
+function patrones() {
+  const D = datosDias(60), by = {}; for (const d of D) by[d.k] = d;
+  const prom = L => L.reduce((a, v) => a + v, 0) / L.length, out = [], MIN = 3;
+  const compara = (A, B) => { if (A.length < MIN || B.length < MIN) return null; const a = prom(A), b = prom(B); return { a, b, d: a - b, n: [A.length, B.length] }; };
+  /* 1) dormir poco y comer más ese día */
+  { const p = D.filter(d => d.sue != null && d.kc != null), A = p.filter(d => d.sue < 6.5).map(d => d.kc), B = p.filter(d => d.sue >= 7).map(d => d.kc);
+    const r = compara(A, B); if (r && Math.abs(r.d) >= 120) out.push({ ic: '🌙🍽️', t: `Los días que dormiste menos de 6 h 30 min comiste <b>${num(Math.abs(r.d))} kcal ${r.d > 0 ? 'más' : 'menos'}</b> que cuando dormiste 7 h o más.`, n: r.n }); else if (r) out.push({ ic: '🌙🍽️', t: 'Dormir poco o bien no cambia mucho lo que comes.', n: r.n }); else out.push({ falta: 'sueño y comida', need: 'días con sueño y comida anotada' }); }
+  /* 2) dormir poco y caminar menos ese día */
+  { const p = D.filter(d => d.sue != null && d.pa != null), A = p.filter(d => d.sue < 6.5).map(d => d.pa), B = p.filter(d => d.sue >= 7).map(d => d.pa);
+    const r = compara(A, B); if (r && Math.abs(r.d) >= 1000) out.push({ ic: '🌙👟', t: `Los días que dormiste menos de 6 h 30 min caminaste <b>${num(Math.abs(r.d))} pasos ${r.d > 0 ? 'más' : 'menos'}</b> que cuando dormiste 7 h o más.`, n: r.n }); else if (r) out.push({ ic: '🌙👟', t: 'Lo que duermes casi no cambia cuánto caminas.', n: r.n }); }
+  /* 3) cafeína y la noche siguiente */
+  { const p = D.filter(d => d.mg != null && by[addDay(d.k, 1)] && by[addDay(d.k, 1)].sue != null), A = p.filter(d => d.mg >= 200).map(d => by[addDay(d.k, 1)].sue), B = p.filter(d => d.mg < 100).map(d => by[addDay(d.k, 1)].sue);
+    const r = compara(A, B); if (r && Math.abs(r.d) >= .33) out.push({ ic: '☕🌙', t: `Los días con 200 mg de cafeína o más, esa noche dormiste <b>${hmin(Math.abs(r.d) * 60)} ${r.d > 0 ? 'más' : 'menos'}</b> que los días con poca cafeína.`, n: r.n }); else if (r) out.push({ ic: '☕🌙', t: 'La cafeína no se nota mucho en lo que duermes.', n: r.n }); }
+  /* 4) caminar mucho y dormir esa noche */
+  { const M = meta(), p = D.filter(d => d.pa != null && by[addDay(d.k, 1)] && by[addDay(d.k, 1)].sue != null), A = p.filter(d => d.pa >= M).map(d => by[addDay(d.k, 1)].sue), B = p.filter(d => d.pa < M * .5).map(d => by[addDay(d.k, 1)].sue);
+    const r = compara(A, B); if (r && Math.abs(r.d) >= .33) out.push({ ic: '👟🌙', t: `Los días que llegaste a tu meta de pasos dormiste <b>${hmin(Math.abs(r.d) * 60)} ${r.d > 0 ? 'más' : 'menos'}</b> esa noche que los días de pocos pasos.`, n: r.n }); }
+  /* 5) fin de semana y comida */
+  { const p = D.filter(d => d.kc != null), A = p.filter(d => d.fin).map(d => d.kc), B = p.filter(d => !d.fin).map(d => d.kc);
+    const r = compara(A, B); if (r && Math.abs(r.d) >= 150) out.push({ ic: '📅🍽️', t: `En fin de semana comes <b>${num(Math.abs(r.d))} kcal ${r.d > 0 ? 'más' : 'menos'}</b> al día que entre semana.`, n: r.n }); }
+  /* 6) agua y score */
+  { const p = D.filter(d => d.ml != null && d.sc != null), A = p.filter(d => d.ml >= 2000).map(d => d.sc), B = p.filter(d => d.ml < 1200).map(d => d.sc);
+    const r = compara(A, B); if (r && Math.abs(r.d) >= 5) out.push({ ic: '💧📊', t: `Los días que tomaste 2 L de agua o más tu score fue <b>${Math.round(Math.abs(r.d))} puntos ${r.d > 0 ? 'más alto' : 'más bajo'}</b>.`, n: r.n }); }
+  return out;
+}
+
+/* ================= PREDICCIÓN: tu peso y tu score en 3 meses si sigues igual ================= */
+function recta(P) {   /* mínimos cuadrados: P [[x, y]] -> pendiente por unidad de x */
+  const n = P.length, mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n;
+  let a = 0, b = 0; for (const [x, y] of P) { a += (x - mx) * (y - my); b += (x - mx) ** 2; }
+  return b ? { m: a / b, c: my - a / b * mx } : null;
+}
+function prediccion() {
+  const out = {}, now = Date.now(), DIA = 864e5;
+  const P = peso.filter(x => x[0] >= now - 60 * DIA);
+  if (P.length >= 3 && P.at(-1)[0] - P[0][0] >= 10 * DIA) { const r = recta(P.map(x => [(x[0] - now) / DIA, x[1]])); if (r) out.peso = { hoy: P.at(-1)[1], fin: P.at(-1)[1] + r.m * 90, sem: r.m * 7, n: P.length }; }
+  /* por lo que comes contra lo que gastas (7,700 kcal ≈ 1 kg de grasa) */
+  const R = reposoDia(); if (R && peso.length) {
+    const D = Array.from({ length: 14 }, (_, i) => addDay(today(), -i - 1)).filter(diaComido);
+    if (D.length >= 5) { const bal = D.reduce((a, d) => { let act = 0; try { act = gastoDia(d).kcal || 0; } catch (e) {} return a + kcalDia(d) - (R * 1.2 + act); }, 0) / D.length; out.energia = { bal, kg: bal * 90 / 7700, hoy: peso.at(-1)[1], n: D.length }; }
+  }
+  const S = get('salud-score') || {}, ks = Object.keys(S).filter(d => d >= addDay(today(), -28) && d < today());
+  if (ks.length >= 7) { const r = recta(ks.map(d => [(k0(d) - now) / DIA, S[d]])), prom = ks.reduce((a, d) => a + S[d], 0) / ks.length; if (r) out.score = { prom, fin: Math.max(0, Math.min(100, prom + Math.max(-20, Math.min(20, r.m * (90 + 14))))), sem: r.m * 7, n: ks.length }; }
+  return out;
+}
+
+/* ================= TENDENCIAS: score, sueño inteligente, patrones, predicción y resumen ================= */
+function vTend() {
+  const S = get('salud-score') || {}, k = today(), si = suenoInt(), pr = prediccion(), pt = patrones();
+  let h = `<div class="hero"><h1>Tendencias</h1><p class="mut">Tu score de cada día, tu sueño, tus patrones y a dónde vas.</p></div>`;
+  /* score */
+  const L30 = Array.from({ length: 30 }, (_, i) => addDay(k, i - 29)).filter(d => S[d] != null);
+  const s7 = Array.from({ length: 7 }, (_, i) => addDay(k, i - 6)).map(d => S[d]).filter(v => v != null);
+  h += `<div class="card"><h3>📊 Tu score diario</h3>`;
+  if (L30.length) h += `<div class="row3" style="margin:6px 0 8px"><div class="stat"><b>${S[k] ?? '–'}</b><small>hoy</small></div><div class="stat"><b>${s7.length ? Math.round(s7.reduce((a, v) => a + v, 0) / s7.length) : '–'}</b><small>promedio 7 días</small></div><div class="stat"><b>${Math.max(...L30.map(d => S[d]))}</b><small>mejor en 30 días</small></div></div>${L30.length > 1 ? linea(L30.map(d => [k0(d), S[d]]), { fmtY: v => Math.round(v) + '', banda: [80, 100], bandaTxt: 'Vas muy bien', fmtX: t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) }) : '<p class="mut">Mañana empieza a verse la gráfica.</p>'}`;
+  else h += '<p class="mut">Se guarda cada día desde hoy: el de hoy aparece al abrir el Panel.</p>';
+  h += '</div>';
+  /* sueño inteligente */
+  h += `<div class="card"><h3>🌙 Sueño inteligente</h3>`;
+  if (si.N7.length) {
+    const c = si.deuda >= 7 ? 2 : si.deuda >= 3 ? 1 : 0;
+    h += `<div class="row2" style="margin:6px 0 8px"><div class="stat" style="border-left:4px solid ${LV[c].c}"><b>${si.deuda < .1 ? '0 h' : hmin(si.deuda * 60)}</b><small>deuda de sueño en 7 días</small></div><div class="stat"><b>${si.cama == null ? '–' : hm12(si.cama)}</b><small>hora ideal para dormir</small></div></div>`;
+    h += `<p class="mut" style="font-size:13px">${si.N7.length} ${si.N7.length === 1 ? 'noche medida' : 'noches medidas'} de 7 · promedio ${hmin(si.prom * 60)} por noche${si.extra > .5 ? ` · ${hmin(si.extra * 60)} de más en noches largas` : ''}.${si.wake != null ? ` Te despiertas como a las ${hm12(si.wake)}: para dormir ${si.ms} h, acuéstate a las ${hm12(si.cama)} (15 min para dormirte).` : ' Con 3 noches medidas sale tu hora ideal.'}</p>`;
+  } else h += '<p class="mut">Todavía no hay noches medidas en Mi sueño esta semana.</p>';
+  h += `<div class="qty" style="margin-top:8px"><small>Quiero dormir</small>${[7, 7.5, 8, 8.5, 9].map(v => `<button data-sm="${v}" class="${v === si.ms ? 'on' : ''}">${String(v).replace('.5', '½')} h</button>`).join('')}</div></div>`;
+  /* patrones */
+  h += `<div class="card"><h3>🔎 Tus patrones</h3>`;
+  const ok = pt.filter(p => !p.falta);
+  h += ok.length ? `<div class="lst">${ok.map(p => `<div style="display:block"><span>${p.ic} ${p.t}</span><br><small class="mut">${p.n[0]} contra ${p.n[1]} días</small></div>`).join('')}</div>` : '<p class="mut">Aún no hay suficientes días para encontrar patrones: cada uno necesita al menos 3 días de cada tipo. Anota tu comida y deja que Mi sueño mida tus noches.</p>';
+  h += '<p class="mut" style="font-size:12px;margin-top:6px">De tus últimos 60 días. Que dos cosas pasen juntas no quiere decir que una cause la otra.</p></div>';
+  /* predicción */
+  h += `<div class="card"><h3>🔮 En 3 meses, si sigues así</h3><div class="lst">`;
+  let algo = false;
+  if (pr.peso) { algo = true; h += `<div><span>⚖️ Tu peso, por cómo ha cambiado<br><small class="mut">${pr.peso.sem >= 0 ? '+' : '−'}${Math.abs(pr.peso.sem).toFixed(2)} kg por semana · ${pr.peso.n} pesadas</small></span><b>${pr.peso.fin.toFixed(1)} kg</b></div>`; }
+  if (pr.energia) { algo = true; h += `<div><span>🍽️ Tu peso, por lo que comes y quemas<br><small class="mut">${pr.energia.bal >= 0 ? '+' : '−'}${num(Math.abs(pr.energia.bal))} kcal al día · ${pr.energia.n} días anotados</small></span><b>${(pr.energia.hoy + pr.energia.kg).toFixed(1)} kg</b></div>`; }
+  if (pr.score) { algo = true; h += `<div><span>📊 Tu score<br><small class="mut">promedio de 4 semanas ${Math.round(pr.score.prom)} · ${pr.score.sem >= 0 ? '+' : '−'}${Math.abs(pr.score.sem).toFixed(1)} por semana</small></span><b>${Math.round(pr.score.fin)}</b></div>`; }
+  h += '</div>';
+  if (!algo) h += '<p class="mut">Para predecir tu peso anota tu peso al menos 3 veces en 10 días (o tu comida 5 días); para tu score hacen falta 7 días guardados.</p>';
+  if (pr.peso && Math.abs(pr.peso.sem) > 1) h += '<p class="err">Tu peso cambia más de 1 kg por semana: es rápido.</p>';
+  h += '<p class="mut" style="font-size:12px;margin-top:6px">Es una línea recta con lo que llevas; el cuerpo no siempre sigue igual.</p></div>';
+  /* resumen semanal */
+  const ul = ultimaSemana();
+  h += `<button class="chipB infBtn" id="tInf" ${semanaTiene(ul) ? '' : 'disabled'}>🗓️ Ver tu resumen semanal · <b>${rangoTxt(ul, addDay(ul, 6))}</b></button>`;
+  $('v-tend').innerHTML = h;
+  $('v-tend').querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { put('salud-sueno-meta', +b.dataset.sm); vTend(); });
+  if ($('tInf')) $('tInf').onclick = () => { if (semanaTiene(ul)) abreInforme(ul); };
+}
+/* lo de salud de una semana (lunes a domingo), solo datos */
+function datosSalud(L0) {
+  const L = Array.from({ length: 7 }, (_, i) => addDay(L0, i)), ms = metaSueno(), S = get('salud-score') || {};
+  const N = L.map(nocheDe).filter(Boolean), kc = L.filter(diaComido).map(kcalDia), ml = L.map(mlDia).filter(v => v > 0), sc = L.map(d => S[d]).filter(v => v != null);
+  const s0 = k0(L0), s1 = s0 + 7 * 864e5, pa = peso.filter(x => x[0] < s1), dentro = peso.filter(x => x[0] >= s0 && x[0] < s1);
+  const ini = peso.filter(x => x[0] < s0).at(-1) || dentro[0], fin = pa.at(-1);
+  const mg = L.map(d => { const a = k0(d); return cafe.reduce((s, x) => s + (x[0] >= a && x[0] < a + 864e5 ? x[1] : 0), 0); });
+  return {
+    sue: N.length ? N.reduce((a, r) => a + r.t, 0) / N.length / 36e5 : null, noches: N.length, deuda: N.reduce((a, r) => a + Math.max(0, ms - r.t / 36e5), 0),
+    kc: kc.length ? kc.reduce((a, v) => a + v, 0) / kc.length : null, dKc: kc.length, ml: ml.length ? ml.reduce((a, v) => a + v, 0) / ml.length : null, dMl: ml.length,
+    sc: sc.length ? sc.reduce((a, v) => a + v, 0) / sc.length : null, pesoF: fin ? fin[1] : null, pesoD: ini && fin && fin[0] > ini[0] ? fin[1] - ini[1] : null,
+    mg: mg.some(v => v > 0) ? mg.reduce((a, v) => a + v, 0) / 7 : null
+  };
+}
+
+/* ================= ALERTAS: las manda el motor de la app aunque el iPhone esté bloqueado ================= */
+const AL_DEF = { sent: 1, uv: 1, aire: 1 };
+const alOn = () => Object.assign({}, AL_DEF, get('salud-alertas') || {});
+/* cuánto llevas sentado seguido ahorita (PC o Xbox en casa) */
+function rachaAhora() {
+  const d = sentadoDia(today()); if (!d) return null;
+  let m = Math.floor((Date.now() - k0(today())) / 60000), salto = 0;
+  while (m > 0 && !d.M[m] && salto < 7) { m--; salto++; }
+  let r = 0; while (m >= 0 && (d.M[m] === 'PC' || d.M[m] === 'Xbox')) { r++; m--; }
+  return r;
+}
+function aMotor() {
+  const nat = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.miSalud; if (!nat) return;
+  let racha = null; try { racha = rachaAhora(); } catch (e) {}
+  try { nat.postMessage({ motor: { al: { on: alOn(), casa: get('sol-casa') || null, pos: pos(), racha } } }); } catch (e) {}
+}
+function alertasHTML() {
+  const o = alOn(), F = [['sent', '🪑', 'Levántate cada hora', 'Si llevas 1 hora sentado en la PC o el Xbox (o sin moverte en casa)'], ['uv', '🧴', 'Bloqueador con UV alto', 'Cuando el UV llega a 6 o más; y otra vez cada 2 h si sigues fuera'], ['aire', '🏃', 'No correr con aire malo', 'Si el aire está malo, en la mañana y si te detecta corriendo']];
+  return `<h2>🔔 Alertas</h2><div class="card alr">${F.map(([k, ic, n, d]) => `<button data-al="${k}" class="${o[k] ? 'on' : ''}" role="switch" aria-checked="${o[k] ? 'true' : 'false'}"><i>${ic}</i><span><b>${n}</b><small>${d}</small></span><em></em></button>`).join('')}<p class="mut" style="font-size:12px;margin-top:4px">Te llegan como notificación del iPhone, también con la pantalla bloqueada.</p></div>`;
+}
+function ligaAlertas(V) { V.querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const o = alOn(); o[b.dataset.al] = o[b.dataset.al] ? 0 : 1; put('salud-alertas', o); aMotor(); draw(tab); }); }
+setInterval(aMotor, 60000); setTimeout(aMotor, 4000);
+
 /* ================= PANEL ================= */
 const AREAS = [
   ['sueno', '🌙', 'Sueño', evalSueno, 20, 'Duerme de 7 a 9 horas: con menos salen ojeras, la piel se ve apagada y baja tu energía.'],
@@ -1367,18 +1733,23 @@ const AREAS = [
   ['aire', '🌫️', 'Aire', evalAire, 10, 'El aire está sucio: evita ejercicio afuera y lávate la cara al llegar.'],
   ['calor', '🌡️', 'Calor', evalCalor, 5, 'Hace calor: toma agua seguido y busca sombra.'],
   ['cafe', '☕', 'Cafeína', evalCafe, 10, 'Mucha cafeína o muy tarde: hoy ya no tomes café para dormir bien.'],
-  ['peso', '⚖️', 'Peso', evalPeso, 10, 'Tu IMC está fuera del rango sano: revisa tu peso con calma, sin dietas extremas.']
+  ['peso', '⚖️', 'Peso', evalPeso, 10, 'Tu IMC está fuera del rango sano: revisa tu peso con calma, sin dietas extremas.'],
+  ['comida', '🍽️', 'Comida', evalComida, 10, 'Vas pasado de tu meta de calorías: lo que sigue de hoy, que sea ligero (verduras, pollo, agua).'],
+  ['agua', '💧', 'Agua', evalAgua, 5, 'Vas atrasado con el agua: tómate un vaso ahorita.']
 ];
 function vPanel() {
   const R = AREAS.map(([id, ic, n, f, w, tip]) => { let e = null; try { e = f(); } catch (er) {} return { id, ic, n, e, w, tip }; });
   const con = R.filter(r => r.e), tot = con.reduce((a, r) => a + r.w, 0), pen = con.reduce((a, r) => a + r.w * r.e.l / 2, 0);
   const sc = tot ? Math.round(100 - pen / tot * 100) : null, l = sc == null ? 0 : sc >= 80 ? 0 : sc >= 60 ? 1 : 2, C = 2 * Math.PI * 80;
+  guardaScore(sc);
   const d = new Date();
   let h = `<div class="hero"><h1>Mi salud</h1><p class="mut">${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()]} ${d.getDate()} de ${d.toLocaleDateString('es-MX', { month: 'long' })} · ${ft(Date.now())}</p></div>`;
   h += `<div class="pTop"><div class="score"><div class="ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="var(--line)" stroke-width="16"/><circle cx="95" cy="95" r="80" fill="none" stroke="${LV[l].c}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - (sc ?? 0) / 100)}" style="filter:drop-shadow(0 0 8px ${LV[l].c})"/></svg><div><b>${sc ?? '–'}</b><small>de 100 hoy</small></div></div>${chip(l, sc == null ? 'Sin datos' : sc >= 80 ? 'Vas muy bien' : sc >= 60 ? 'Puedes mejorar' : 'Cuídate hoy')}</div>`;
   h += `<div class="grid">${R.map(r => `<button class="tile" data-go="${r.id}" style="--c:${r.e ? (r.e.c || LV[r.e.l].c) : 'var(--line)'}"><i>${r.ic}</i><b>${r.e ? r.e.v : '–'}</b><small>${r.n}${r.e ? ' · ' + r.e.u : ''}</small><em>${r.e ? (r.e.n || LV[r.e.l].n) : 'Sin datos'}</em></button>`).join('')}</div></div>`;
   const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
   h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
+  h += `<div style="margin-top:14px">${mejorHoraHTML(true)}</div>`;
+  h += alertasHTML();
   const llego = get('salud-llego');
   if (ES_PC || ES_IOS) { const otro = ES_PC ? 'tu iPhone' : 'tu PC', u = +(localStorage.getItem('salud-sync-otro') || 0);
     h += `<p class="foot">${!syEnVivo() ? '🔄 Conectando iPhone ⇄ PC…' : u ? `🔄 iPhone ⇄ PC en vivo · lo último de ${otro}: ${new Date(u).toDateString() === new Date().toDateString() ? ft(u) : new Date(u).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + ft(u)}` : `🔄 En vivo · esperando a ${otro} (ábrelo una vez)`}</p>`; }
@@ -1388,6 +1759,7 @@ function vPanel() {
   h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
   $('v-panel').innerHTML = h;
   $('v-panel').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  ligaAlertas($('v-panel'));
   badges(R);
 }
 /* puntito de color en cada pestaña */
@@ -1408,7 +1780,7 @@ if (ES_PC) {
   const pcOn = () => { const t = Math.floor(Date.now() / 1000), L = get('salud-pc-on') || [], z = L.at(-1); if (z && t - z[1] < 180) z[1] = t; else L.push([t, t]); put('salud-pc-on', L.filter(x => x[1] >= t - 10 * 86400)); };
   pcOn(); setInterval(pcOn, 60000);
 }
-const ES_SI = /^(mi-sueno|sol-|salud-)/, ES_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-|salud-tab|mi-salud-pasado)/;
+const ES_SI = /^(mi-sueno|sol-|salud-)/, ES_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-|salud-tab|mi-salud-pasado|salud-fotos)/;
 let enlC = null;
 async function enlaceJ() {
   if (enlC && Date.now() - enlC.at < 3 * 60000) return enlC.j;
@@ -1553,7 +1925,7 @@ setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000)
    guardada, para ponerse al día en cuanto se vuelve a abrir. */
 const SY_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://public.cloud.shiftr.io'];
 const SY_UNION = /^(mi-sueno-v2|sol-fondo|sol-lugares|sol-expo|sol-estados|salud-pasos-dias|salud-pasos-vivo|salud-ruta-vivo|salud-pc-uso)$/;
-const SY_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego|sol-pos|sol-data|sol-geo)/;
+const SY_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego|sol-pos|sol-data|sol-geo|salud-fotos)/;
 const syOk = k => ES_SI.test(k) && !SY_NO.test(k);
 let SY = null, syAplicando = false, syPend = new Set(), syTimer = 0, syIds = new Set(), syUlt = {}, syUltEnvio = {}, syEstado = '', syRT = 0;
 const syMeta = () => { try { return JSON.parse(localStorage.getItem('salud-sync-meta')) || {}; } catch (e) { return {}; } };
@@ -1763,7 +2135,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-21-cf';
+const VER = '2026-12-21-da';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
@@ -1774,7 +2146,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) revi
 /* también con la ventana tapada o minimizada: así la PC siempre tiene la versión nueva */
 setInterval(revisaVersion, 5 * 60000);
 window.addEventListener('resize', () => { if (tab === 'caminar') dibujaSemana(); });
-const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, peso: vPeso, cafe: vCafe, sentado: vSentado };
+const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, peso: vPeso, cafe: vCafe, sentado: vSentado, comida: vComida, agua: vAgua, tend: vTend };
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
 clima(true);
