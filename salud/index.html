@@ -192,11 +192,18 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .hoyBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--ink);text-transform:none}
 .cBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px}
 .ajNota{margin:-2px 0 0;font-size:13px;color:var(--mut);font-weight:600}.ajNota b{color:var(--ink)}
-.ajRes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
-.ajRes span{background:var(--card2);border-radius:12px;padding:8px 10px;display:grid}.ajRes b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}.ajRes small{font-size:12px;color:var(--mut)}
-.ajB{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
-.ajB button{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 4px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
-.ajB button.m{color:#ffb3b0}.ajB button.s{color:#c9f5a6}
+.med .c em.dn{font-style:normal;font-size:18px;font-weight:800;color:var(--c);margin-bottom:4px}
+.diaRes{margin:-4px 0 0;font-size:16px;font-weight:700;color:var(--mut)}.diaRes b{color:var(--ink)}
+#v-caminar>#ajC{width:100%}
+.ajBox{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 16px 10px;margin:0 0 12px}
+.ajBox[hidden]{display:none}
+.ajTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ajTop button{width:62px;height:62px;flex:none;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-size:32px;font-weight:700;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .1s,background .1s}
+.ajTop button:active,.ajTop button.on{background:var(--uv);border-color:var(--uv);transform:scale(.93)}
+.ajMid{display:grid;justify-items:center;line-height:1.1;text-align:center}.ajMid b{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums}.ajMid small{font-size:13px;color:var(--mut);font-weight:700}
+#ajR{width:100%;height:30px;margin:0;accent-color:var(--uv)}
+.ajFoot{display:flex;justify-content:space-between;align-items:center;gap:8px}.ajFoot small{font-size:12px;color:var(--mut)}
+.ajFoot button:disabled{opacity:.35}
 .w{background:var(--card);border:2px solid var(--c);border-radius:18px;padding:14px 16px 15px;margin-top:10px}
 .wt{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .wt strong{font-size:17px;font-weight:800}
@@ -240,7 +247,7 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   /* Caminar: círculo grande a la izquierda, 7 días y calendario a la derecha */
   #v-caminar>.pasos{grid-column:1;grid-row:span 2;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px;margin:0 0 12px}
   #v-caminar>#siete{grid-column:2}
-  #v-caminar>#ajC{grid-column:2}
+  #v-caminar>#ajC{grid-column:1}
   #v-caminar>#cal{grid-column:1}
   #v-caminar>#semanas{grid-column:2;grid-row:span 2}
   #v-caminar #map{height:440px}
@@ -501,7 +508,7 @@ const contados = (k, D) => Math.max((D || diasPasos())[k] || 0, k >= addDay(toda
 /* tu ajuste a mano: pasos que tú sumas o quitas a un día ({día: +/- pasos}); se guarda aparte del conteo del iPhone
    y viaja a la PC como lo demás. El total nunca baja de 0. */
 const ajustes = () => { const A = get('salud-pasos-ajuste'); return A && typeof A === 'object' && !Array.isArray(A) ? A : {}; };
-const ajDe = k => { const v = Math.round(+ajustes()[k]); return isFinite(v) ? v : 0; };
+const ajDe = k => { if (ajTmp && ajTmp.k === k) return ajTmp.v; const v = Math.round(+ajustes()[k]); return isFinite(v) ? v : 0; };
 const pasosDe = (k, D) => Math.max(0, contados(k, D) + ajDe(k));
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIASL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -528,7 +535,7 @@ function veredicto(k, p, M) {
 }
 const corto = { Excelente: '🔥 Top', Bueno: 'Bien', Regular: 'Regular', Malo: 'Mal', 'Muy malo': 'Muy mal' };
 /* ===== tu semana: gráfica de línea suave de 7 días (termina hoy). Tocas o arrastras sobre un día y el círculo de arriba muestra ese día ===== */
-let selDia = null, semFin = null, editAj = false, errAj = '';
+let selDia = null, semFin = null, editAj = false, errAj = '', ajTmp = null;
 /* null = hoy (así a medianoche se pasa solo al día nuevo) */
 const diaSel = () => selDia && selDia < today() ? selDia : today();
 const finSem = () => semFin && semFin < today() ? semFin : today();
@@ -604,32 +611,42 @@ function refrescaCaminar() {
   if ($('siete')) { $('siete').innerHTML = semanaHTML(); dibujaSemana(); }
   ajusteCard();
 }
-/* sumar o quitar pasos a mano al día elegido: tú decides */
+/* sumar o quitar pasos a mano al día elegido: tú decides. − y + (mantenlos para ir más rápido) o desliza la barra;
+   el círculo de arriba cambia al momento */
+const fAj = v => v > 0 ? '+' + num(v) : v < 0 ? '−' + num(-v) : '0';
+const tAj = v => v > 0 ? 'pasos que sumaste' : v < 0 ? 'pasos que quitaste' : 'sin cambios';
+function vistaAj(k, v) {
+  ajTmp = { k, v };
+  if ($('ajV')) { $('ajV').textContent = fAj(v); $('ajT').textContent = tAj(v); }
+  if ($('cHero')) { $('cHero').innerHTML = heroCaminar(); ligaHero(); }
+}
 function ajusteCard() {
   const el = $('ajC'); if (!el) return;
   el.hidden = !editAj; if (!editAj) { el.innerHTML = ''; return; }
-  const k = diaSel(), hoy = today(), dt = new Date(k0(k)), base = contados(k), aj = ajDe(k), tot = Math.max(0, base + aj);
-  const nom = k === hoy ? 'hoy' : k === addDay(hoy, -1) ? 'ayer' : `el ${DIASL[dt.getDay()].toLowerCase()} ${dt.getDate()} de ${MESES[dt.getMonth()]}`;
-  const prev = $('ajIn') ? $('ajIn').value : '';
-  let h = `<h3>Sumar o quitar pasos · ${k === hoy ? 'Hoy' : k === addDay(hoy, -1) ? 'Ayer' : DIASL[dt.getDay()] + ' ' + dt.getDate()}</h3>`;
-  h += `<p class="mut" style="font-size:14px">Para cuando caminaste sin el iPhone o contó de más. Cambia solo ${nom}; el conteo del iPhone se queda igual.</p>`;
-  h += `<div class="ajRes"><span><b>${num(base)}</b><small>Contó el iPhone</small></span><span><b style="color:${aj > 0 ? '#9fe870' : aj < 0 ? '#ff9b97' : 'inherit'}">${aj > 0 ? '+' : aj < 0 ? '−' : ''}${num(Math.abs(aj))}</b><small>Tu ajuste</small></span><span><b>${num(tot)}</b><small>Total del día</small></span></div>`;
-  h += `<div class="ajB"><button class="m" data-a="-1000">−1,000</button><button class="m" data-a="-100">−100</button><button class="s" data-a="100">+100</button><button class="s" data-a="1000">+1,000</button></div>`;
-  h += `<div class="form"><input id="ajIn" type="number" inputmode="numeric" min="1" max="100000" placeholder="¿Cuántos pasos?" value="${esc(prev)}"><button class="btn" data-op="1">Sumar</button><button class="btn sec" data-op="-1">Quitar</button></div>`;
-  if (errAj) h += `<p class="err">${errAj}</p>`;
-  h += `<div class="cBtns" style="margin-top:8px">${aj ? '<button class="metaMini" id="ajCero">Borrar mi ajuste</button>' : ''}<button class="metaMini" id="ajX">Listo</button></div>`;
-  el.innerHTML = h;
-  el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ponAjuste(k, +b.dataset.a));
-  el.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { const v = Math.round(+String($('ajIn').value).replace(/[^\d]/g, '')); if (!(v >= 1 && v <= 100000)) { errAj = 'Pon cuántos pasos, de 1 a 100,000.'; ajusteCard(); return; } $('ajIn').value = ''; ponAjuste(k, v * +b.dataset.op); });
-  $('ajIn').onkeydown = e => { if (e.key === 'Enter') el.querySelector('[data-op="1"]').click(); };
-  if ($('ajCero')) $('ajCero').onclick = () => ponAjuste(k, -aj);
-  $('ajX').onclick = () => { editAj = false; errAj = ''; refrescaCaminar(); };
+  const k = diaSel(), base = contados(k), aj = ajDe(k), max = Math.max(20000, Math.ceil((aj + 5000) / 1000) * 1000);
+  el.innerHTML = `<div class="ajTop"><button id="ajMenos" aria-label="Quitar pasos">−</button><div class="ajMid"><b id="ajV">${fAj(aj)}</b><small id="ajT">${tAj(aj)}</small></div><button id="ajMas" aria-label="Sumar pasos">+</button></div>`
+    + `<input id="ajR" type="range" min="${-base}" max="${max}" step="100" value="${aj}" aria-label="Desliza para sumar o quitar pasos">`
+    + `<div class="ajFoot"><button class="metaMini" id="ajCero" ${aj ? '' : 'disabled'}>↺ Deshacer</button><small>Mantén + o − para ir más rápido</small></div>`;
+  const r = $('ajR');
+  r.oninput = () => vistaAj(k, +r.value);
+  r.onchange = () => ponAjAbs(k, +r.value);
+  const mant = (btn, dir) => {
+    let t0 = 0, tm = 0, v = 0;
+    const paso = () => { const e = Date.now() - t0, st = e > 3000 ? 1000 : e > 1500 ? 500 : 100; v = Math.max(-contados(k), Math.min(100000, v + dir * st)); r.value = v; vistaAj(k, v); };
+    const fin = () => { if (!tm) return; clearTimeout(tm); tm = 0; btn.classList.remove('on'); ponAjAbs(k, v); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); if (tm) return; try { btn.setPointerCapture(e.pointerId); } catch (er) {} btn.classList.add('on'); t0 = Date.now(); v = ajDe(k); paso(); tm = setTimeout(function otra() { paso(); tm = setTimeout(otra, 90); }, 420); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, fin);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  };
+  mant($('ajMenos'), -1); mant($('ajMas'), 1);
+  $('ajCero').onclick = () => ponAjAbs(k, 0);
 }
-function ponAjuste(k, d) {
-  const A = ajustes(), base = contados(k), v = Math.max(-base, Math.min(100000, Math.round((+A[k] || 0) + d)));
+function ponAjAbs(k, v) {
+  ajTmp = null;
+  const A = ajustes(); v = Math.max(-contados(k), Math.min(100000, Math.round(v)));
   if (v) A[k] = v; else delete A[k];
-  put('salud-pasos-ajuste', A); errAj = '';
-  medEnt = true; refrescaCaminar(); calendario(); badges();
+  put('salud-pasos-ajuste', A);
+  refrescaCaminar(); calendario(); badges();
 }
 /* promedio semana por semana (lunes a domingo) del mes que ves en el calendario, como en Mi sueño */
 function semanas(D, M) {
@@ -716,7 +733,7 @@ function pDia() {
   const nv = PL[nivelPasos(p, k === hoy ? k : 'x')], v = p > 0 ? veredicto(k, p, M) : null;
   const ant = addDay(k, -1), sig = addDay(k, 1), cd = q => { const d = new Date(k0(q)); return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
   let h = `<div class="pnav"><button data-d="${ant}">‹ ${cd(ant)}</button><button data-d="${sig}" ${sig > hoy ? 'disabled' : ''}>${cd(sig)} ›</button></div><div class="tdh"><h3>${k === hoy ? 'Hoy, ' : ''}${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</h3>${v ? `<span class="vch" style="background:${v.c};color:${['#a6d608', '#f2a900', '#ffd23f'].includes(v.c) ? '#1f1600' : '#fff'}">${v.t}</span>` : '<span class="vch" style="background:var(--line)">Sin datos</span>'}</div>`;
-  const ajB = `<div class="cBtns"><button class="metaMini" id="pAj">± <b>Sumar o quitar pasos a este día</b></button></div>`;
+  const ajB = `<div class="cBtns"><button class="metaMini" id="pAj">± <b>Ajustar pasos de este día</b></button></div>`;
   if (!p) { B.innerHTML = h + '<p class="mut">No hay pasos guardados de ese día.</p>' + ajB; return; }
   const camMin = A.reduce((a, x) => a + (x >= 40 ? 1 : 0), 0);
   h += `<div class="psR">${anillo(p, M, nv, 'sPasos', false, k === hoy ? 'pasos hoy' : 'pasos')}</div>`;
@@ -825,13 +842,16 @@ function heroCaminar() {
   const fecha = new Date(k0(k)).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   const z = vivoP.s.at(-1), enVivo = esHoy && z && Date.now() - z[0] < 90000;
   let h = `<div class="cFecha"><span>${k === addDay(hoy, -1) ? 'Ayer · ' : ''}${fecha}</span>${esHoy ? (enVivo ? '<span class="vivo">● En vivo</span>' : '') : '<button class="hoyBtn" id="aHoy">Ir a hoy</button>'}</div>`;
-  const tx = p >= M ? (p / M - n > .002 ? `Vuelta ${n + 1}` : '¡Meta!') : esHoy ? nv.n : p > 0 ? veredicto(k, p, M).t : 'Sin datos';
-  h += `<div class="med tap" id="anHoy" role="button" aria-label="Ver el detalle de este día" style="--c:${col}">${medidor(p, M, nv, f, medEnt)}<div class="c"><b id="cPasos">${num(p)}</b><small>de ${num(M)}</small><i>${tx}</i></div></div>`;
+  const dt = new Date(k0(k)), dn = k === addDay(hoy, -1) ? 'Ayer' : `${DIASL[dt.getDay()]} ${dt.getDate()}`;
+  const centro = esHoy ? `<b id="cPasos">${num(p)}</b><small>de ${num(M)}</small><i>${p >= M ? (p / M - n > .002 ? `Vuelta ${n + 1}` : '¡Meta!') : nv.n}</i>`
+    : `<em class="dn">${dn}</em><b id="cPasos">${num(p)}</b><small>de ${num(M)} pasos</small>`;
+  h += `<div class="med tap" id="anHoy" role="button" aria-label="Ver el detalle de este día" style="--c:${col}">${medidor(p, M, nv, f, medEnt)}<div class="c">${centro}</div></div>`;
   medEnt = false;
-  h += p >= M ? `<div class="falta" style="--c:${col}"><small>Extra</small>+${num(p - M)}</div>` : `<div class="falta" style="--c:${col}"><small>${esHoy ? 'Faltan' : 'Faltaron'}</small>${num(M - p)}</div>`;
+  if (esHoy) h += p >= M ? `<div class="falta" style="--c:${col}"><small>Extra</small>+${num(p - M)}</div>` : `<div class="falta" style="--c:${col}"><small>Faltan</small>${num(M - p)}</div>`;
+  else h += `<p class="diaRes">${p >= M ? `✅ Meta cumplida · <b>+${num(p - M)}</b> de más` : p > 0 ? `<b>${Math.round(p / M * 100)}%</b> de tu meta` : 'Sin pasos guardados'}</p>`;
   if (aj) h += `<p class="ajNota">Contó el iPhone ${num(Math.max(0, p - aj))} · tu ajuste <b>${aj > 0 ? '+' : '−'}${num(Math.abs(aj))}</b></p>`;
   h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div><b>${fkm(km)}</b><small>km</small></div><div><b>${conMin || esHoy ? hmin(caminado) : '–'}</b><small>caminando</small></div></div>`;
-  h += `<div class="cBtns"><button class="metaMini" id="mBtn">Meta <b>${num(M)}</b> · ${editMeta ? 'Cerrar' : 'Cambiar'}</button><button class="metaMini" id="ajBtn">± <b>${editAj ? 'Cerrar' : 'Sumar o quitar pasos'}</b></button></div>`;
+  h += `<div class="cBtns"><button class="metaMini" id="mBtn">Meta <b>${num(M)}</b> · ${editMeta ? 'Cerrar' : 'Cambiar'}</button><button class="metaMini" id="ajBtn">${editAj ? '<b>Listo</b>' : '± <b>Ajustar pasos</b>'}</button></div>`;
   return h;
 }
 function ligaHero() {
@@ -851,7 +871,7 @@ function vivoCaminar() {
   if ($('psh').open && pSel === today()) { pDia(); dibujaDia(); }
   if (!editMeta) { $('cHero').innerHTML = heroCaminar(); ligaHero(); }
   if ($('siete') && finSem() === today()) { $('siete').innerHTML = semanaHTML(); dibujaSemana(); }
-  if (editAj && !(document.activeElement && document.activeElement.id === 'ajIn')) ajusteCard();
+  if (editAj && !ajTmp && !(document.activeElement && document.activeElement.id === 'ajR')) ajusteCard();
   rutaVivo();
 }
 function vCaminar() {
@@ -866,7 +886,7 @@ function vCaminar() {
     h += `<div class="metas">${PRESETS.map(([v, t]) => `<button data-m="${v}" class="${v === M ? 'on' : ''}"><b>${num(v)}</b><small>${t}</small></button>`).join('')}</div>`;
     h += `<div class="form"><input id="mIn" type="number" inputmode="numeric" min="1000" max="60000" step="500" placeholder="Otra meta" value="${esc(prevIn || M)}"><button class="btn" id="mOk">Guardar</button></div>${errMeta ? `<p class="err">${errMeta}</p>` : ''}</div>`;
   }
-  h += `<div class="card" id="ajC" hidden></div><div class="card" id="siete">${semanaHTML()}</div>`;
+  h += `<div class="ajBox" id="ajC" hidden></div><div class="card" id="siete">${semanaHTML()}</div>`;
   h += '<div class="card" id="cal"></div><div id="semanas" style="margin-bottom:12px"></div>';
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
   h += `<h2>La ruta que llevas hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
@@ -1607,7 +1627,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-21-cb';
+const VER = '2026-12-21-cc';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
