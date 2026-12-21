@@ -17,7 +17,7 @@
 // Lo que la app le avisa (si las defines): onArranque, onDetener, onLatido (cada s),
 //   onUbicacion({lat, lon, acc, v, rumbo, alt, t}), onPasos({n, d, su, t}), onEvento(tipo, texto), onPagina(x)
 
-var VER = 'm1';
+var VER = 'm2';
 
 function reporta() {
   var e = N.estado() || {};
@@ -28,8 +28,30 @@ function reporta() {
   N.enviar(JSON.stringify(o), function (ok) { if (!ok) { N.log('no se pudo mandar el estado; reintento en 20 s'); setTimeout(reporta, 20000); } });
 }
 
+/* Informe semanal de pasos: el lunes desde las 12 am te llega una notificación, una vez por semana.
+   Al tocarla se abre Mi salud y el informe sale solo. */
+var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function dk(x) { return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); }
+var informeT = 0;
+function revisaInforme() {
+  var ahora = new Date();
+  if (ahora.getDay() !== 1) return;   /* solo los lunes */
+  var lun = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()), clave = dk(lun);
+  if (N.leer('informe-avisado') === clave) return;
+  N.guardar('informe-avisado', clave);
+  var a = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() - 7), z = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() - 1);
+  var rango = a.getMonth() === z.getMonth() ? a.getDate() + ' al ' + z.getDate() + ' de ' + MES[z.getMonth()] : a.getDate() + ' de ' + MES[a.getMonth()] + ' al ' + z.getDate() + ' de ' + MES[z.getMonth()];
+  N.notificar('Tu informe semanal está listo 👟', 'Abre Mi salud para ver cómo te fue caminando del ' + rango + '.');
+  N.log('aviso del informe semanal ' + clave);
+}
+function onLatido() {
+  var t = Date.now(); if (t - informeT < 60000) return; informeT = t;
+  try { revisaInforme(); } catch (e) { N.log('informe: ' + e); }
+}
+
 function onArranque() {
   N.log('motor ' + VER + ' listo');
   setTimeout(reporta, 3000);
   setInterval(reporta, 5 * 60 * 1000);
+  setTimeout(function () { try { revisaInforme(); } catch (e) {} }, 5000);
 }
