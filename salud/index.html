@@ -542,7 +542,7 @@ function semanaHTML() {
   h += `<svg id="sCh" role="img" aria-label="Pasos de cada día de la semana: toca un día para verlo arriba"></svg>`;
   h += `<div class="row3" style="margin-top:8px"><div class="stat"><b style="color:${vp ? vp.c : 'inherit'}">${con ? num(prom) : '–'}</b><small>Promedio al día${conHoy ? ' (sin hoy)' : ''}</small></div><div class="stat"><b>${con ? bien + ' de ' + con : '–'}</b><small>Días con meta</small></div><div class="stat"><b>${con ? num(suma) : '–'}</b><small>Total</small></div></div>`;
   if (con) { let km = 0, kcal = cuerpo().w ? 0 : null; for (const [d, p] of pas) { const g = d >= addDay(hoy, -12) ? gastoDia(d) : { m: p * zancada(), kcal: kcal == null ? null : .1 * p * zancada() * cuerpo().w * 5 / 1000 }; km += g.m / 1000; if (kcal != null) kcal += g.kcal || 0; } h += `<p class="calRes">📏 <b style="color:var(--ink)">${fkm(km)} km</b> caminados${kcal != null ? ` · 🔥 <b style="color:var(--ink)">${num(kcal)} kcal</b> quemadas caminando` : ''} en esos días</p>`; }
-  if (vp) h += `<p class="calRes">${['Bueno', 'Excelente'].includes(vp.t) ? '✅' : vp.t === 'Regular' ? '🟡' : '❌'} Tu semana fue <b style="color:${vp.c}">${vp.t.toLowerCase()}</b>${prom < M ? `: en promedio te faltaron ${num(M - prom)} al día para tu meta.` : ': en promedio cumpliste tu meta.'}</p>`;
+  if (vp) h += `<p class="calRes">${['Bueno', 'Excelente'].includes(vp.t) ? '✅' : vp.t === 'Regular' ? '🟡' : '❌'} Tu semana fue <b style="color:${vp.c}">${({ Excelente: 'excelente', Bueno: 'buena', Regular: 'regular', Malo: 'mala', 'Muy malo': 'muy mala' })[vp.t] || vp.t.toLowerCase()}</b>${prom < M ? `: en promedio te faltaron ${num(M - prom)} al día para tu meta.` : ': en promedio cumpliste tu meta.'}</p>`;
   return h;
 }
 /* curva suave que no se pasa de los puntos (monótona), como la de la referencia */
@@ -1607,7 +1607,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-21-ca';
+const VER = '2026-12-21-cb';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
