@@ -182,14 +182,21 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .tli{display:grid;gap:6px}
 .tli div{display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.06);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.35}
 .tli small{flex:none;text-align:end}
-/* caminar: últimos 7 días en círculos y promedio por semana */
-.sG{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
-.sD{background:var(--card2);border-radius:12px;padding:6px 0;display:grid;justify-items:center;gap:1px;min-width:0}
-.sD small{font-size:11px;color:var(--mut);font-weight:700;line-height:1.1}
-.sD>span{font-size:13px;font-weight:800;line-height:1.1}
-.sD svg{width:38px;height:38px;transform:rotate(-90deg);margin:2px 0}
-.sD em{font-style:normal;font-size:11px;font-weight:800;line-height:1.1;white-space:nowrap}
-.sD i{font-style:normal;font-size:9.5px;font-weight:700;line-height:1.1;white-space:nowrap}
+/* caminar: tu semana en una gráfica de línea; tocas un día y el círculo de arriba muestra ese día */
+.sTop{display:flex;align-items:center;gap:8px}
+.sTop>div{flex:1;text-align:center}.sTop h3{margin:0;font-size:16px}.sTop small{font-size:13px;color:var(--mut);font-weight:600}
+.sTop button{width:40px;height:40px;border-radius:12px;background:var(--card2);font-size:20px;line-height:1}
+.sTop button:disabled{opacity:.25}
+#sCh{display:block;width:100%;height:190px;margin-top:6px;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#sCh text{font-family:Outfit,system-ui}
+.hoyBtn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--ink);text-transform:none}
+.cBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px}
+.ajNota{margin:-2px 0 0;font-size:13px;color:var(--mut);font-weight:600}.ajNota b{color:var(--ink)}
+.ajRes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.ajRes span{background:var(--card2);border-radius:12px;padding:8px 10px;display:grid}.ajRes b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}.ajRes small{font-size:12px;color:var(--mut)}
+.ajB{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.ajB button{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 4px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.ajB button.m{color:#ffb3b0}.ajB button.s{color:#c9f5a6}
 .w{background:var(--card);border:2px solid var(--c);border-radius:18px;padding:14px 16px 15px;margin-top:10px}
 .wt{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .wt strong{font-size:17px;font-weight:800}
@@ -233,6 +240,7 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   /* Caminar: círculo grande a la izquierda, 7 días y calendario a la derecha */
   #v-caminar>.pasos{grid-column:1;grid-row:span 2;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px;margin:0 0 12px}
   #v-caminar>#siete{grid-column:2}
+  #v-caminar>#ajC{grid-column:2}
   #v-caminar>#cal{grid-column:1}
   #v-caminar>#semanas{grid-column:2;grid-row:span 2}
   #v-caminar #map{height:440px}
@@ -332,7 +340,7 @@ const TABS = [['panel', '📊', 'Panel'], ['sueno', '🌙', 'Sueño'], ['sol', '
 let tab = get('salud-tab') || 'panel'; { const q = new URLSearchParams(location.search).get('tab'); if (q) tab = q; } if (!TABS.some(t => t[0] === tab)) tab = 'panel';
 $('tabs').innerHTML = '<div class="marca"><img src="logo-pc.png" alt=""><div><b>Mi salud</b><small>Gómez Industries</small></div></div>' + TABS.map(([id, ic, n]) => `<button data-t="${id}" aria-label="${n}"><i>${ic}</i>${n}<b hidden></b></button>`).join('');
 function go(t) {
-  tab = t; put('salud-tab', t); if (t === 'caminar') animar = true;
+  tab = t; put('salud-tab', t); if (t === 'caminar') { animar = true; selDia = null; semFin = null; editAj = false; }
   for (const [id] of TABS) { $('v-' + id).classList.toggle('on', id === t); $('tabs').querySelector(`[data-t="${id}"]`).classList.toggle('on', id === t); }
   $('tabs').querySelector(`[data-t="${t}"]`).scrollIntoView({ inline: 'nearest', block: 'nearest' });
   draw(t);
@@ -431,6 +439,7 @@ function gastoDia(k) {
   let extra = Math.max(0, pasosDia(k) - sA) * zancada(); if (z && z[2] > 0) extra = Math.max(extra, z[2] - sD, 0);
   const g = gastoRango(M, 0, 1439, extra);
   if (z && z[3] > g.pisos && g.kcal != null) { const c = cuerpo(); g.kcal += 1.8 * (z[3] - g.pisos) * 3 * c.w * 5 / 1000; g.pisos = z[3]; }
+  const aj = ajDe(k); if (aj) { const dm = Math.max(aj * zancada(), -g.m); g.m += dm; if (g.kcal != null) g.kcal = Math.max(0, g.kcal + .1 * dm * cuerpo().w * 5 / 1000); }
   return g;
 }
 /* metabolismo en reposo (Mifflin-St Jeor): peso, estatura, edad y sexo */
@@ -460,7 +469,7 @@ function nivelPasos(p, k) {
   if (p >= Math.min(5000, M) * f) return 'poco';
   return 'riesgo';
 }
-function evalCaminar() { if (!hayPasos()) return null; diasPasos(); const k = today(), p = pasosDia(k), n = PL[nivelPasos(p, k)]; return { v: num(p), u: 'pasos hoy', l: n.l, c: n.c, n: n.n, p }; }
+function evalCaminar() { if (!hayPasos() && !ajDe(today())) return null; const k = today(), p = pasosDe(k), n = PL[nivelPasos(p, k)]; return { v: num(p), u: 'pasos hoy', l: n.l, c: n.c, n: n.n, p }; }
 /* el anillo: se llena hasta la meta y luego da otra vuelta encima con otro color */
 function anillo(p, M, nv, id = 'cPasos', tap = false, lab = 'pasos hoy') {
   const r = 100, W = 22, C = 2 * Math.PI * r, q = p / M, n = Math.floor(q);
@@ -488,7 +497,12 @@ function diasPasos() {
   const vt = Math.round(vivoN(today())); if (vt > (D[today()] || 0)) { D[today()] = vt; put('salud-pasos-dias', D); }
   return D;
 }
-const pasosDe = (k, D) => Math.max((D || diasPasos())[k] || 0, k >= addDay(today(), -12) ? Math.round(pasosDia(k)) : 0);
+const contados = (k, D) => Math.max((D || diasPasos())[k] || 0, k >= addDay(today(), -12) ? Math.round(pasosDia(k)) : 0);
+/* tu ajuste a mano: pasos que tú sumas o quitas a un día ({día: +/- pasos}); se guarda aparte del conteo del iPhone
+   y viaja a la PC como lo demás. El total nunca baja de 0. */
+const ajustes = () => { const A = get('salud-pasos-ajuste'); return A && typeof A === 'object' && !Array.isArray(A) ? A : {}; };
+const ajDe = k => { const v = Math.round(+ajustes()[k]); return isFinite(v) ? v : 0; };
+const pasosDe = (k, D) => Math.max(0, contados(k, D) + ajDe(k));
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIASL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const kc = v => v >= 10000 ? (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v));
@@ -513,21 +527,109 @@ function veredicto(k, p, M) {
   return { c, r: c, t: 'Muy malo', m: `❌ Día sedentario: menos de ${num(Math.min(5000, M))} pasos` };
 }
 const corto = { Excelente: '🔥 Top', Bueno: 'Bien', Regular: 'Regular', Malo: 'Mal', 'Muy malo': 'Muy mal' };
-/* los 7 días antes de hoy, cada uno con su círculo, y su promedio */
-function sieteDias(D, M) {
-  const k = today(), L = Array.from({ length: 7 }, (_, i) => addDay(k, i - 7));
-  let con = 0, bien = 0, suma = 0;
-  const cel = L.map(d => {
-    const p = pasosDe(d, D), v = p > 0 ? veredicto(d, p, M) : null, dt = new Date(k0(d));
-    if (p > 0) { con++; suma += p; if (p >= M) bien++; }
-    return `<button class="sD" data-k="${d}" aria-label="${DIASL[dt.getDay()]} ${dt.getDate()}: ${p > 0 ? num(p) + ' pasos, ' + v.t : 'sin datos'}"><small>${DIAS[dt.getDay()]}</small><span>${dt.getDate()}</span>${miniAnillo(p, M, v ? v.r : '#5a4a7a')}<em style="color:${v ? v.c : 'var(--mut)'}">${p > 0 ? kc(p) : '–'}</em><i style="color:${v ? v.c : 'var(--mut)'}">${v ? corto[v.t] : 'Sin datos'}</i></button>`;
-  }).join('');
-  const prom = con ? suma / con : 0, vp = con ? veredicto('x', prom, M) : null;
-  let h = `<div class="card" id="siete"><h3>Últimos 7 días <span class="mut" style="font-weight:600">· sin contar hoy</span></h3><div class="sG">${cel}</div>`;
-  h += `<div class="row3" style="margin-top:12px"><div class="stat"><b style="color:${vp ? vp.c : 'inherit'}">${con ? num(prom) : '–'}</b><small>Promedio al día</small></div><div class="stat"><b>${con ? bien + ' de ' + con : '–'}</b><small>Días con meta</small></div><div class="stat"><b>${con ? num(suma) : '–'}</b><small>Total</small></div></div>`;
-  if (con) { let km = 0, kc = cuerpo().w ? 0 : null; for (const d of L) { const p = pasosDe(d, D); if (!p) continue; const g = d >= addDay(k, -12) ? gastoDia(d) : { m: p * zancada(), kcal: kc == null ? null : .1 * p * zancada() * cuerpo().w * 5 / 1000 }; km += g.m / 1000; if (kc != null) kc += g.kcal || 0; } h += `<p class="calRes">📏 <b style="color:var(--ink)">${fkm(km)} km</b> caminados${kc != null ? ` · 🔥 <b style="color:var(--ink)">${num(kc)} kcal</b> quemadas caminando` : ''} en la semana</p>`; }
+/* ===== tu semana: gráfica de línea suave de 7 días (termina hoy). Tocas o arrastras sobre un día y el círculo de arriba muestra ese día ===== */
+let selDia = null, semFin = null, editAj = false, errAj = '';
+/* null = hoy (así a medianoche se pasa solo al día nuevo) */
+const diaSel = () => selDia && selDia < today() ? selDia : today();
+const finSem = () => semFin && semFin < today() ? semFin : today();
+const LETRA = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+const rangoTxt = (a, z) => { const A = new Date(k0(a)), Z = new Date(k0(z)), m = d => MESES[d.getMonth()].slice(0, 3); return A.getMonth() === Z.getMonth() ? `${A.getDate()} – ${Z.getDate()} ${m(Z)}` : `${A.getDate()} ${m(A)} – ${Z.getDate()} ${m(Z)}`; };
+function semanaHTML() {
+  const M = meta(), D = diasPasos(), hoy = today(), fin = finSem(), L = Array.from({ length: 7 }, (_, i) => addDay(fin, i - 6));
+  const conHoy = L.includes(hoy), pas = L.filter(d => d < hoy).map(d => [d, pasosDe(d, D)]).filter(x => x[1] > 0);
+  const con = pas.length, suma = pas.reduce((a, x) => a + x[1], 0), bien = pas.filter(x => x[1] >= M).length, prom = con ? suma / con : 0, vp = con ? veredicto('x', prom, M) : null;
+  let h = `<div class="sTop"><button data-w="-7" aria-label="Semana anterior">‹</button><div><h3>Tu semana</h3><small>${rangoTxt(L[0], L[6])}${conHoy ? ' · toca un día' : ''}</small></div><button data-w="7" aria-label="Semana siguiente" ${fin >= hoy ? 'disabled' : ''}>›</button></div>`;
+  h += `<svg id="sCh" role="img" aria-label="Pasos de cada día de la semana: toca un día para verlo arriba"></svg>`;
+  h += `<div class="row3" style="margin-top:8px"><div class="stat"><b style="color:${vp ? vp.c : 'inherit'}">${con ? num(prom) : '–'}</b><small>Promedio al día${conHoy ? ' (sin hoy)' : ''}</small></div><div class="stat"><b>${con ? bien + ' de ' + con : '–'}</b><small>Días con meta</small></div><div class="stat"><b>${con ? num(suma) : '–'}</b><small>Total</small></div></div>`;
+  if (con) { let km = 0, kcal = cuerpo().w ? 0 : null; for (const [d, p] of pas) { const g = d >= addDay(hoy, -12) ? gastoDia(d) : { m: p * zancada(), kcal: kcal == null ? null : .1 * p * zancada() * cuerpo().w * 5 / 1000 }; km += g.m / 1000; if (kcal != null) kcal += g.kcal || 0; } h += `<p class="calRes">📏 <b style="color:var(--ink)">${fkm(km)} km</b> caminados${kcal != null ? ` · 🔥 <b style="color:var(--ink)">${num(kcal)} kcal</b> quemadas caminando` : ''} en esos días</p>`; }
   if (vp) h += `<p class="calRes">${['Bueno', 'Excelente'].includes(vp.t) ? '✅' : vp.t === 'Regular' ? '🟡' : '❌'} Tu semana fue <b style="color:${vp.c}">${vp.t.toLowerCase()}</b>${prom < M ? `: en promedio te faltaron ${num(M - prom)} al día para tu meta.` : ': en promedio cumpliste tu meta.'}</p>`;
-  return h + '</div>';
+  return h;
+}
+/* curva suave que no se pasa de los puntos (monótona), como la de la referencia */
+function curva(P) {
+  const n = P.length; if (n < 2) return '';
+  const dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx.push(P[i + 1][0] - P[i][0]); m.push((P[i + 1][1] - P[i][1]) / dx[i]); }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { if (m[i] === 0) { t[i] = t[i + 1] = 0; continue; } const a = t[i] / m[i], b = t[i + 1] / m[i], q = a * a + b * b; if (q > 9) { const k = 3 / Math.sqrt(q); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; } }
+  let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += `C${(P[i][0] + h).toFixed(1)} ${(P[i][1] + t[i] * h).toFixed(1)} ${(P[i + 1][0] - h).toFixed(1)} ${(P[i + 1][1] - t[i + 1] * h).toFixed(1)} ${P[i + 1][0].toFixed(1)} ${P[i + 1][1].toFixed(1)}`; }
+  return d;
+}
+const SG = { L: [], xs: [] };
+function dibujaSemana() {
+  const svg = $('sCh'); if (!svg) return;
+  const M = meta(), D = diasPasos(), hoy = today(), fin = finSem(), sel = diaSel(), L = Array.from({ length: 7 }, (_, i) => addDay(fin, i - 6)), P = L.map(k => pasosDe(k, D));
+  const W = svg.clientWidth || 340, H = 190, pl = 20, pr = 20, T = 40, Bt = H - 30, top = Math.max(M, ...P) * 1.12;
+  const x = i => pl + i * (W - pl - pr) / 6, y = v => Bt - Math.min(v, top) / top * (Bt - T);
+  const pts = P.map((v, i) => [x(i), y(v)]), line = curva(pts), sI = L.indexOf(sel);
+  let g = `<defs><linearGradient id="sgA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b14cff" stop-opacity=".5"/><stop offset="1" stop-color="#b14cff" stop-opacity="0"/></linearGradient><filter id="sgG" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="4"/></filter></defs>`;
+  L.forEach((k, i) => { g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T - 6}" y2="${Bt}" stroke="#fff" stroke-opacity="${i === sI ? .28 : .1}" stroke-width="1.2"/>`; });
+  /* las letras de los días arriba; el elegido va en una pastilla */
+  L.forEach((k, i) => { const d = new Date(k0(k)).getDay(), on = i === sI; if (on) g += `<rect x="${x(i) - 15}" y="5" width="30" height="24" rx="12" fill="#f6f1ff"/>`; g += `<text x="${x(i)}" y="22" text-anchor="middle" style="fill:${on ? '#120a22' : 'var(--mut)'};font-weight:800;font-size:14px">${LETRA[d]}</text>`; });
+  /* tu meta, punteada */
+  g += `<line x1="${pl - 8}" x2="${W - pr + 8}" y1="${y(M)}" y2="${y(M)}" stroke="#fff" stroke-opacity=".65" stroke-width="2.2" stroke-dasharray="0.1 6" stroke-linecap="round"/>`;
+  g += `<path d="${line}L${x(6)} ${Bt}L${x(0)} ${Bt}Z" fill="url(#sgA)"/><path d="${line}" fill="none" stroke="#c48bff" stroke-width="8" opacity=".4" filter="url(#sgG)"/><path d="${line}" fill="none" stroke="#c48bff" stroke-width="4" stroke-linecap="round"/>`;
+  /* los pasos de cada día abajo, con el color de bueno o malo */
+  L.forEach((k, i) => { const p = P[i], v = p > 0 ? veredicto(k, p, M) : null, on = i === sI; g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" style="fill:${on ? 'var(--ink)' : v ? v.c : 'var(--mut)'};font-weight:${on ? 900 : 700};font-size:${on ? 13 : 12}px">${p > 0 ? kc(p) : '–'}</text>`; });
+  if (sI >= 0) { const [X, Y] = pts[sI]; g += `<circle cx="${X}" cy="${Y}" r="11" fill="#120a22" stroke="#f6f1ff" stroke-width="4"/><circle cx="${X}" cy="${Y}" r="4" fill="#c48bff"/>`; }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
+  SG.L = L; SG.xs = L.map((_, i) => x(i)); SG.W = W;
+  if (!svg.dataset.on) {
+    svg.dataset.on = 1; let sx = 0, sy = 0, lock = null, rect = null;
+    const at = cx => { const rc = rect || svg.getBoundingClientRect(), q = (cx - rc.left) / rc.width * SG.W; let b = 0; SG.xs.forEach((v, i) => { if (Math.abs(v - q) < Math.abs(SG.xs[b] - q)) b = i; }); return SG.L[b]; };
+    const elige = cx => { const k = at(cx); if (k && k !== diaSel()) eligeDia(k); };
+    svg.addEventListener('touchstart', e => { const t = e.touches[0]; rect = svg.getBoundingClientRect(); sx = t.clientX; sy = t.clientY; lock = null; }, { passive: true });
+    svg.addEventListener('touchmove', e => { const t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy); if (lock == null && (dx > 6 || dy > 6)) lock = dx >= dy * .8 ? 'x' : 'y'; if (lock === 'x') { if (e.cancelable) e.preventDefault(); elige(t.clientX); } }, { passive: false });
+    svg.addEventListener('touchend', () => { lock = null; rect = null; });
+    svg.addEventListener('click', e => { rect = null; elige(e.clientX); });
+  }
+}
+function ligaSemana() {
+  const el = $('siete'); if (!el) return;
+  el.onclick = e => { const b = e.target.closest('[data-w]'); if (!b || b.disabled) return; const hoy = today(); let f = addDay(finSem(), +b.dataset.w); if (f >= hoy) f = hoy; semFin = f === hoy ? null : f; const L0 = addDay(f, -6); if (diaSel() < L0 || diaSel() > f) selDia = f === hoy ? null : f; medEnt = true; refrescaCaminar(); };
+}
+/* elegir un día: el círculo de arriba, la gráfica y el ajuste pasan a ese día */
+function eligeDia(k) {
+  const hoy = today(); if (k > hoy) k = hoy;
+  selDia = k === hoy ? null : k;
+  const f = finSem(); if (k > f || k < addDay(f, -6)) { const z = addDay(k, 3); semFin = z >= hoy ? null : z; }
+  errAj = ''; medEnt = true; refrescaCaminar();
+}
+/* vuelve a dibujar solo lo de arriba (círculo, semana y ajuste), sin armar toda la pestaña */
+function refrescaCaminar() {
+  if (!$('cHero')) return;
+  $('cHero').innerHTML = heroCaminar(); ligaHero();
+  if ($('siete')) { $('siete').innerHTML = semanaHTML(); dibujaSemana(); }
+  ajusteCard();
+}
+/* sumar o quitar pasos a mano al día elegido: tú decides */
+function ajusteCard() {
+  const el = $('ajC'); if (!el) return;
+  el.hidden = !editAj; if (!editAj) { el.innerHTML = ''; return; }
+  const k = diaSel(), hoy = today(), dt = new Date(k0(k)), base = contados(k), aj = ajDe(k), tot = Math.max(0, base + aj);
+  const nom = k === hoy ? 'hoy' : k === addDay(hoy, -1) ? 'ayer' : `el ${DIASL[dt.getDay()].toLowerCase()} ${dt.getDate()} de ${MESES[dt.getMonth()]}`;
+  const prev = $('ajIn') ? $('ajIn').value : '';
+  let h = `<h3>Sumar o quitar pasos · ${k === hoy ? 'Hoy' : k === addDay(hoy, -1) ? 'Ayer' : DIASL[dt.getDay()] + ' ' + dt.getDate()}</h3>`;
+  h += `<p class="mut" style="font-size:14px">Para cuando caminaste sin el iPhone o contó de más. Cambia solo ${nom}; el conteo del iPhone se queda igual.</p>`;
+  h += `<div class="ajRes"><span><b>${num(base)}</b><small>Contó el iPhone</small></span><span><b style="color:${aj > 0 ? '#9fe870' : aj < 0 ? '#ff9b97' : 'inherit'}">${aj > 0 ? '+' : aj < 0 ? '−' : ''}${num(Math.abs(aj))}</b><small>Tu ajuste</small></span><span><b>${num(tot)}</b><small>Total del día</small></span></div>`;
+  h += `<div class="ajB"><button class="m" data-a="-1000">−1,000</button><button class="m" data-a="-100">−100</button><button class="s" data-a="100">+100</button><button class="s" data-a="1000">+1,000</button></div>`;
+  h += `<div class="form"><input id="ajIn" type="number" inputmode="numeric" min="1" max="100000" placeholder="¿Cuántos pasos?" value="${esc(prev)}"><button class="btn" data-op="1">Sumar</button><button class="btn sec" data-op="-1">Quitar</button></div>`;
+  if (errAj) h += `<p class="err">${errAj}</p>`;
+  h += `<div class="cBtns" style="margin-top:8px">${aj ? '<button class="metaMini" id="ajCero">Borrar mi ajuste</button>' : ''}<button class="metaMini" id="ajX">Listo</button></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ponAjuste(k, +b.dataset.a));
+  el.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { const v = Math.round(+String($('ajIn').value).replace(/[^\d]/g, '')); if (!(v >= 1 && v <= 100000)) { errAj = 'Pon cuántos pasos, de 1 a 100,000.'; ajusteCard(); return; } $('ajIn').value = ''; ponAjuste(k, v * +b.dataset.op); });
+  $('ajIn').onkeydown = e => { if (e.key === 'Enter') el.querySelector('[data-op="1"]').click(); };
+  if ($('ajCero')) $('ajCero').onclick = () => ponAjuste(k, -aj);
+  $('ajX').onclick = () => { editAj = false; errAj = ''; refrescaCaminar(); };
+}
+function ponAjuste(k, d) {
+  const A = ajustes(), base = contados(k), v = Math.max(-base, Math.min(100000, Math.round((+A[k] || 0) + d)));
+  if (v) A[k] = v; else delete A[k];
+  put('salud-pasos-ajuste', A); errAj = '';
+  medEnt = true; refrescaCaminar(); calendario(); badges();
 }
 /* promedio semana por semana (lunes a domingo) del mes que ves en el calendario, como en Mi sueño */
 function semanas(D, M) {
@@ -614,10 +716,11 @@ function pDia() {
   const nv = PL[nivelPasos(p, k === hoy ? k : 'x')], v = p > 0 ? veredicto(k, p, M) : null;
   const ant = addDay(k, -1), sig = addDay(k, 1), cd = q => { const d = new Date(k0(q)); return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
   let h = `<div class="pnav"><button data-d="${ant}">‹ ${cd(ant)}</button><button data-d="${sig}" ${sig > hoy ? 'disabled' : ''}>${cd(sig)} ›</button></div><div class="tdh"><h3>${k === hoy ? 'Hoy, ' : ''}${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</h3>${v ? `<span class="vch" style="background:${v.c};color:${['#a6d608', '#f2a900', '#ffd23f'].includes(v.c) ? '#1f1600' : '#fff'}">${v.t}</span>` : '<span class="vch" style="background:var(--line)">Sin datos</span>'}</div>`;
-  if (!p) { B.innerHTML = h + '<p class="mut">No hay pasos guardados de ese día.</p>'; return; }
+  const ajB = `<div class="cBtns"><button class="metaMini" id="pAj">± <b>Sumar o quitar pasos a este día</b></button></div>`;
+  if (!p) { B.innerHTML = h + '<p class="mut">No hay pasos guardados de ese día.</p>' + ajB; return; }
   const camMin = A.reduce((a, x) => a + (x >= 40 ? 1 : 0), 0);
   h += `<div class="psR">${anillo(p, M, nv, 'sPasos', false, k === hoy ? 'pasos hoy' : 'pasos')}</div>`;
-  h += `<p style="text-align:center">${v.m}</p>`;
+  h += `<p style="text-align:center">${v.m}</p>` + ajB;
   const G = gastoDia(k), kc = G.kcal, rp = reposoDia();
   h += `<div class="tst"><span><b>${kc == null ? '–' : num(kc)}</b><small>🔥 ${kc == null ? 'kcal (pon tu peso)' : 'kcal al caminar'}</small></span><span><b>${fkm(G.m / 1000)} km</b><small>📏 caminados${G.pisos >= 1 ? ' · ' + Math.round(G.pisos) + ' pisos' : ''}</small></span><span><b>${conMin ? hmin(camMin) : '–'}</b><small>⏱️ caminando</small></span></div>`;
   if (kc != null && rp) { const fr = k === hoy ? (Date.now() - k0(k)) / 864e5 : 1; h += `<p class="mut" style="text-align:center;font-size:14px">🔋 Gasto total ${k === hoy ? 'hasta ahorita' : 'del día'}: <b style="color:var(--ink)">${num(rp * fr + kc)} kcal</b> (reposo ${num(rp * fr)} + caminar ${num(kc)})</p>`; }
@@ -685,7 +788,9 @@ function puntoDia(m, show) {
     : `<span class="l1"><strong>${fm(k, m)}</strong> · llevabas <strong>${num(v)}</strong> pasos</span><span class="l2"><b style="color:var(--ink)">${pct}%</b> de tu meta${ritmo}<br>De ${hLab(hh)} a ${hLab((hh + 1) % 24)}: ${num(enHora)} pasos · ${cam ? 'caminando' : 'sin caminar'}</span>`;
 }
 $('pshX').addEventListener('click', () => { try { $('psh').close(); } catch (e) {} });
-$('pday').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b && !b.disabled) { abrirDia(b.dataset.d); } });
+$('pday').addEventListener('click', e => {
+  if (e.target.closest('#pAj')) { const k = pSel; try { $('psh').close(); } catch (er) {} editAj = true; eligeDia(k); if ($('ajC')) $('ajC').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const b = e.target.closest('[data-d]'); if (b && !b.disabled) { abrirDia(b.dataset.d); } });
 /* deslizar desde la orilla izquierda para regresar, como en iPhone */
 { let x0 = null, y0 = 0; const P = $('psh');
   P.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX < 28 ? t.clientX : null; y0 = t.clientY; }, { passive: true });
@@ -714,22 +819,26 @@ function medidor(p, M, nv, f, ent) {
 }
 let medEnt = true;
 function heroCaminar() {
-  const M = meta(), k = today(), A = pasosMin(k), p = pasosDia(k), nv = PL[nivelPasos(p, k)], f = avance();
-  const caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0), G = gastoDia(k), km = G.m / 1000, kc = G.kcal;
+  const M = meta(), hoy = today(), k = diaSel(), esHoy = k === hoy, A = pasosMin(k), p = pasosDe(k), nv = PL[nivelPasos(p, esHoy ? k : 'x')], f = esHoy ? avance() : 0;
+  const conMin = A.some(v => v > 0), caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0), G = gastoDia(k), km = G.m / 1000, kc = G.kcal, aj = ajDe(k);
   const n = Math.floor(p / M), col = p < M ? nv.c : VUELTA[(p / M - n > .002 ? n : n - 1) % VUELTA.length];
-  const fecha = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-  const z = vivoP.s.at(-1), enVivo = z && Date.now() - z[0] < 90000;
-  let h = `<div class="cFecha"><span>${fecha}</span>${enVivo ? '<span class="vivo">● En vivo</span>' : ''}</div>`;
-  h += `<div class="med tap" id="anHoy" role="button" aria-label="Ver tu día" style="--c:${col}">${medidor(p, M, nv, k === today() ? f : 0, medEnt)}<div class="c"><b id="cPasos">${num(p)}</b><small>de ${num(M)}</small><i>${p >= M ? (p / M - n > .002 ? `Vuelta ${n + 1}` : '¡Meta!') : nv.n}</i></div></div>`;
+  const fecha = new Date(k0(k)).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+  const z = vivoP.s.at(-1), enVivo = esHoy && z && Date.now() - z[0] < 90000;
+  let h = `<div class="cFecha"><span>${k === addDay(hoy, -1) ? 'Ayer · ' : ''}${fecha}</span>${esHoy ? (enVivo ? '<span class="vivo">● En vivo</span>' : '') : '<button class="hoyBtn" id="aHoy">Ir a hoy</button>'}</div>`;
+  const tx = p >= M ? (p / M - n > .002 ? `Vuelta ${n + 1}` : '¡Meta!') : esHoy ? nv.n : p > 0 ? veredicto(k, p, M).t : 'Sin datos';
+  h += `<div class="med tap" id="anHoy" role="button" aria-label="Ver el detalle de este día" style="--c:${col}">${medidor(p, M, nv, f, medEnt)}<div class="c"><b id="cPasos">${num(p)}</b><small>de ${num(M)}</small><i>${tx}</i></div></div>`;
   medEnt = false;
-  h += p >= M ? `<div class="falta" style="--c:${col}"><small>Extra</small>+${num(p - M)}</div>` : `<div class="falta" style="--c:${col}"><small>Faltan</small>${num(M - p)}</div>`;
-  h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div><b>${fkm(km)}</b><small>km</small></div><div><b>${hmin(caminado)}</b><small>caminando</small></div></div>`;
-  h += `<button class="metaMini" id="mBtn">Meta <b>${num(M)}</b> · ${editMeta ? 'Cerrar' : 'Cambiar'}</button>`;
+  h += p >= M ? `<div class="falta" style="--c:${col}"><small>Extra</small>+${num(p - M)}</div>` : `<div class="falta" style="--c:${col}"><small>${esHoy ? 'Faltan' : 'Faltaron'}</small>${num(M - p)}</div>`;
+  if (aj) h += `<p class="ajNota">Contó el iPhone ${num(Math.max(0, p - aj))} · tu ajuste <b>${aj > 0 ? '+' : '−'}${num(Math.abs(aj))}</b></p>`;
+  h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div><b>${fkm(km)}</b><small>km</small></div><div><b>${conMin || esHoy ? hmin(caminado) : '–'}</b><small>caminando</small></div></div>`;
+  h += `<div class="cBtns"><button class="metaMini" id="mBtn">Meta <b>${num(M)}</b> · ${editMeta ? 'Cerrar' : 'Cambiar'}</button><button class="metaMini" id="ajBtn">± <b>${editAj ? 'Cerrar' : 'Sumar o quitar pasos'}</b></button></div>`;
   return h;
 }
 function ligaHero() {
-  $('anHoy').onclick = () => abrirDia(today());
+  $('anHoy').onclick = () => abrirDia(diaSel());
   $('mBtn').onclick = () => { editMeta = !editMeta; errMeta = ''; vCaminar(); };
+  $('ajBtn').onclick = () => { editAj = !editAj; errAj = ''; refrescaCaminar(); if (editAj && $('ajC')) $('ajC').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+  if ($('aHoy')) $('aHoy').onclick = () => eligeDia(today());
   $('cHero').querySelectorAll('[data-go]').forEach(g => g.onclick = () => go(g.dataset.go));
   $('cHero').querySelectorAll('.dot').forEach(d => d.classList.add('ya'));
 }
@@ -741,6 +850,8 @@ function vivoCaminar() {
   vivoT = ahora;
   if ($('psh').open && pSel === today()) { pDia(); dibujaDia(); }
   if (!editMeta) { $('cHero').innerHTML = heroCaminar(); ligaHero(); }
+  if ($('siete') && finSem() === today()) { $('siete').innerHTML = semanaHTML(); dibujaSemana(); }
+  if (editAj && !(document.activeElement && document.activeElement.id === 'ajIn')) ajusteCard();
   rutaVivo();
 }
 function vCaminar() {
@@ -755,7 +866,7 @@ function vCaminar() {
     h += `<div class="metas">${PRESETS.map(([v, t]) => `<button data-m="${v}" class="${v === M ? 'on' : ''}"><b>${num(v)}</b><small>${t}</small></button>`).join('')}</div>`;
     h += `<div class="form"><input id="mIn" type="number" inputmode="numeric" min="1000" max="60000" step="500" placeholder="Otra meta" value="${esc(prevIn || M)}"><button class="btn" id="mOk">Guardar</button></div>${errMeta ? `<p class="err">${errMeta}</p>` : ''}</div>`;
   }
-  h += sieteDias(DD, M);
+  h += `<div class="card" id="ajC" hidden></div><div class="card" id="siete">${semanaHTML()}</div>`;
   h += '<div class="card" id="cal"></div><div id="semanas" style="margin-bottom:12px"></div>';
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
   h += `<h2>La ruta que llevas hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
@@ -768,7 +879,7 @@ function vCaminar() {
   h += `<p class="foot">Al pasar tu meta el círculo sigue dando vueltas: la 2.ª es rosa, la 3.ª morada, la 4.ª azul y la 5.ª dorada.<br>Durante el día se compara con lo que deberías llevar a esa hora (de 7 am a 9 pm).</p>`;
   $('v-caminar').innerHTML = h;
   calendario();
-  $('siete').onclick = e => { const b = e.target.closest('[data-k]'); if (b) abrirDia(b.dataset.k); };
+  dibujaSemana(); ligaSemana(); ajusteCard();
   ligaHero();
   if (editMeta) {
     const guardar = v => { v = Math.round(+v); if (!(v >= 1000 && v <= 60000)) { errMeta = 'Pon un número entre 1,000 y 60,000.'; vCaminar(); return; } put('salud-meta-pasos', v); editMeta = false; errMeta = ''; animar = true; $('mIn').value = ''; vCaminar(); badges(); };
@@ -778,7 +889,7 @@ function vCaminar() {
   }
   if (animar) {
     animar = false;
-    const a = $('v-caminar').querySelector('.arc'), d = $('v-caminar').querySelector('.dot'), b = $('cPasos');
+    const a = $('v-caminar').querySelector('.arc'), d = $('v-caminar').querySelector('.dot'), b = $('cPasos'), p = pasosDe(diaSel());
     if (a) { const fin = a.style.strokeDashoffset; a.style.strokeDashoffset = a.getAttribute('stroke-dasharray'); a.getBoundingClientRect(); a.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)'; a.style.strokeDashoffset = fin; }
     if (b && p > 0) { const t0 = performance.now(); const paso = t => { const x = Math.min(1, (t - t0) / 1200), e = 1 - Math.pow(1 - x, 3); b.textContent = num(p * e); if (x < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
   }
@@ -1496,16 +1607,17 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-19-zm';
+const VER = '2026-12-21-ca';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
   try { const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/const VER = '([^']+)'/); if (m && m[1] !== VER) verNueva = true; } catch (e) {}
-  if (verNueva && !$('psh').open && !editMeta && !(document.activeElement && document.activeElement.tagName === 'INPUT')) location.replace(location.pathname);
+  if (verNueva && !$('psh').open && !editMeta && !editAj && !(document.activeElement && document.activeElement.tagName === 'INPUT')) location.replace(location.pathname);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisaVersion(); });
 /* también con la ventana tapada o minimizada: así la PC siempre tiene la versión nueva */
 setInterval(revisaVersion, 5 * 60000);
+window.addEventListener('resize', () => { if (tab === 'caminar') dibujaSemana(); });
 const VIEWS = { panel: vPanel, caminar: vCaminar, aire: vAire, calor: vCalor, peso: vPeso, cafe: vCafe, sentado: vSentado };
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
