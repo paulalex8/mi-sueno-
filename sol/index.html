@@ -97,7 +97,7 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .chip{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px}
 #gcard{padding:14px 8px 10px}
 #gcard .nav,#gcard #read{padding:0 8px}
-#ch{display:block;width:100%;height:560px;touch-action:pan-y;-webkit-touch-callout:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#ch{display:block;width:100%;height:720px;touch-action:pan-y;-webkit-touch-callout:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
 #ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:12px}
 #ch .hr{fill:var(--ink);font-weight:800;font-size:13px}
 #ch .yl{font-weight:600}
@@ -349,6 +349,21 @@ function uvAt(t) {
   return Math.max(0, data.u[i] + (data.u[i + 1] - data.u[i]) * f);
 }
 const hasDay = k => !!data && k0(k) >= data.q0 && k0(k) + 86400000 <= data.q0 + data.st * data.u.length;
+/* máximos del día: cada pico del UV que sobresale al menos 0.5 de lo que lo rodea (y pasa de 1) */
+function picos(k) {
+  if (!data) return [];
+  const s = k0(k), i0 = Math.max(0, Math.ceil((s - data.q0) / data.st)), i1 = Math.min(data.u.length - 1, Math.floor((s + 864e5 - 1 - data.q0) / data.st)), u = data.u, D = data.d?.[k], out = [];
+  for (let i = i0; i <= i1; i++) {
+    const v = u[i]; if (!(v >= 1)) continue;
+    if (i > i0 && u[i - 1] >= v) continue; if (i < i1 && u[i + 1] > v) continue;
+    const t = data.q0 + i * data.st; if (D && (t < D.sr || t > D.ss)) continue;
+    let a = v, j = i - 1; for (; j >= i0 && u[j] <= v; j--) a = Math.min(a, u[j]); if (j < i0) a = Math.min(a, 0);
+    let b = v; j = i + 1; for (; j <= i1 && u[j] <= v; j++) b = Math.min(b, u[j]); if (j > i1) b = Math.min(b, 0);
+    if (v - Math.max(a, b) >= .5) out.push({ t, u: v });
+  }
+  return out.sort((x, y) => y.u - x.u).slice(0, 4);
+}
+const txW = (s, px, k, el) => { try { const w = el?.getComputedTextLength?.(); if (w > 0) return w; } catch (e) {} return s.length * px * k; };
 function sumDay(k) {
   const s = k0(k); let m = 0, pt = null, a = null, b = null;
   for (let t = s + 5 * 3600000; t <= s + 20 * 3600000; t += 900000) {
@@ -913,14 +928,25 @@ function Fused(p, svgId, readId, o) {
     const line = pts.map(([t, u], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)} ${y(u).toFixed(1)}`).join('');
     if (hasDay(k)) g += `<path d="${line}L${x(s1)} ${y(0)}L${x(s0)} ${y(0)}Z" fill="url(#${p}ug)" opacity=".22"/><path d="${line}" fill="none" stroke="url(#${p}ug)" stroke-width="${8 * f}" opacity=".4" filter="url(#${p}gl)"/><path d="${line}" fill="none" stroke="url(#${p}ug)" stroke-width="${3.4 * f}" stroke-linejoin="round"/>`;
     g += labs;
-    if (S?.pt) { const X = x(S.pt), Y = y(S.m); g += `<circle cx="${X}" cy="${Y}" r="${6 * f}" fill="#b14cff" stroke="#fff" stroke-width="2"/><text x="${Math.min(W - R - 60 * f, Math.max(L + 60 * f, X))}" y="${Math.max(14, Y - 12 * f)}" text-anchor="middle" style="${lab(11 * f, '#d7a6ff')}">Máx ${S.m.toFixed(1)} · ${ft(S.pt)}</text>`; }
     if (k === tk) { const X = x(n), un = uvAt(n) ?? 0, Y = y(un), bw = 84 * f, bh = 22 * f, bx = Math.min(W - R - bw, Math.max(L, X - bw / 2)); g += `<line x1="${X}" x2="${X}" y1="${T - 2}" y2="${Pb}" stroke="#fff" stroke-width="10" opacity=".2" filter="url(#${p}gl)"/><line x1="${X}" x2="${X}" y1="${T - 2}" y2="${Pb}" stroke="#fff" stroke-width="3"/><rect x="${bx}" y="${T - bh - 5}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="#fff"/><text x="${bx + bw / 2}" y="${T - 5 - bh / 2 + 4.5 * f}" text-anchor="middle" style="fill:#1d0b33;font-weight:800;font-size:${12 * f}px">Ahora ${fh(n)}</text><circle cx="${X}" cy="${Y}" r="${9 * f}" fill="#fff" opacity=".35"><animate attributeName="r" values="${7 * f};${15 * f};${7 * f}" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="${X}" cy="${Y}" r="${6 * f}" fill="#fff" stroke="${cat(un).c}" stroke-width="3"/>`; }
+    /* cada máximo del día con su hora y su nivel (pueden ser uno, dos o más) */
+    if (hasDay(k)) {
+      const PK = picos(k).map(q => { const X = x(q.t), Y = y(q.u), t1 = `Máx ${q.u.toFixed(1)}`, t2 = ft(q.t), w = Math.max(txW(t1, 14 * f, .58), txW(t2, 11.5 * f, .52)) + 16 * f; return { ...q, X, Y, w, cx: X }; }).sort((a, b) => a.X - b.X);
+      const ph = 38 * f, gap = 6 * f, lo = L + 2, hi = W - R - 2;
+      for (let it = 0; it < 40; it++) { let mv = false; for (const q of PK) { const c = Math.min(hi - q.w / 2, Math.max(lo + q.w / 2, q.cx)); if (c !== q.cx) { q.cx = c; mv = true; } } for (let i = 1; i < PK.length; i++) { const a = PK[i - 1], b = PK[i], need = (a.w + b.w) / 2 + gap - (b.cx - a.cx); if (need > 0) { a.cx -= need / 2; b.cx += need / 2; mv = true; } } if (!mv) break; }
+      for (const q of PK) {
+        const by = Math.max(T + 2, q.Y - 12 * f - ph), bx = q.cx - q.w / 2, c = cat(q.u).c;
+        if (Math.abs(q.cx - q.X) > q.w / 2 - 6 * f) g += `<line x1="${q.X}" y1="${q.Y}" x2="${Math.min(bx + q.w - 8 * f, Math.max(bx + 8 * f, q.X))}" y2="${by + ph}" stroke="#d7a6ff" stroke-width="1.5" stroke-opacity=".8"/>`;
+        g += `<rect x="${bx}" y="${by}" width="${q.w}" height="${ph}" rx="${10 * f}" fill="rgba(20,12,31,.9)" stroke="#b14cff" stroke-width="1.5"/><text x="${q.cx}" y="${by + 16 * f}" text-anchor="middle" style="fill:${c};font-weight:900;font-size:${14 * f}px">Máx ${q.u.toFixed(1)}</text><text x="${q.cx}" y="${by + 31 * f}" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:${11.5 * f}px">${ft(q.t)}</text><circle cx="${q.X}" cy="${q.Y}" r="${6 * f}" fill="#b14cff" stroke="#fff" stroke-width="2"/>`;
+      }
+    }
     g += [0, 3, 6, 9, 12, 15, 18, 21, 24].map(hh => `<text x="${x(s0 + hh * 36e5)}" y="${H - 6}" text-anchor="${hh === 0 ? 'start' : hh === 24 ? 'end' : 'middle'}" style="fill:var(--mut);font-size:${12 * Math.min(f, 1.12)}px;font-weight:700">${hh % 12 || 12}${hh < 12 || hh === 24 ? 'a' : 'p'}</text>`).join('');
-    g += `<g id="${p}cur" visibility="hidden"><line id="${p}cl" y1="${T}" y2="${Pb}" stroke="var(--uv)" stroke-width="2.5"/><circle id="${p}cd" r="${7 * f}" fill="var(--card)" stroke="var(--uv)" stroke-width="3"/></g>`;
+    g += `<g id="${p}cur" visibility="hidden"><line id="${p}cl" y1="${T}" y2="${Pb}" stroke="var(--uv)" stroke-width="2.5"/><circle id="${p}cd" r="${7 * f}" fill="var(--card)" stroke="var(--uv)" stroke-width="3"/><g id="${p}tip"><path id="${p}tpa" fill="#fff"/><rect id="${p}tb" rx="${11 * f}" fill="#fff" height="${46 * f}"/><text id="${p}t1" text-anchor="middle" style="fill:#1d0b33;font-weight:800;font-size:${14 * f}px"></text><text id="${p}t2" text-anchor="middle" style="font-weight:800;font-size:${12 * f}px"></text></g></g>`;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
     const keep = F.cur != null && F.k === k;
-    Object.assign(F, { x, y, s0, W, L, R, k });
-    F.point(keep ? F.cur : (k === tk ? n : S?.pt ?? s0 + 13 * 36e5), keep && F.show);
+    Object.assign(F, { x, y, s0, W, L, R, Tp: T, Pb, f, k });
+    F.read(k === tk ? n : S?.pt ?? s0 + 13 * 36e5);
+    if (keep) F.point(F.cur, F.show);
     if (!svg.dataset.on) {
       svg.dataset.on = 1; let sx = 0, sy = 0, lock = null, raf = 0, px = 0, rect = null;
       const at = cx => { const rc = rect || svg.getBoundingClientRect(), q = (cx - rc.left) / rc.width * F.W; return F.s0 + (q - F.L) / (F.W - F.L - F.R) * 864e5; };
@@ -932,18 +958,35 @@ function Fused(p, svgId, readId, o) {
       svg.addEventListener('click', e => { rect = null; go(e.clientX); });
     }
   };
-  F.point = (t, show) => {
+  /* lo de arriba siempre dice cómo está ahora (o el máximo en un día pasado); lo que tocas sale junto a tu dedo */
+  const info = t => {
     const s0 = F.s0; t = Math.min(s0 + 864e5 - 60000, Math.max(s0, Math.floor((t - s0) / 60000) * 60000 + s0));
-    const u = uvAt(t) ?? 0, D = data?.d?.[F.k], night = D ? t < D.sr || t > D.ss : u < .3, uu = night ? 0 : u, c = cat(uu), X = F.x(t), Y = F.y(uu);
-    const cg = $(p + 'cur'); if (cg) { cg.setAttribute('visibility', show ? 'visible' : 'hidden'); $(p + 'cl').setAttribute('x1', X); $(p + 'cl').setAttribute('x2', X); $(p + 'cd').setAttribute('cx', X); $(p + 'cd').setAttribute('cy', Y); }
+    const u = uvAt(t) ?? 0, D = data?.d?.[F.k], night = D ? t < D.sr || t > D.ss : u < .3, uu = night ? 0 : u, c = cat(uu);
     const fut = t > Date.now() + 60000, tr = F.T.find(z => t >= z[0] && t <= z[1]), act = tr ? SG[tr[2]][1] : (fut ? 'Todavía no llega' : 'Sin registro');
+    return { t, uu, c, fut, tr, act };
+  };
+  F.read = t0 => {
+    const { t, uu, c, fut, tr, act } = info(t0);
     const col = uu < .3 ? '#b9a8ff' : yellowTxt(c.c), hoy = F.k === today() && !fut && Date.now() - t < 120000, b = burn(uu);
     const sun = tr ? (tr[2] === 'sol' ? (hoy ? ' · te está dando el sol' : ' · te daba el sol') : (hoy ? ' · no te da el sol' : ' · no te daba el sol')) : '';
     $(readId).innerHTML = `<span class="l1"><strong>${ft(t)}</strong> · <strong>${act}</strong></span><span class="l2">UV <b style="color:${col}">${uu.toFixed(1)} · ${RIESGO(uu)}</b>${o.rich ? `<span>${b ? `Sin bloqueador te quemas en ~${b} min` : 'El sol no quema a esta hora'}</span><span class="chip" style="background:${uu >= 3 ? '#d8001d' : '#4eb400'};color:#fff">${uu >= 3 ? 'Evítalo' : 'Puedes salir'}</span>` : sun}</span>`;
   };
+  F.point = (t0, show) => {
+    const cg = $(p + 'cur'); if (!cg) return;
+    const { t, uu, c, tr, act } = info(t0), f = F.f, X = F.x(t), Y = F.y(uu);
+    cg.setAttribute('visibility', show ? 'visible' : 'hidden'); if (!show) return;
+    $(p + 'cl').setAttribute('x1', X); $(p + 'cl').setAttribute('x2', X); $(p + 'cd').setAttribute('cx', X); $(p + 'cd').setAttribute('cy', Y);
+    const l1 = !o.rich && tr ? `${ft(t)} · ${act}` : ft(t), l2 = `UV ${uu.toFixed(1)} · ${RIESGO(uu)}`;
+    const t1 = $(p + 't1'), t2 = $(p + 't2'); t1.textContent = l1; t2.textContent = l2; t2.style.fill = uu < .3 ? '#6b4fd8' : c.c === '#f2d500' ? '#8a7500' : c.c;
+    const w = Math.max(txW(l1, 14 * f, .58, t1), txW(l2, 12 * f, .55, t2)) + 22 * f, h = 46 * f, a = 9 * f;
+    const bx = Math.min(F.W - F.R - w, Math.max(F.L, X - w / 2)), up = Y - 14 * f - a - h >= F.Tp - 8, by = up ? Y - 14 * f - a - h : Y + 14 * f + a, ax = Math.min(bx + w - 14 * f, Math.max(bx + 14 * f, X));
+    $(p + 'tb').setAttribute('x', bx); $(p + 'tb').setAttribute('y', by); $(p + 'tb').setAttribute('width', w);
+    $(p + 'tpa').setAttribute('d', up ? `M${ax - a} ${by + h - 1}L${ax} ${by + h + a}L${ax + a} ${by + h - 1}Z` : `M${ax - a} ${by + 1}L${ax} ${by - a}L${ax + a} ${by + 1}Z`);
+    t1.setAttribute('x', bx + w / 2); t1.setAttribute('y', by + 20 * f); t2.setAttribute('x', bx + w / 2); t2.setAttribute('y', by + 37 * f);
+  };
   return F;
 }
-const homeF = Fused('h', 'ch', 'read', { H: 560, SB: 74, L: 34, T: 40, B: 30, f: 1.3, rich: true });
+const homeF = Fused('h', 'ch', 'read', { H: 720, SB: 74, L: 34, T: 40, B: 30, f: 1.3, rich: true });
 const dayF = Fused('d', 'dch', 'dread', { H: 360, SB: 46, L: 30, T: 30, B: 26, f: 1, rich: false });
 function dayChart(k) { dayF.draw(k, k + '|' + (dayF.opened || 0)); }
 $('hLg').innerHTML = LEYENDA;
