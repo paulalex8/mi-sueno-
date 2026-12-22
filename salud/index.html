@@ -99,7 +99,16 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .cFecha .vivo{color:#ff4fd8;letter-spacing:.02em}
 .med{position:relative;width:min(310px,84vw);margin:0 auto;cursor:pointer}
 .med svg{width:100%;display:block;overflow:visible}
-.med .c{position:absolute;left:0;right:0;top:34%;display:grid;justify-items:center;gap:3px;pointer-events:none}
+.med .c{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:3px;pointer-events:none}
+.med .c .cIco{width:34px;height:22px;margin-bottom:2px}
+.cFecha{min-height:28px}
+.falta.neu{--c:#c48bff;font-size:22px}
+.ajNota{min-height:18px}
+.cIlu{position:relative;overflow:hidden;border-radius:22px;background:linear-gradient(160deg,#2a1450,#160b2b);border:1px solid var(--line);padding:14px 16px;min-height:118px;align-content:end}
+.cIlu h1{position:relative;z-index:1;margin:0;text-shadow:0 2px 10px #0008}
+.cIlu small{position:relative;z-index:1;color:#d9c8ff;font-weight:700}
+.cIlu svg{position:absolute;inset:0;width:100%;height:100%}
+.cStats .sIco{width:22px;height:22px;margin-bottom:2px}
 .med .c b{font-size:clamp(40px,12.5vw,56px);font-weight:900;letter-spacing:-1.5px;line-height:1;font-variant-numeric:tabular-nums}
 .med .c small{color:var(--mut);font-weight:700;font-size:16px}
 .med .c i{font-style:normal;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--c);margin-top:6px}
@@ -845,15 +854,16 @@ function dibujaSemana() {
 }
 function ligaSemana() {
   const el = $('siete'); if (!el) return;
-  el.onclick = e => { if (e.target.closest('#infBtn')) { abreInforme(ultimaSemana()); return; } const b = e.target.closest('[data-w]'); if (!b || b.disabled) return; const hoy = today(); let f = addDay(finSem(), +b.dataset.w); if (f >= hoy) f = hoy; semFin = f === hoy ? null : f; const L0 = addDay(f, -6); if (diaSel() < L0 || diaSel() > f) selDia = f === hoy ? null : f; medEnt = true; refrescaCaminar(); };
+  el.onclick = e => { if (e.target.closest('#infBtn')) { abreInforme(ultimaSemana()); return; } const b = e.target.closest('[data-w]'); if (!b || b.disabled) return; const hoy = today(); let f = addDay(finSem(), +b.dataset.w); if (f >= hoy) f = hoy; semFin = f === hoy ? null : f; const L0 = addDay(f, -6); if (diaSel() < L0 || diaSel() > f) selDia = f === hoy ? null : f; refrescaCaminar(); };
 }
 /* elegir un día: el círculo de arriba, la gráfica y el ajuste pasan a ese día */
 function eligeDia(k) {
   const hoy = today(); if (k > hoy) k = hoy;
   selDia = k === hoy ? null : k;
   const f = finSem(); if (k > f || k < addDay(f, -6)) { const z = addDay(k, 3); semFin = z >= hoy ? null : z; }
-  errAj = ''; medEnt = true; refrescaCaminar();
+  errAj = ''; if (!eligeRaf) eligeRaf = requestAnimationFrame(() => { eligeRaf = 0; refrescaCaminar(); });
 }
+let eligeRaf = 0;
 /* vuelve a dibujar solo lo de arriba (círculo, semana y ajuste), sin armar toda la pestaña */
 function refrescaCaminar() {
   if (!$('cHero')) return;
@@ -1070,20 +1080,39 @@ const PRESETS = [[8000, 'Salud del corazón'], [10000, 'Delgado'], [14000, 'Cint
 /* el círculo de hoy, los textos y las calorías: se redibuja solo cada que llegan pasos nuevos */
 /* medidor de pasos (estilo tablero): arco de 240°, se llena hasta la meta y sigue dando vueltas con otro color;
    la rayita blanca marca dónde deberías ir a esta hora */
-function medidor(p, M, nv, f, ent) {
-  const cx = 130, cy = 128, r = 104, W = 20, a0 = 150, sw = 240;
-  const pt = (deg, rr) => { const a = deg * Math.PI / 180; return [(cx + rr * Math.cos(a)).toFixed(1), (cy + rr * Math.sin(a)).toFixed(1)]; };
-  const [x0, y0] = pt(a0, r), [x1, y1] = pt(a0 + sw, r), arco = `M${x0} ${y0} A${r} ${r} 0 1 1 ${x1} ${y1}`;
+const ILU_CAM = `<svg viewBox="0 0 360 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="iCi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1d6e"/><stop offset="1" stop-color="#1a0d33"/></linearGradient><radialGradient id="iSo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a"/><stop offset=".6" stop-color="#ff9ad5"/><stop offset="1" stop-color="#ff9ad5" stop-opacity="0"/></radialGradient></defs>
+<rect width="360" height="120" fill="url(#iCi)"/>
+<circle cx="300" cy="34" r="34" fill="url(#iSo)" opacity=".55"/><circle cx="300" cy="34" r="15" fill="#ffd9a0"/>
+<g fill="#f6f1ff" opacity=".7"><circle cx="40" cy="22" r="1.4"/><circle cx="120" cy="14" r="1"/><circle cx="200" cy="26" r="1.2"/><circle cx="250" cy="10" r="1"/><circle cx="160" cy="40" r=".9"/></g>
+<path d="M0 78 Q60 52 120 70 T240 62 T360 70 V120 H0Z" fill="#4a2589"/>
+<path d="M0 92 Q80 70 170 88 T360 84 V120 H0Z" fill="#5f31a8"/>
+<path d="M150 120 C170 104 230 102 250 94 S300 86 330 88" fill="none" stroke="#c48bff" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 12" opacity=".9"/>
+<g fill="#2b1352"><path d="M40 92 l9 -26 l9 26z"/><path d="M60 95 l7 -20 l7 20z"/><path d="M330 86 l8 -22 l8 22z"/></g>
+<g stroke="#f6f1ff" stroke-width="5" stroke-linecap="round" fill="none"><path d="M232 66 L229 82"/><path d="M231 70 L240 76 M231 70 L222 75"/><path d="M229 82 L238 94 M229 82 L222 95"/></g>
+<circle cx="233" cy="58" r="6.5" fill="#f6f1ff"/>
+<g fill="#ff4fd8"><rect x="235" y="92" width="9" height="4.5" rx="2.2"/><rect x="217" y="93" width="9" height="4.5" rx="2.2"/></g>
+</svg>`;
+const ICO = {
+  kcal: '<svg class="sIco" viewBox="0 0 24 24"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-3.8 2.3-5 .3 1.6 1 2.6 2 3 .2-3.3-.3-5.6.7-9z" fill="#ff8a3d"/><path d="M12 13c.6 1.4 2 2 2 3.8a2 2 0 0 1-4 0c0-1.2.8-1.8 2-3.8z" fill="#ffd27a"/></svg>',
+  km: '<svg class="sIco" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" fill="#c48bff"/><circle cx="12" cy="9" r="2.6" fill="#1a0d33"/></svg>',
+  cam: '<svg class="sIco" viewBox="0 0 24 24" fill="none" stroke="#5ea2ff" stroke-width="2.6" stroke-linecap="round"><circle cx="13" cy="4" r="2" fill="#5ea2ff" stroke="none"/><path d="M12.5 8l-1.5 6M12 9.5l4 2.5M12 9.5L8 12M11 14l4 6M11 14l-3 6"/></svg>',
+  pie: '<svg class="cIco" viewBox="0 0 34 22"><path d="M3 15c0-4 3-9 7-9 2 0 2.6 2 5 3 3 1.2 8 1.6 13 3 2.5.7 3 2.3 3 4H3z" fill="#c48bff"/><rect x="2" y="16" width="30" height="4" rx="2" fill="#f6f1ff"/><path d="M12 9l3 3M15 8l3 3" stroke="#1a0d33" stroke-width="1.6" stroke-linecap="round"/></svg>'
+};
+function medidor(p, M, nv, f) {
+  const cx = 130, cy = 130, r = 104, W = 20;
+  const pt = (fr, rr) => { const a = (fr * 360 - 90) * Math.PI / 180; return [(cx + rr * Math.cos(a)).toFixed(1), (cy + rr * Math.sin(a)).toFixed(1)]; };
+  const arco = `M${cx} ${cy - r}A${r} ${r} 0 1 1 ${cx} ${cy + r}A${r} ${r} 0 1 1 ${cx} ${cy - r}`;
   const q = p / M, n = Math.floor(q), fr = p < M ? q : q - n, col = p < M ? nv.c : VUELTA[n % VUELTA.length];
-  let g = `<path d="${arco}" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="${W}" stroke-linecap="round"/>`;
-  for (let i = 0; i <= 20; i++) { const big = i % 5 === 0, [a, b] = pt(a0 + sw * i / 20, r + W / 2 + 6), [c, d] = pt(a0 + sw * i / 20, r + W / 2 + (big ? 15 : 10)); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity="${big ? .45 : .18}" stroke-width="${big ? 2.5 : 1.5}" stroke-linecap="round"/>`; }
-  if (p >= M) g += `<path d="${arco}" fill="none" stroke="${VUELTA[(n - 1) % VUELTA.length]}" stroke-width="${W}" stroke-linecap="round"/>`;
+  let g = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="${W}"/>`;
+  for (let i = 0; i < 20; i++) { const big = i % 5 === 0, [a, b] = pt(i / 20, r + W / 2 + 5), [c, d] = pt(i / 20, r + W / 2 + (big ? 13 : 9)); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-opacity="${big ? .45 : .18}" stroke-width="${big ? 2.5 : 1.5}" stroke-linecap="round"/>`; }
+  if (p >= M) g += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${VUELTA[(n - 1) % VUELTA.length]}" stroke-width="${W}"/>`;
   if (fr > .002) {
-    g += `<path class="${ent ? 'arcE' : ''}" d="${arco}" pathLength="100" fill="none" stroke="${col}" stroke-width="${W}" stroke-linecap="round" stroke-dasharray="${(fr * 100).toFixed(2)} 200" style="filter:drop-shadow(0 0 8px ${col})"/>`;
-    const [hx, hy] = pt(a0 + sw * fr, r); g += `<circle cx="${hx}" cy="${hy}" r="${W / 2 + 3}" fill="${col}" stroke="#140c1f" stroke-width="3"/>`;
+    g += `<path d="${arco}" pathLength="100" fill="none" stroke="${col}" stroke-width="${W}" stroke-linecap="round" stroke-dasharray="${(fr * 100).toFixed(2)} 200" style="filter:drop-shadow(0 0 8px ${col})"/>`;
+    const [hx, hy] = pt(fr, r); g += `<circle cx="${hx}" cy="${hy}" r="${W / 2 + 3}" fill="${col}" stroke="#140c1f" stroke-width="3"/>`;
   }
-  if (f > 0 && f < 1 && p < M) { const [a, b] = pt(a0 + sw * f, r - W / 2 + 1), [c, d] = pt(a0 + sw * f, r + W / 2 + 7); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`; }
-  return `<svg viewBox="0 0 260 206">${g}</svg>`;
+  if (f > 0 && f < 1 && p < M) { const [a, b] = pt(f, r - W / 2 + 1), [c, d] = pt(f, r + W / 2 + 6); g += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`; }
+  return `<svg viewBox="0 0 260 260">${g}</svg>`;
 }
 let medEnt = true;
 function heroCaminar() {
@@ -1094,14 +1123,14 @@ function heroCaminar() {
   const z = vivoP.s.at(-1), enVivo = esHoy && z && Date.now() - z[0] < 90000;
   let h = `<div class="cFecha"><span>${k === addDay(hoy, -1) ? 'Ayer · ' : ''}${fecha}</span>${esHoy ? (enVivo ? '<span class="vivo">● En vivo</span>' : '') : '<button class="hoyBtn" id="aHoy">Ir a hoy</button>'}</div>`;
   const dt = new Date(k0(k)), dn = k === addDay(hoy, -1) ? 'Ayer' : `${DIASL[dt.getDay()]} ${dt.getDate()}`;
-  const centro = esHoy ? `<b id="cPasos">${num(p)}</b><small>de ${num(M)}</small><i>${p >= M ? (p / M - n > .002 ? `Vuelta ${n + 1}` : '¡Meta!') : nv.n}</i>`
-    : `<em class="dn">${dn}</em><b id="cPasos">${num(p)}</b><small>de ${num(M)} pasos</small>`;
-  h += `<div class="med tap" id="anHoy" role="button" aria-label="Ver el detalle de este día" style="--c:${col}">${medidor(p, M, nv, f, medEnt)}<div class="c">${centro}</div></div>`;
-  medEnt = false;
-  if (esHoy) h += p >= M ? `<div class="falta" style="--c:${col}"><small>Extra</small>+${num(p - M)}</div>` : `<div class="falta" style="--c:${col}"><small>Faltan</small>${num(M - p)}</div>`;
-  else h += `<p class="diaRes">${p >= M ? `✅ Meta cumplida · <b>+${num(p - M)}</b> de más` : p > 0 ? `<b>${Math.round(p / M * 100)}%</b> de tu meta` : 'Sin pasos guardados'}</p>`;
-  if (aj) h += `<p class="ajNota">Contó el iPhone ${num(Math.max(0, p - aj))} · tu ajuste <b>${aj > 0 ? '+' : '−'}${num(Math.abs(aj))}</b></p>`;
-  h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}><b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div><b>${fkm(km)}</b><small>km</small></div><div><b>${conMin || esHoy ? hmin(caminado) : '–'}</b><small>caminando</small></div></div>`;
+  const centro = `${ICO.pie}<em class="dn">${esHoy ? 'Hoy' : dn}</em><b id="cPasos">${num(p)}</b><small>de ${num(M)} pasos</small>`;
+  h += `<div class="med tap" id="anHoy" role="button" aria-label="Ver el detalle de este día" style="--c:${col}">${medidor(p, M, nv, f)}<div class="c">${centro}</div></div>`;
+  const vu = p >= M && p / M - n > .002 ? ` · vuelta ${n + 1}` : '';
+  h += p >= M ? `<div class="falta neu"><small>Extra${vu}</small>+${num(p - M)}</div>`
+    : esHoy ? `<div class="falta neu"><small>Faltan</small>${num(M - p)}</div>`
+    : `<div class="falta neu"><small>Lograste</small>${Math.round(p / M * 100)}%</div>`;
+  h += `<p class="ajNota">${aj ? `Contó el iPhone ${num(Math.max(0, p - aj))} · tu ajuste <b>${aj > 0 ? '+' : '−'}${num(Math.abs(aj))}</b>` : ''}</p>`;
+  h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}>${ICO.kcal}<b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div>${ICO.km}<b>${fkm(km)}</b><small>km</small></div><div>${ICO.cam}<b>${conMin || esHoy ? hmin(caminado) : '–'}</b><small>caminando</small></div></div>`;
   h += `<div class="cBtns pill"><button class="chipB${editMeta ? ' on' : ''}" id="mBtn">🎯 Meta <b>${num(M)}</b></button><button class="chipB${editAj ? ' on' : ''}" id="ajBtn">${editAj ? '✓ <b>Listo</b>' : '± <b>Ajustar pasos</b>'}</button></div>`;
   return h;
 }
@@ -1134,7 +1163,7 @@ function vCaminar() {
   const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
   const DD = diasPasos();
   const prevIn = $('mIn') ? $('mIn').value : '';
-  let h = `<div class="hero"><h1>Caminar</h1></div><div class="pasos" id="cHero">${heroCaminar()}</div>`;
+  let h = `<div class="hero cIlu">${ILU_CAM}<h1>Caminar</h1><small>Cada paso cuenta 👟</small></div><div class="pasos" id="cHero">${heroCaminar()}</div>`;
   if (editMeta) {
     h += `<div class="card"><h3>Tu meta de pasos al día</h3><p class="mut">14,000 es la que viene pensada para tu meta: cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo, en lo sano. Pon la que tú quieras.</p>`;
     h += `<div class="metas">${PRESETS.map(([v, t]) => `<button data-m="${v}" class="${v === M ? 'on' : ''}"><b>${num(v)}</b><small>${t}</small></button>`).join('')}</div>`;
@@ -2329,7 +2358,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-db';
+const VER = '2026-12-22-cam5';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
