@@ -235,7 +235,12 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .pd.hoy .pr{outline:2px solid var(--ink);outline-offset:2px;border-radius:50%}
 .pd.on .pr{outline:3px solid var(--uv);outline-offset:3px;border-radius:50%;transform:scale(1.05)}
 .pd:disabled{opacity:.3;cursor:default}
-#mhS{display:block;width:100%;margin-top:6px;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:pointer}
+#mhS{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 6px;margin-top:4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}#mhS::-webkit-scrollbar{display:none}
+.mhH{flex:0 0 auto;scroll-snap-align:center;display:grid;justify-items:center;gap:6px;position:relative;background:var(--card2);border:2px solid transparent;border-radius:18px;padding:10px 6px 8px;min-width:58px;color:var(--mut);font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.mhH i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;background:color-mix(in srgb,var(--h) 30%,transparent);border:3px solid var(--h)}
+.mhH.top{border-color:color-mix(in srgb,var(--h) 70%,transparent)}
+.mhH.top::before{content:'⭐ Mejor';position:absolute;top:-11px;font-size:10px;font-weight:900;background:#2a1450;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:#ffd27a;white-space:nowrap}
+.mhH.on{border-color:#fff;color:var(--ink);background:color-mix(in srgb,var(--h) 16%,var(--card2))}
 #mhS text{font-family:Outfit,system-ui}
 .pws{align-self:stretch;border-radius:13px;background:color-mix(in srgb,var(--w) 32%,transparent);border:1.5px solid var(--w);display:grid;place-items:center;align-content:center;gap:0;font-size:10px;color:var(--ink);min-height:52px;position:relative;overflow:hidden}
 .pws b{font-size:15px;font-weight:900;color:#fff;line-height:1.05}
@@ -1729,34 +1734,14 @@ const mhNiv = {
 const MHF = [['uv', '☀️', v => 'UV ' + Math.round(v)], ['aq', '🌫️', v => 'Aire ' + Math.round(v)], ['ap', '🌡️', v => Math.round(v) + '°'], ['pp', '🌧️', v => Math.round(v) + '%']];
 const MH = { L: null, b: 0, sel: 0, dia: 'hoy' };
 const mhLectura = x => `<div class="aireChips" style="justify-content:flex-start;margin:6px 0 2px">${MHF.map(([k, ic, f]) => { const n = mhNiv[k](x[k]); return `<span class="aChip" style="${n >= 0 ? `border-color:${MHC[n]};background:color-mix(in srgb,${MHC[n]} 18%,transparent)` : ''}">${ic} ${x[k] == null ? '–' : f(x[k])}</span>`; }).join('')}</div>`;
+const mhCara = sc => sc >= 75 ? '😄' : sc >= 50 ? '🙂' : sc >= 30 ? '😐' : '😣';
 function dibujaMejorHora() {
-  const svg = $('mhS'); if (!svg || !MH.L) return;
-  const L = MH.L, n = L.length, W = svg.clientWidth || 340, lab = 30, top = 70, fila = 24, gap = 4, H = top + 4 * (fila + gap) + 22;
-  const cw = (W - lab - 4) / n, x = i => lab + i * cw;
-  let g = '';
-  /* arriba: qué tan buena es cada hora en total */
-  L.forEach((y, i) => { const hb = Math.max(6, y.s / 100 * (top - 14)); g += `<rect x="${(x(i) + 2).toFixed(1)}" y="${(top - 6 - hb).toFixed(1)}" width="${(cw - 4).toFixed(1)}" height="${hb.toFixed(1)}" rx="5" fill="${COLH(y.s)}" opacity="${y.t === MH.sel ? 1 : .75}"/>`; });
-  g += `<text x="2" y="${top - 12}" style="font-size:15px">🚶</text>`;
-  /* abajo: sol, aire, temperatura y lluvia, cada uno con su color */
-  MHF.forEach(([k, ic], r) => {
-    const y0 = top + r * (fila + gap);
-    g += `<text x="2" y="${y0 + 17}" style="font-size:15px">${ic}</text>`;
-    L.forEach((y, i) => { const nv = mhNiv[k](y[k]); g += `<rect x="${(x(i) + 1.5).toFixed(1)}" y="${y0}" width="${(cw - 3).toFixed(1)}" height="${fila}" rx="6" fill="${nv >= 0 ? MHC[nv] : 'rgba(255,255,255,.08)'}" opacity="${nv >= 0 ? .9 : 1}"/>`; });
-  });
-  /* la mejor hora y la que tocaste, marcadas en toda la columna */
-  const col = (t, est) => { const i = L.findIndex(y => y.t === t); if (i < 0) return ''; return `<rect x="${(x(i) - .5).toFixed(1)}" y="2" width="${(cw + 1).toFixed(1)}" height="${(top + 4 * (fila + gap) - 2).toFixed(1)}" rx="9" fill="none" stroke="${est}" stroke-width="2.5"/>`; };
-  if (MH.sel !== MH.b) g += col(MH.b, 'rgba(255,255,255,.45)');
-  g += col(MH.sel, '#fff');
-  const bi = L.findIndex(y => y.t === MH.b); if (bi >= 0) g += `<text x="${(x(bi) + cw / 2).toFixed(1)}" y="11" text-anchor="middle" style="font-size:11px">⭐</text>`;
-  L.forEach((y, i) => { if (i % 3 === 0 || y.t === MH.sel) g += `<text x="${(x(i) + cw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" style="fill:${y.t === MH.sel ? '#fff' : 'var(--mut)'};font-size:12px;font-weight:${y.t === MH.sel ? 900 : 700}">${hLab(y.h)}</text>`; });
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.innerHTML = g;
-  MH.x0 = lab; MH.cw = cw; MH.W = W;
-  if (!svg.dataset.on) {
-    svg.dataset.on = 1; let sx = 0, sy = 0, lock = null;
-    const elige = cx => { const r = svg.getBoundingClientRect(), q = (cx - r.left) / r.width * MH.W, i = Math.max(0, Math.min(MH.L.length - 1, Math.floor((q - MH.x0) / MH.cw))), y = MH.L[i]; if (!y || y.t === MH.sel) return; MH.sel = y.t; mhPon(y); };
-    svg.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; lock = null; }, { passive: true });
-    svg.addEventListener('touchmove', e => { const t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy); if (lock == null && (dx > 6 || dy > 6)) lock = dx >= dy * .8 ? 'x' : 'y'; if (lock === 'x') { if (e.cancelable) e.preventDefault(); elige(t.clientX); } }, { passive: false });
-    svg.addEventListener('click', e => elige(e.clientX));
+  const el = $('mhS'); if (!el || !MH.L) return;
+  el.innerHTML = MH.L.map(y => `<button class="mhH${y.t === MH.b ? ' top' : ''}${y.t === MH.sel ? ' on' : ''}" data-t="${y.t}" style="--h:${COLH(y.s)}" aria-label="${hLab(y.h)}"><span>${hLab(y.h)}</span><i>${mhCara(y.s)}</i></button>`).join('');
+  if (!el.dataset.on) {
+    el.dataset.on = 1;
+    el.onclick = e => { const b = e.target.closest('.mhH'); if (!b) return; const y = MH.L.find(z => String(z.t) === b.dataset.t); if (!y || y.t === MH.sel) return; MH.sel = y.t; mhPon(y); };
+    const b = el.querySelector('.top'); if (b) requestAnimationFrame(() => { el.scrollLeft = Math.max(0, b.offsetLeft - el.clientWidth / 2 + b.offsetWidth / 2); });
   }
 }
 function mhPon(y) {
@@ -1772,7 +1757,7 @@ function mejorHoraHTML(corto) {
   let h = `<div class="card hora" style="--c:${COLH(x.s)}"><h3>🚶 Mejor hora para caminar</h3><div class="big" style="margin:4px 0"><b style="font-size:40px">${hLab(x.h)} – ${hLab((x.h + 1) % 24)}</b><span>${dia}</span></div>`;
   if (!corto) {
     const L = (dia === 'hoy' ? hoy : man).filter(y => y.h >= 6 && y.h <= 21);
-    if (L.length > 1) { MH.L = L; MH.b = x.t; MH.sel = x.t; MH.dia = dia; return h.replace('<div class="big" style="margin:4px 0">', '<div class="big" id="mhT" style="margin:4px 0">') + `<div id="mhV">${mhLectura(x)}</div><svg id="mhS" role="img" aria-label="Qué tan buena es cada hora para caminar: toca una hora"></svg><div class="leg" style="justify-content:center"><span><i style="background:#4eb400"></i>Bien</span><span><i style="background:#a6d608"></i>Más o menos</span><span><i style="background:#f2a900"></i>Regular</span><span><i style="background:#e0332e"></i>Mal</span></div></div>`; }
+    if (L.length > 1) { MH.L = L; MH.b = x.t; MH.sel = x.t; MH.dia = dia; return h.replace('<div class="big" style="margin:4px 0">', '<div class="big" id="mhT" style="margin:4px 0">') + `<div id="mhV">${mhLectura(x)}</div><div id="mhS" role="group" aria-label="Qué tan buena es cada hora para caminar: toca una hora"></div></div>`; }
   }
   h += `<p class="mut" style="font-size:14px">${x.s >= 75 ? 'Poco sol, aire limpio y buena temperatura.' : x.malo.length ? 'Es la menos mala: ' + x.malo.join(', ') + '.' : 'Buena hora.'}</p>${datos}`;
   if (!corto) {
@@ -2350,7 +2335,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-cam8';
+const VER = '2026-12-22-cam9';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
@@ -2360,7 +2345,7 @@ async function revisaVersion() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) revisaVersion(); });
 /* también con la ventana tapada o minimizada: así la PC siempre tiene la versión nueva */
 setInterval(revisaVersion, 5 * 60000);
-window.addEventListener('resize', () => { if (tab === 'caminar') { dibujaSemana(); dibujaMejorHora(); } });
+window.addEventListener('resize', () => { if (tab === 'caminar') dibujaSemana(); });
 const VIEWS = { panel: vPanel, caminar: vCaminar, clima: vClima, aire: vAire, cafe: vCafe, sentado: vSentado, comida: vComida, tend: vTend };
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
