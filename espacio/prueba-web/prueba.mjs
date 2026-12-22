@@ -17,13 +17,13 @@ async function recorre(BASE, PER) {
     const rep = []; for (let k = 0; k < 60; k++) rep.push([k * 10 + 2, k * 10 + 4, ...(k % 3 ? [] : [k * 10 + 5])]);
     const par = []; for (let k = 0; k < 40; k++) par.push([1000 + k * 10 + 2, 1000 + k * 10 + 4, 1000 + k * 10 + 5]);
     let permiso = PER, libre = 1.2e9; window.__f = {}; window.__libre = v => { libre = v; };
-    window.__pc = { v: 1, t: Date.now() / 1e3 - 700, sistema: 8.97e9, dcim: 0, apps: ['TikTok', 'Instagram', 'WhatsApp', 'YouTube', 'Spotify', 'Uber <Eats>', 'Mercado Libre', 'Facebook', 'Netflix', 'Gmail', 'Maps', 'Telegram'].map((n, i) => [n, 1.2e9 / (1 + i * .5), 4e8 / (1 + i)]) }; window.__log = [];
+    window.__pc = { v: 1, t: Date.now() / 1e3 - 700, sistema: 8.97e9, dcim: 0, apps: ['TikTok', 'Instagram', 'WhatsApp', 'YouTube', 'Spotify', 'Uber <Eats>', 'Mercado Libre', 'Facebook', 'Netflix', 'Gmail', 'Maps', 'Telegram'].map((n, i) => [n, 1.2e9 / (1 + i * .5), 4e8 / (1 + i), n === 'Instagram' ? null : 'com.x.' + i]) }; window.__log = [];
     window.webkit = { messageHandlers: { e: { postMessage: async m => {
       window.__log.push(m.q);
       if (m.q === 'permiso') permiso = 'todo';
       if (m.q === 'estado' || m.q === 'permiso') return { permiso, total: 115e9, libre, base: BASE, version: 9 };
       if (m.q === 'buscar') { for (let a = 0; a <= N; a += 500) { window.__e('avance', { a, t: N }); await new Promise(r => setTimeout(r, 40)); } window.__e('avance', { a: -1, t: -1 }); await new Promise(r => setTimeout(r, 60)); return JSON.stringify({ fotos, repetidas: rep, parecidas: par, albumes: [['WhatsApp', [11, 12, 13, 14, 16]], ['Viaje', [1, 2]]] }); }
-      if (m.q === 'archivo') { if (BASE < 2) throw 'no conozco'; return JSON.stringify(window.__pc); }
+      if (m.q === 'archivo') { if (BASE < 2) throw 'no conozco'; return m.n === 'pc.json' ? JSON.stringify(window.__pc) : window.__f[m.n] || null; }
       if (m.q === 'apunta') { window.__f[m.n] = m.v; return true; }
       if (m.q === 'leer') return window.__f[m.k] || null;
       if (m.q === 'guardar') { window.__f[m.k] = m.v; return true; }
@@ -44,8 +44,14 @@ async function recorre(BASE, PER) {
   await p.click('#leyenda [data-p=foto]'); await p.waitForTimeout(300); const pf = limpio(await p.innerText('#parte')); ok('detalle de fotos', /Capturas 600 1\.7 GB/.test(pf), pf); await foto('2-fotos'); await p.click('#leyenda [data-p=foto]');
   if (BASE > 1) {
     const ap = limpio(await p.innerText('#apps')); ok('dice qué apps, sin tocar nada', /12 apps/.test(ap) && /TikTok 1\.6 GB/.test(ap), ap); ok('cada app tiene su pedazo en la barra', (await p.$$('#disco .sub u')).length === 11 && (await p.$$('.zoom u')).length === 11);
-    await p.click('#leyenda [data-p=apps]'); await p.waitForTimeout(600); await foto('3-apps'); await p.click('[data-a="0"]'); await p.click('[data-a="2"]'); await p.waitForTimeout(800); let t = limpio(await p.innerText('#cab')); ok('elegir apps mueve la barra', t.startsWith('3.5 GB'), t); await foto('3b-apps');
-    await p.click('#tapps'); ok('todas las apps', (await p.$$('[data-a]')).length === 12); ok('nombres raros no rompen', (await p.innerText('#apps')).includes('Uber <Eats>')); await p.click('[data-a="0"]'); await p.click('[data-a="2"]'); await p.evaluate(() => scrollTo(0, 0));
+    await p.click('#leyenda [data-p=apps]'); await p.waitForTimeout(600); await foto('3-apps'); await p.click('[data-a="0"]'); await p.waitForTimeout(800); let t = limpio(await p.innerText('#cab')); ok('elegir una app mueve la barra', t.startsWith('2.8 GB'), t); await foto('3b-apps');
+    await p.click('#tapps'); ok('todas las apps', (await p.$$('[data-a]')).length === 12); ok('nombres raros no rompen', (await p.innerText('#apps')).includes('Uber <Eats>')); 
+    await p.click('[data-a="1"]'); ok('las protegidas no traen botón', !(await p.$('#qa')) && /Protegida/.test(await p.innerText('#apps')));
+    await p.click('[data-a="2"]'); await p.click('#qa'); await p.waitForTimeout(450); await foto('3c-confirma'); ok('pregunta por su nombre', /¿Borrar WhatsApp\?/.test(await p.innerText('#hoja'))); await p.click('#qn'); await p.waitForTimeout(400); ok('decir que no, no pide nada', !(await val(() => __f['quitar.json'])));
+    await p.click('#qa'); await p.waitForTimeout(400); await p.click('#qs'); await p.waitForTimeout(300); let ped = JSON.parse(await val(() => __f['quitar.json'])); ok('le pide a la PC solo esa', ped.bid === 'com.x.2' && ped.n === 'WhatsApp' && Math.abs(ped.t - Date.now() / 1e3) < 5, ped); ok('enseña que la PC trabaja', /Tu PC la está borrando/.test(await p.innerText('#apps'))); await foto('3d-borrando'); ok('avisa que está abierta', !!(await val(() => __f['vivo.txt'])));
+    await val(() => { const q = JSON.parse(__f['quitar.json']); __f['quitado.json'] = JSON.stringify({ id: q.id, ok: true, e: '' }); __pc = { ...__pc, t: __pc.t + .1, apps: __pc.apps.filter(a => a[3] !== q.bid) }; __libre(1.93e9); }); await p.waitForTimeout(3600);
+    ok('desaparece al terminar', !/WhatsApp/.test(await p.innerText('#apps')) && /11 apps/.test(await p.innerText('#apps'))); await val(() => __libre(1.2e9)); await val(() => pide('estado').then(e => { E = e; pintar(); }));
+    await p.click('[data-a="0"]'); await p.click('#qa'); await p.waitForTimeout(400); await p.click('#qs'); await p.waitForTimeout(200); await val(() => { quitando.t -= 400; }); await p.waitForTimeout(3000); ok('si la PC no contesta, se cancela', (await val(() => __f['quitar.json'])) === 'null' && /no contestó/.test(await p.innerText('#hoja')) && /TikTok/.test(await p.innerText('#apps'))); await val(() => hoja()); await p.waitForTimeout(400); await p.evaluate(() => scrollTo(0, 0));
   } else ok('pide actualizar para ver apps', /UPDATE/.test(await p.innerText('#apps')));
   await p.click('#leyenda [data-p=otros]'); await p.waitForTimeout(200); await foto('4-otros'); await p.click('#leyenda [data-p=otros]');
   await p.click('[data-s=capturas]'); await p.waitForTimeout(800); let t = limpio(await p.innerText('#cab')); ok('elegir capturas enseña cuánto recuperas', t.startsWith('2.8 GB') || t.startsWith('2.9 GB'), t); await foto('5-elegido'); ok('espera antes de cambiar de versión', await val(() => __ocupada()));

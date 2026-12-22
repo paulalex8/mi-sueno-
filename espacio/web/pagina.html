@@ -64,6 +64,10 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .fila .ya:active{transform:scale(.95)}.fila .ya.az{background:var(--azul)}.fila .ya:disabled{opacity:.45}
 .chapa{position:fixed;z-index:60;left:50%;bottom:calc(var(--aba) + 104px);transform:translate(-50%,40px);opacity:0;pointer-events:none;display:flex;gap:9px;align-items:center;padding:13px 20px;border-radius:99px;background:var(--verde);color:var(--fondo);font-weight:700;white-space:nowrap;box-shadow:0 8px 30px #000a;transition:.3s cubic-bezier(.2,.85,.2,1)}
 .chapa.on{opacity:1;transform:translate(-50%,0)}
+.quitar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;margin:4px 0 10px;border-radius:99px;background:var(--rosa);font-weight:700;font-size:15.5px}.quitar:disabled{opacity:.45}
+.espera{display:flex;align-items:center;justify-content:center;gap:9px;padding:11px;margin:4px 0 10px;border-radius:99px;background:#ffffff0f;color:var(--gris);font-size:14px;font-weight:600}
+.espera i{width:16px;height:16px;border-radius:50%;border:2.5px solid #5c6f94;border-top-color:var(--cian);animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
 .zoom{display:flex;gap:2px;height:34px;border-radius:12px;overflow:hidden;background:var(--placa2);margin-bottom:8px}
 .zoom u,.disco .sub u{display:block;height:100%;min-width:2px;flex:0 1 0;transition:opacity .25s}
 .disco .sub{display:flex;gap:1px;height:100%}
@@ -343,12 +347,37 @@ function pintaApps() {
   if (!PC) { e.innerHTML = `<div class="tip" style="margin:12px 0 0">${ic('pc')}<span>${E.base >= 2 ? 'Tu PC está midiendo tus apps. Déjala prendida en el mismo Wi‑Fi.' : 'Para ver tus apps una por una, toca <b>UPDATE</b> en AltStore una vez.'}</span></div>`; return; }
   const l = PC.apps, max = Math.max(1, l[0][1] + l[0][2]), t = l.reduce((q, a) => q + a[1] + a[2], 0), el = l.reduce((q, a) => q + (SELA.has(a[0]) ? a[1] + a[2] : 0), 0);
   e.innerHTML = `<div class="parte" style="animation:none"><h3><svg class="i" style="color:#ad73ff" viewBox="0 0 24 24">${I.apps}</svg><span>${l.length} apps</span><b class="num">${el ? `<span style="color:var(--verde)">+${tam(el)}</span>` : tam(t)}</b></h3><div class="zoom">${tiritas()}</div>`
-    + l.slice(0, todasApps ? 999 : 6).map((a, i) => `<button class="tr${SELA.has(a[0]) ? ' on' : ''}" data-a="${i}" aria-label="${esc(a[0])}"><div><i class="pt" style="background:${colorApp(i)}"></i><span>${esc(a[0])}</span><b class="num">${tam(a[1] + a[2])}</b></div><i><u style="width:${(a[1] + a[2]) / max * 100}%;background:${SELA.has(a[0]) ? 'var(--verde)' : colorApp(i)}"></u></i></button>`).join('')
-    + (l.length > 6 ? `<button class="mini" id="tapps" style="background:#ad73ff26;color:#c9a5ff">${todasApps ? 'Ver menos' : 'Ver las ' + l.length}</button>` : '') + (el ? `<button class="mini" id="alm">${ic('ajustes')}Quitarlas en Ajustes</button>` : '') + `<p>Medido ${hace(PC.t)}</p></div>`;
-  e.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { const n = PC.apps[+b.dataset.a][0]; SELA.has(n) ? SELA.delete(n) : SELA.add(n); vibra(); pintaBarra(); pintaApps(); pintaRecupera(); }; });
+    + l.slice(0, todasApps ? 999 : 6).map((a, i) => `<button class="tr${SELA.has(a[0]) ? ' on' : ''}" data-a="${i}" aria-label="${esc(a[0])}"><div><i class="pt" style="background:${colorApp(i)}"></i><span>${esc(a[0])}</span><b class="num">${tam(a[1] + a[2])}</b></div><i><u style="width:${(a[1] + a[2]) / max * 100}%;background:${SELA.has(a[0]) ? 'var(--verde)' : colorApp(i)}"></u></i></button>${quitando && quitando.n === a[0] ? `<div class="espera"><i></i>Tu PC la está borrando…</div>` : SELA.has(a[0]) ? (a[3] ? `<button class="quitar" id="qa" aria-label="Borrar ${esc(a[0])}"${quitando ? ' disabled' : ''}>${ic('basura')}Borrar ${esc(a[0])}</button>` : `<div class="espera">${ic('candado')}${a[3] === undefined ? 'Tu PC aún la está midiendo' : 'Protegida: es tuya o la necesitas'}</div>`) : ''}`).join('')
+    + (l.length > 6 ? `<button class="mini" id="tapps" style="background:#ad73ff26;color:#c9a5ff">${todasApps ? 'Ver menos' : 'Ver las ' + l.length}</button>` : '') + `<p>Medido ${hace(PC.t)}</p></div>`;
+  e.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { const n = PC.apps[+b.dataset.a][0]; const ya = SELA.has(n); SELA.clear(); if (!ya) SELA.add(n); vibra(); pintaBarra(); pintaApps(); pintaRecupera(); }; });
+  if ($('qa')) $('qa').onclick = () => { const a = PC.apps.find(q => SELA.has(q[0])); if (a) confirmaApp(a); };
   if ($('tapps')) $('tapps').onclick = () => { todasApps = !todasApps; pintaApps(); };
-  if ($('alm')) $('alm').onclick = () => pide('abrir', { a: 'almacen' }).then(ok => ok || pide('abrir', { a: 'ajustes' }));
 }
+/* Borrar una app: iOS no deja que otra app lo haga, pero tu PC sí. Siempre se confirma, una por una */
+let quitando = null;
+function confirmaApp(a) {
+  hoja(`<div class="ok" style="background:var(--rosa);box-shadow:0 0 28px #ff407f88;color:#fff">${ic('basura')}</div><b class="num" style="font-size:27px">¿Borrar ${esc(a[0])}?</b><p>Se va con todos sus datos (${tam(a[1] + a[2])}).<br><b style="color:#ff9dbb">No se pueden recuperar.</b></p><button class="azul" id="qs" style="background:var(--rosa)" aria-label="Sí, borrar ${esc(a[0])}">${ic('basura')}Sí, borrar</button><button class="mini" id="qn">Mejor no</button>`);
+  $('qn').onclick = () => hoja();
+  $('qs').onclick = async () => {
+    hoja(); vibra('fuerte'); quitando = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t: Math.round(ahora()), bid: a[3], n: a[0], b: a[1] + a[2] }; latido();
+    const ok = await pide('apunta', { n: 'quitar.json', v: JSON.stringify(quitando) }).catch(() => false);
+    if (!ok) { quitando = null; chapa(ic('x') + 'No se pudo pedir'); } SELA.clear(); pintaBarra(); pintaApps(); pintaRecupera();
+  };
+}
+async function miraQuitado() {
+  if (!quitando) return; let d = null; try { d = JSON.parse(await pide('archivo', { n: 'quitado.json' }) || 'null'); } catch (e) {}
+  const q = quitando; if (!q) return;
+  if (d && d.id === q.id) {
+    quitando = null;
+    if (d.ok || d.e === 'ya no esta') { PC.apps = PC.apps.filter(a => a[3] !== q.bid); vibra('exito'); chapa(`${ic('ok')}+${tam(q.b)}`); E = await pide('estado'); } else { vibra('aviso'); hoja(`<p style="color:#fff;font-weight:650">No se borró ${esc(q.n)}</p><p>${esc(d.e)}</p><button class="azul" onclick="hoja()">OK</button>`); }
+    pintar();
+  } else if (ahora() - q.t > 300) {      /* que no se cumpla después, cuando ya no la esperas */
+    quitando = null; pide('apunta', { n: 'quitar.json', v: 'null' }).catch(() => 0); hoja(`<p style="color:#fff;font-weight:650">Tu PC no contestó</p><p>No se borró nada. Préndela y déjala en el mismo Wi‑Fi.</p><button class="azul" onclick="hoja()">OK</button>`); pintaApps();
+  }
+}
+/* le avisa a la PC que tienes la app abierta, para que conteste rápido */
+const latido = () => { if (E.base >= 2 && !document.hidden) pide('apunta', { n: 'vivo.txt', v: String(Math.round(ahora())) }).catch(() => 0); };
+setInterval(latido, 25000); setInterval(() => { if (!document.hidden) miraQuitado(); }, 2500);
 const textoElim = () => '<p style="margin:0">Lo que borraste (y tus fotos ocultas) sigue ocupando. En Fotos → Eliminado, revísalo y toca Eliminar todo.</p>';
 
 /* ====== Cuánto recuperas ====== */
@@ -512,15 +541,15 @@ addEventListener('touchend', e => {
 $('atras').innerHTML = ic('atras'); $('otra').innerHTML = ic('otra');
 $('atras').onclick = salir; $('otra').onclick = () => { vibra('fuerte'); buscar(true); };
 /* mientras eliges, borras o buscas, una versión nueva espera a que termines */
-window.__ocupada = () => !!donde || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || $('hoja').classList.contains('on');
+window.__ocupada = () => !!donde || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || !!quitando || $('hoja').classList.contains('on');
 window.__e = (q, d) => {
   if (q === 'avance' && buscando) avance(d.a, d.t);
-  if (q === 'volver') pide('estado').then(e => { E = e; const ve = e.permiso === 'todo' || e.permiso === 'algunas'; pintar(); leePC(); if (D) pidePC(); if (ve && (d.cambio || !D) && !borrando && !$('hoja').classList.contains('on')) buscar(); });
+  if (q === 'volver') pide('estado').then(e => { E = e; const ve = e.permiso === 'todo' || e.permiso === 'algunas'; pintar(); latido(); leePC(); if (D) pidePC(); if (ve && (d.cambio || !D) && !borrando && !$('hoja').classList.contains('on')) buscar(); });
 };
 (async () => {
   E = await pide('estado');
   try { const j = JSON.parse(await pide('leer', { k: 'elim' }) || 'null'); if (j) { ELIM = j.l || []; vacio = j.vacio || 0; elimBase = j.base || null; } } catch (e) {}
-  pintar(); await pide('lista'); leePC();
+  pintar(); await pide('lista'); latido(); leePC();
   if (E.permiso === 'todo' || E.permiso === 'algunas') buscar();
 })();
 </script>
