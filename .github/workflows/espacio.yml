@@ -9,29 +9,66 @@ concurrency:
   group: espacio
   cancel-in-progress: true
 jobs:
-  compilar:
+  # La pantalla: se prueba en un navegador igual al del iPhone y se publica en un par de minutos
+  pagina:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      base: ${{ steps.que.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ver si cambió la base
+        id: que
+        env:
+          REPO: ${{ github.repository }}
+          N: ${{ github.run_number }}
+        run: |
+          BASE=$(git ls-tree -r HEAD espacio/MiEspacio espacio/project.yml | sha256sum | cut -c1-40)
+          ANTES=$(curl -sf "https://raw.githubusercontent.com/$REPO/espacio-app/nativa.txt?n=$N" || true)
+          if [ "$BASE" = "$ANTES" ]; then echo "base=igual" >> $GITHUB_OUTPUT; else echo "base=nueva" >> $GITHUB_OUTPUT; fi
+      - name: Probar la pantalla
+        run: |
+          cd espacio/prueba-web && npm init -y >/dev/null && npm i --no-fund --no-audit playwright-core@1.56 >/dev/null
+          npx playwright-core install --with-deps webkit > /tmp/instala.log 2>&1 || tail -20 /tmp/instala.log
+          set -o pipefail
+          node prueba.mjs webkit /tmp/web 2>&1 | tee /tmp/web.txt
+      - name: Bitácora
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-web && cp /tmp/web.txt /tmp/web/*.png . 2>/dev/null || true
+          echo "${{ github.run_number }} ${{ job.status }} ${{ github.sha }}" > estado.txt
+          git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "pantalla ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-web
+      - name: Publicar la pantalla
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ github.run_number }}
+        run: bash espacio/publica.sh pagina
+
+  # La base instalada: solo cuando cambia algo de MiEspacio/ (esa sí se actualiza desde AltStore)
+  base:
+    needs: pagina
+    if: needs.pagina.outputs.base == 'nueva'
     runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Preparar la página y ver si cambió la base
-        id: que
+      - name: Preparar
         env:
-          REPO: ${{ github.repository }}
           N: ${{ github.run_number }}
         run: |
           mkdir -p /tmp/espacio
           python3 espacio/ficha.py espacio/web/pagina.html $N espacio/MiEspacio pagina.html
           BASE=$(git ls-tree -r HEAD espacio/MiEspacio espacio/project.yml | shasum -a 256 | cut -c1-40)
           echo "$BASE" > /tmp/espacio/nativa.txt
-          ANTES=$(curl -sf "https://raw.githubusercontent.com/$REPO/espacio-app/nativa.txt?n=$N" || true)
-          if [ "$BASE" = "$ANTES" ]; then echo "base=igual" >> $GITHUB_OUTPUT; else echo "base=nueva" >> $GITHUB_OUTPUT; fi
           brew install xcodegen >/dev/null 2>&1 || true
           cd espacio && xcodegen generate > /tmp/espacio/compilacion.log 2>&1
           xcodebuild -version >> /tmp/espacio/compilacion.log
-          echo "((base antes=$ANTES ahora=$BASE" >> /tmp/espacio/compilacion.log
       - name: Compilar la base (sin firma; AltStore la firma con tu Apple ID)
-        if: steps.que.outputs.base == 'nueva'
         run: |
           cd espacio
           set +e
@@ -77,39 +114,9 @@ jobs:
           echo "${{ github.run_number }} ${{ job.status }} ${{ github.sha }}" > estado.txt
           git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "bitácora ${{ github.run_number }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-log
-      - name: Publicar
-        if: success()
+      - name: Publicar la base
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           N: ${{ github.run_number }}
-          BASE: ${{ steps.que.outputs.base }}
-        run: |
-          mkdir -p pub
-          python3 espacio/ficha.py espacio/web/pagina.html $N pub
-          cp /tmp/espacio/nativa.txt pub/
-          cp espacio/MiEspacio/Assets.xcassets/AppIcon.appiconset/icon-1024.png pub/icono.png
-          # cada base va con su propio nombre y se guardan las 2 anteriores: si AltStore trae una lista vieja, aún baja la que le toca
-          git fetch -q --depth 1 origin espacio-app
-          for f in $(git ls-tree --name-only FETCH_HEAD | grep '\.ipa$' | sort -V | tail -2); do git show "FETCH_HEAD:$f" > "pub/$f"; done
-          if [ "$BASE" = "igual" ]; then
-            git show FETCH_HEAD:altstore.json > pub/altstore.json
-          else
-            cp MiEspacio.ipa "pub/MiEspacio-$N.ipa"
-            (cd pub && python3 - <<'PY'
-          import json, os, datetime
-          n = os.environ['N']; b = "https://raw.githubusercontent.com/" + os.environ['REPO'] + "/espacio-app/"
-          src = {"name": "Mi espacio", "identifier": "com.paulalex8.fuente.espacio", "subtitle": "Limpia tu iPhone", "iconURL": b + "icono.png", "tintColor": "1f9eff",
-                 "apps": [{"name": "Mi espacio", "bundleIdentifier": "com.paulalex8.miespacio", "developerName": "Paul", "subtitle": "Fuera fotos repetidas y basura",
-                           "localizedDescription": "Encuentra fotos repetidas, parecidas, borrosas, capturas y videos pesados. Todo se revisa dentro del iPhone. Los cambios llegan solos, sin reinstalar.",
-                           "iconURL": b + "icono.png", "tintColor": "1f9eff",
-                           "versions": [{"version": "1." + n, "buildVersion": n, "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                         "downloadURL": b + f"MiEspacio-{n}.ipa", "size": os.path.getsize(f'MiEspacio-{n}.ipa'), "minOSVersion": "16.0", "localizedDescription": "Versión " + n}],
-                           "appPermissions": {"entitlements": [], "privacy": {"NSPhotoLibraryUsageDescription": "Mi espacio revisa tus fotos y videos dentro de tu iPhone para encontrar repetidas y basura. Nada sale de tu teléfono y nada se borra sin tu permiso."}}}],
-                 "news": []}
-          json.dump(src, open('altstore.json', 'w'), ensure_ascii=False, indent=1)
-          PY
-            )
-          fi
-          cd pub && git init -q -b espacio-app && git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "Mi espacio ${N}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-app
+        run: bash espacio/publica.sh base

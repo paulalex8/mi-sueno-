@@ -8,7 +8,7 @@ import WebKit
 @MainActor
 final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     static let shared = Puente()
-    nonisolated static let base = 1
+    nonisolated static let base = 2
     nonisolated static let fondo = UIColor(red: 0.016, green: 0.035, blue: 0.078, alpha: 1)
 
     private var web: WKWebView?
@@ -44,6 +44,9 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         if #available(iOS 16.4, *) { w.isInspectable = true }
         #endif
         web = w
+        #if targetEnvironment(simulator)
+        if let r = ProcessInfo.processInfo.environment["ESPACIO_PC"], let u = Self.recado("pc.json") { try? r.write(to: u, atomically: true, encoding: .utf8) }
+        #endif
         NotificationCenter.default.addObserver(self, selector: #selector(activa), name: UIApplication.didBecomeActiveNotification, object: nil)
         reloj = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in Task { @MainActor in self?.actualizar(cada: 300) } }
         // Candado: la página no puede mandar nada a internet, ni aunque una versión futura lo intentara
@@ -124,9 +127,14 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         case "album": return (await album(ids, d["nombre"] as? String ?? "Mi espacio"), nil)
         case "ver": await ver(ids.first ?? ""); return (true, nil)
         case "abrir":
-            let sitios = ["fotos": "photos-redirect://", "ajustes": UIApplication.openSettingsURLString]
-            guard let s = sitios[d["a"] as? String ?? ""], let u = URL(string: s) else { return (false, nil) }
-            return (await UIApplication.shared.open(u), nil)
+            // solo estos sitios: la página no puede abrir enlaces que ella invente
+            let sitios = ["fotos": ["photos-redirect://"], "ajustes": [UIApplication.openSettingsURLString], "archivos": ["shareddocuments://"],
+                          "almacen": ["App-prefs:General&path=STORAGE_MGMT", "App-prefs:root=General&path=STORAGE_MGMT", "App-prefs:"],
+                          "whatsapp": ["whatsapp://"], "telegram": ["tg://"], "altstore": ["altstore://"]]
+            for s in sitios[d["a"] as? String ?? ""] ?? [] {
+                if let u = URL(string: s), await UIApplication.shared.open(u) { return (true, nil) }
+            }
+            return (false, nil)
         case "vibrar":
             switch d["t"] as? String {
             case "exito": UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -140,10 +148,22 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             UserDefaults.standard.set(d["v"] as? String, forKey: "p." + k)
             return (true, nil)
         case "leer": return (UserDefaults.standard.string(forKey: "p." + (d["k"] as? String ?? "")) ?? NSNull(), nil)
+        // Recados con la PC: ella deja aquí lo que mide (cuánto pesa cada app) y lee si le pediste medir
+        case "archivo":
+            guard let u = Self.recado(d["n"]) else { return (nil, "nombre") }
+            return ((try? String(contentsOf: u, encoding: .utf8)) ?? NSNull(), nil)
+        case "apunta":
+            guard let u = Self.recado(d["n"]), let v = d["v"] as? String, v.utf8.count < 1_000_000 else { return (false, nil) }
+            return ((try? v.write(to: u, atomically: true, encoding: .utf8)) != nil, nil)
         case "recordar": return (await recordar(d), nil)
         case "actualizar": Pagina.shared.revisar(cada: 0) { [weak self] hay in if hay { self?.cargar() } }; return (true, nil)
         default: return (nil, "no conozco " + q)
         }
+    }
+
+    private static func recado(_ n: Any?) -> URL? {
+        guard let n = n as? String, n.range(of: "^[a-z0-9-]{1,40}\\.(json|txt)$", options: .regularExpression) != nil else { return nil }
+        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(n)
     }
 
     private func estado() -> [String: Any] {

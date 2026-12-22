@@ -15,3 +15,6 @@ Si una versión no arranca en 12 segundos, la app regresa sola a la anterior.
 Solo si la página necesita algo nuevo del iPhone (otro permiso, otra función en `Puente.swift`) hay que subir `Puente.base` y `<meta name="base">`; esa versión sí pide actualizar en AltStore.
 
 La página no tiene internet: solo recibe miniaturas dentro del iPhone. No agregar recursos externos.
+
+## Cuánto pesa cada app
+iOS no deja que una app vea a las demás. La PC lo mide por Wi-Fi (`Documentos\\AltServer\\medidor.py`, dentro del puente) y deja `Documents/pc.json` dentro de la app; la página lo lee con el mensaje `archivo` (base 2). Con base 1 la pantalla junta "Apps y sistema". Nada de eso pasa por internet ni por GitHub.

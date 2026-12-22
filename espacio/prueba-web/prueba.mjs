@@ -1,0 +1,65 @@
+// Recorre la pantalla en un navegador, con 3000 fotos inventadas y un iPhone de mentiras. Si algo falla, la versión no se publica.
+// Uso: node prueba.mjs [webkit|chromium] [carpeta de fotos de pantalla]
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import pw from 'playwright-core';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), motor = process.argv[2] || 'webkit', sal = process.argv[3] || '/tmp/web'; fs.mkdirSync(sal, { recursive: true });
+const im = n => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(AQUI, '../muestras', n)).toString('base64');
+const imgs = ['astro.jpg', 'cafe.jpg', 'gato1.jpg', 'cohete.jpg', 'monedas.jpg', 'chat1_copia.jpg'].map(im);
+const nav = await pw[motor].launch(motor === 'chromium' ? { executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {});
+let mal = 0; const ok = (q, si, d) => { if (!si) mal++; console.log(si ? 'bien' : 'MAL ', q, si ? '' : JSON.stringify(d)); };
+const limpio = t => t.replace(/\s+/g, ' ').trim();
+
+async function recorre(BASE, PER) {
+  const c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = [], n = 'b' + BASE + '-';
+  p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); const foto = q => p.screenshot({ path: path.join(sal, n + q + '.png') });
+  await p.addInitScript(({ imgs, BASE, PER }) => {
+    const N = 3000, fotos = []; const t0 = Date.now() / 1e3;
+    for (let i = 0; i < N; i++) { const v = i % 40 === 0, cap = i % 5 === 1; fotos.push(['ID' + i + '/L0/001', v ? 1 : 0, cap ? 4 : 0, v ? 3e7 + i * 5e4 : 1.8e6 + (i % 97) * 2e4, cap ? 1179 : 3024, cap ? 2556 : 4032, Math.round(t0 - i * 9e4), v ? 12.3 : 0, i % 50 === 7 ? 1 : 0, 0, i % 60 === 3 ? 2.1 : 14, 120, 220, 40, v && i % 80 === 0 ? 'RPReplay_Final' + i : 'IMG_' + i + '.HEIC']); }
+    const rep = []; for (let k = 0; k < 60; k++) rep.push([k * 10 + 2, k * 10 + 4, ...(k % 3 ? [] : [k * 10 + 5])]);
+    const par = []; for (let k = 0; k < 40; k++) par.push([1000 + k * 10 + 2, 1000 + k * 10 + 4, 1000 + k * 10 + 5]);
+    let permiso = PER, libre = 1.2e9; window.__f = {}; window.__libre = v => { libre = v; };
+    window.__pc = { v: 1, t: Date.now() / 1e3 - 700, sistema: 8.97e9, dcim: 0, apps: ['TikTok', 'Instagram', 'WhatsApp', 'YouTube', 'Spotify', 'Uber <Eats>', 'Mercado Libre', 'Facebook', 'Netflix', 'Gmail', 'Maps', 'Telegram'].map((n, i) => [n, 1.2e9 / (1 + i * .5), 4e8 / (1 + i)]) }; window.__log = [];
+    window.webkit = { messageHandlers: { e: { postMessage: async m => {
+      window.__log.push(m.q);
+      if (m.q === 'permiso') permiso = 'todo';
+      if (m.q === 'estado' || m.q === 'permiso') return { permiso, total: 115e9, libre, base: BASE, version: 9 };
+      if (m.q === 'buscar') { for (let a = 0; a <= N; a += 500) { window.__e('avance', { a, t: N }); await new Promise(r => setTimeout(r, 40)); } window.__e('avance', { a: -1, t: -1 }); await new Promise(r => setTimeout(r, 60)); return JSON.stringify({ fotos, repetidas: rep, parecidas: par, albumes: [['WhatsApp', [11, 12, 13, 14, 16]], ['Viaje', [1, 2]]] }); }
+      if (m.q === 'archivo') { if (BASE < 2) throw 'no conozco'; return JSON.stringify(window.__pc); }
+      if (m.q === 'apunta') { window.__f[m.n] = m.v; return true; }
+      if (m.q === 'leer') return window.__f[m.k] || null;
+      if (m.q === 'guardar') { window.__f[m.k] = m.v; return true; }
+      if (m.q === 'abrir') { window.__ab = m.a; return true; }
+      if (m.q === 'borrar') { window.__borradas = m.ids; if (window.__cancela) return { ok: false, cancelado: true }; return { ok: true, n: m.ids.length }; }
+      return true;
+    } } } };
+    const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    Object.defineProperty(HTMLImageElement.prototype, 'src', { get() { return d.get.call(this); }, set(v) { const m = /ID(\d+)/.exec(decodeURIComponent(v)); d.set.call(this, m ? imgs[m[1] % imgs.length] : v); } });
+  }, { imgs, BASE, PER });
+  await p.goto('file://' + path.join(AQUI, '../web/pagina.html'));
+  if (PER === 'falta') { await p.waitForSelector('#emp'); await foto('0-permiso'); await p.click('#emp'); }
+  await p.waitForSelector('[aria-label=Listo]'); await p.waitForTimeout(900); await foto('1-inicio');
+  const ley = () => p.$$eval('#leyenda button:not([hidden])', l => l.map(x => x.innerText.replace(/\s+/g, ' ').trim())), val = f => p.evaluate(f);
+  let l = await ley(); ok('partes de la barra', l.length === (BASE > 1 ? 4 : 3) && l[0].startsWith('Fotos 8.1'), l);
+  ok('la barra suma el total', Math.abs(await val(() => { const q = partes(); return (q.foto + q.video + q.apps + q.elim + q.otros + q.gana + q.libre) / q.cap; }) - 1) < 1e-6);
+  ok('grupos', (await p.$$('.fila')).length === 7); ok('nada ocupado al empezar', !(await val(() => __ocupada())));
+  await p.click('#leyenda [data-p=foto]'); await p.waitForTimeout(300); const pf = limpio(await p.innerText('#parte')); ok('detalle de fotos', /Capturas 600 1\.7 GB/.test(pf), pf); await foto('2-fotos'); await p.click('#leyenda [data-p=foto]');
+  if (BASE > 1) {
+    await p.click('#leyenda [data-p=apps]'); await p.waitForTimeout(300); await p.click('[data-a="0"]'); await p.click('[data-a="2"]'); await p.waitForTimeout(800); await foto('3-apps'); const t = limpio(await p.innerText('#cab')); ok('elegir apps mueve la barra', t.startsWith('3.5 GB'), t);
+    await p.click('#tapps'); ok('todas las apps', (await p.$$('[data-a]')).length === 12); ok('nombres raros no rompen', (await p.innerText('#parte')).includes('Uber <Eats>')); await p.click('[data-a="0"]'); await p.click('[data-a="2"]'); await p.click('#leyenda [data-p=apps]');
+  }
+  await p.click('#leyenda [data-p=otros]'); await p.waitForTimeout(200); await foto('4-otros'); await p.click('#leyenda [data-p=otros]');
+  await p.click('[data-s=capturas]'); await p.waitForTimeout(800); let t = limpio(await p.innerText('#cab')); ok('elegir capturas enseña cuánto recuperas', t.startsWith('2.9 GB'), t); await foto('5-elegido'); ok('espera antes de cambiar de versión', await val(() => __ocupada()));
+  await p.click('.fila.on [data-f="1"]'); await p.waitForTimeout(400); await foto('6-capturas'); t = limpio(await p.innerText('#borrar')); ok('filtro por antigüedad', /^Borrar 594/.test(t), t);
+  await val(() => { window.__cancela = true; }); await p.click('#borrar'); await p.waitForTimeout(200); ok('cancelar no quita nada', (await val(() => M.capturas.size)) === 594); await val(() => { window.__cancela = false; });
+  await p.click('#borrar'); await p.waitForTimeout(700); ok('manda borrar solo lo elegido', (await val(() => __borradas.length)) === 594); await foto('7-listo'); await p.click('#af'); await p.waitForTimeout(500); await p.click('#atras'); await p.waitForTimeout(500);
+  l = await ley(); ok('aparece Eliminado', l.some(x => x === 'Eliminado 1.6 GB'), l); ok('y es lo primero de la lista', (await p.innerText('.fila')).includes('Vaciar Eliminado')); await foto('8-despues');
+  await val(() => { __libre(9e9); __e('volver', { cambio: false }); }); await p.waitForTimeout(800); l = await ley(); ok('se entera solo de que lo vaciaste', !l.some(x => x.startsWith('Eliminado')), l);
+  await p.click('[data-s=repetidas]'); await p.click('[data-r=repetidas]'); await p.waitForTimeout(400); ok('repetidas marcadas menos la mejor', (await p.$$('.g:first-child .f')).length - (await p.$$('.g:first-child .f.si')).length === 1);
+  await p.click('.g:first-child .f >> nth=0 >> .z'); await p.waitForTimeout(300); await foto('9-visor'); await p.click('#vx'); await p.click('#atras');
+  if (BASE > 1) {
+    const d = await val(async () => { __pc = { ...__pc, t: Date.now() / 1e3 + 5, dcim: suma(() => true) + 6.1e9 }; await leePC(); const a = partes().elim / 1e9; __pc = { ...__pc, t: Date.now() / 1e3 + 6, dcim: suma(() => true) * .5 }; await leePC(); return [a, partes().elim, escala()]; });
+    ok('Eliminado según la PC y fotos en iCloud', Math.abs(d[0] - 6.1) < .01 && d[1] === 0 && Math.abs(d[2] - .5) < .01, d);
+  }
+  ok('sin errores', !errs.length, errs); await c.close();
+}
+await recorre(2, 'falta'); await recorre(1, 'todo'); await nav.close();
+console.log(mal ? 'FALLÓ ' + mal : 'TODO BIEN'); process.exit(mal ? 1 : 0);

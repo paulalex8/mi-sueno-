@@ -16,6 +16,15 @@ final class Pruebas: XCTestCase {
         XCTFail(que)
     }
 
+    /// Que quede en medio de la pantalla: ni debajo de la barra fija ni del botón de borrar
+    func acerca(_ t: XCUIElement, _ app: XCUIApplication) {
+        for _ in 0..<8 {
+            let y = t.frame.midY / app.frame.height
+            if y > 0.76 { app.swipeUp(velocity: .slow) } else if y < 0.26 { app.swipeDown(velocity: .slow) } else { return }
+            sleep(1)
+        }
+    }
+
     @discardableResult func aviso(_ t: [String], _ app: XCUIApplication, espera: TimeInterval = 25) -> Bool {
         let fin = Date(timeIntervalSinceNow: espera)
         while Date() < fin {
@@ -35,6 +44,7 @@ final class Pruebas: XCTestCase {
     func test1Recorrido() throws {
         let app = XCUIApplication()
         app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/antes.json"
+        app.launchEnvironment["ESPACIO_PC"] = "{\"v\":1,\"t\":\(Int(Date().timeIntervalSince1970)),\"sistema\":9e9,\"dcim\":0,\"apps\":[[\"Prueba Uno\",9e9,2e9],[\"Prueba Dos\",3e9,1e9]]}"
         app.launch()
         let e = hay(app, "Empezar")
         XCTAssertTrue(e.waitForExistence(timeout: 40), "pantalla de permiso")
@@ -43,14 +53,18 @@ final class Pruebas: XCTestCase {
         XCTAssertTrue(aviso(["Full Access", "acceso total"], app), "aviso de fotos")
         XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 180), "terminó de buscar")
         sleep(4); foto("1-inicio")
+        app.webViews.buttons["Apps"].firstMatch.tap(); sleep(1)
+        XCTAssertTrue(hay(app, "Prueba Uno").exists, "ve las apps que midió la PC")
+        hay(app, "Prueba Uno").tap(); sleep(1); foto("1c-apps"); hay(app, "Prueba Uno").tap(); sleep(1)
+        app.webViews.buttons["Apps"].firstMatch.tap(); sleep(1)
         app.swipeUp(); sleep(2); foto("1b-inicio-abajo"); app.swipeDown(); sleep(1)
 
         for c in ["Repetidas", "Parecidas", "Capturas", "Videos pesados", "Borrosas"] {
             let t = app.webViews.buttons[c].firstMatch
             if !t.exists { continue }
-            // que la tarjeta quede arriba del botón de borrar antes de tocarla
-            for _ in 0..<5 where t.frame.midY > app.frame.height * 0.78 { app.swipeUp(velocity: .slow); sleep(1) }
-            t.tap(); sleep(3)
+            acerca(t, app); t.tap(); sleep(1)
+            let v = app.webViews.buttons["Revisar " + c].firstMatch
+            if v.exists { acerca(v, app); if c == "Capturas" { foto("1d-elegido") }; v.tap(); sleep(3) }
             if !app.webViews.buttons["Atrás"].firstMatch.exists { foto("fallo-" + c.prefix(6)); try? app.debugDescription.write(toFile: "/tmp/espacio/arbol.txt", atomically: true, encoding: .utf8); XCTFail("no abrió \(c)"); return }
             if c == "Capturas" { hay(app, "Todas").tap(); sleep(1) }
             foto("2-" + c.prefix(6))
