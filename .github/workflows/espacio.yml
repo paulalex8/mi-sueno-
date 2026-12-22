@@ -89,12 +89,13 @@ jobs:
           python3 espacio/ficha.py espacio/web/pagina.html $N pub
           cp /tmp/espacio/nativa.txt pub/
           cp espacio/MiEspacio/Assets.xcassets/AppIcon.appiconset/icon-1024.png pub/icono.png
+          # cada base va con su propio nombre y se guardan las 2 anteriores: si AltStore trae una lista vieja, aún baja la que le toca
+          git fetch -q --depth 1 origin espacio-app
+          for f in $(git ls-tree --name-only FETCH_HEAD | grep '\.ipa$' | sort -V | tail -2); do git show "FETCH_HEAD:$f" > "pub/$f"; done
           if [ "$BASE" = "igual" ]; then
-            git fetch -q --depth 1 origin espacio-app
-            git show FETCH_HEAD:MiEspacio.ipa > pub/MiEspacio.ipa
             git show FETCH_HEAD:altstore.json > pub/altstore.json
           else
-            cp MiEspacio.ipa pub/
+            cp MiEspacio.ipa "pub/MiEspacio-$N.ipa"
             (cd pub && python3 - <<'PY'
           import json, os, datetime
           n = os.environ['N']; b = "https://raw.githubusercontent.com/" + os.environ['REPO'] + "/espacio-app/"
@@ -103,7 +104,7 @@ jobs:
                            "localizedDescription": "Encuentra fotos repetidas, parecidas, borrosas, capturas y videos pesados. Todo se revisa dentro del iPhone. Los cambios llegan solos, sin reinstalar.",
                            "iconURL": b + "icono.png", "tintColor": "1f9eff",
                            "versions": [{"version": "1." + n, "buildVersion": n, "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                         "downloadURL": b + "MiEspacio.ipa", "size": os.path.getsize('MiEspacio.ipa'), "minOSVersion": "16.0", "localizedDescription": "Versión " + n}],
+                                         "downloadURL": b + f"MiEspacio-{n}.ipa", "size": os.path.getsize(f'MiEspacio-{n}.ipa'), "minOSVersion": "16.0", "localizedDescription": "Versión " + n}],
                            "appPermissions": {"entitlements": [], "privacy": {"NSPhotoLibraryUsageDescription": "Mi espacio revisa tus fotos y videos dentro de tu iPhone para encontrar repetidas y basura. Nada sale de tu teléfono y nada se borra sin tu permiso."}}}],
                  "news": []}
           json.dump(src, open('altstore.json', 'w'), ensure_ascii=False, indent=1)
