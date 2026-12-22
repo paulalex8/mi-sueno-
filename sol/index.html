@@ -144,7 +144,18 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 </section>
 
 <style>
-#calorSec{scroll-margin-top:10px}
+#calorSec{scroll-margin-top:10px;margin-top:34px;padding-top:30px;border-top:2px dashed var(--line)}
+/* Temperatura: bloque propio, con colores de calor y frío, para que no se confunda con el UV */
+#tBox{border-radius:26px;padding:0 0 14px;background:linear-gradient(180deg,rgba(255,122,26,.14),rgba(94,162,255,.08));border:2px solid rgba(255,122,26,.45);overflow:hidden}
+.tSep{display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(120deg,#ff7a1a,#e0332e 55%,#8a3ffc);color:#fff}
+.tSep>span{font-size:40px;line-height:1}
+.tSep b{display:block;font-size:26px;font-weight:900;line-height:1.05}
+.tSep small{display:block;font-size:14px;font-weight:600;opacity:.92;margin-top:3px}
+#tBox #cNav{padding:14px 10px 0}
+#tBox #cCard{margin:0 10px;background:var(--card);border-color:rgba(255,122,26,.35)}
+#calorSec .dst button.on{border-color:#ff7a1a;background:rgba(255,122,26,.18)}
+#calorSec .dst button.fut i{outline-color:rgba(255,122,26,.8)}
+#calorSec .dst button.hoy small::after{background:#ff7a1a}
 #cCard .chd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #cGr{font-size:56px;font-weight:900;line-height:1}
 #cGr em{font-style:normal;font-size:18px;font-weight:600;color:var(--mut);margin-left:6px}
@@ -166,9 +177,11 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .cesc small{text-align:end}
 </style>
 <section id="calorSec">
-  <h2>Calor</h2>
-  <div id="cNav"></div>
-  <div class="card" id="cCard"><p class="mut" style="margin:0">Cargando la temperatura de donde estás…</p></div>
+  <div id="tBox">
+    <div class="tSep"><span>🌡️</span><div><b>Temperatura</b><small>Cuánto calor o frío se siente</small></div></div>
+    <div id="cNav"></div>
+    <div class="card" id="cCard"><p class="mut" style="margin:0">Cargando la temperatura de donde estás…</p></div>
+  </div>
 </section>
 
 <style>
@@ -1256,7 +1269,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
       return [g, hs[sel] != null ? `${hoy && sel === hn ? 'Ahora' : hL(sel)} · ${fut ? 'se va a sentir' : hoy && sel < hn || !hoy ? 'se sintió' : 'se siente'} <b>${Math.round(hs[sel])}°</b> · ${cNiv[cLv(hs[sel])]}` : ''];
     };
     const [g, rd] = graf();
-    const fis = l ? 'Con calor sudas más: más grasa en la cara y más brotes. Lávate la cara al llegar y usa bloqueador ligero que no tape poros.' : frio || seco ? `El ${frio ? 'frío' : 'aire'} ${seco ? 'seco ' : ''}reseca piel y labios: usa crema humectante y bálsamo de labios.` : 'Temperatura cómoda: tu piel no sufre por el clima ese día.';
+    const fis = l ? 'Con calor sudas más: más grasa en la cara y más brotes. Lávate la cara al llegar y usa bloqueador ligero que no tape poros.' : frio || seco ? `El ${frio ? 'frío' : 'aire'} ${seco ? 'seco ' : ''}reseca piel y labios: usa crema humectante y bálsamo de labios.` : `Temperatura cómoda: tu piel no sufre por el clima ${hoy ? 'hoy' : 'ese día'}.`;
     const sal = l === 2 ? 'Riesgo de deshidratación y golpe de calor: toma agua seguido, busca sombra y evita esfuerzo fuerte al mediodía.' : l ? 'Toma agua seguido aunque no tengas sed.' : frio ? 'Abrígate al salir; el cambio brusco de temperatura baja las defensas.' : 'Sin riesgo por calor. Toma agua normal durante el día.';
     const yo = t >= 41 ? 3 : l;
     const sub = hoy ? `se siente · ${Math.round(c.temperature_2m)}° real` : fut ? 'máximo que se va a sentir' : 'máximo que se sintió';
