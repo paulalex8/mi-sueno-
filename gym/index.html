@@ -73,6 +73,9 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
 .rate button{padding:7px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:14px;font-weight:700}
 .rate button.on{background:var(--uv);border-color:var(--uv);color:#fff}
 .hide{display:none!important}
+svg.fig{display:block;width:100%;height:auto;max-height:190px;margin:10px 0 4px;background:var(--card2);border-radius:16px;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:pointer}
+.mus{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);font-weight:600}
+.mus i{width:10px;height:10px;border-radius:50%;background:#ff6bd5;box-shadow:0 0 8px #ff6bd5}
 .sub{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px}
 .sub::-webkit-scrollbar{display:none}
 .sub button{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--mut)}
@@ -82,13 +85,14 @@ body.emb{padding-bottom:28px}
 </head>
 <body>
 <main id="app"></main>
+<script src="figuras.js?v=2026-12-22-a"></script>
 <nav id="tabs"></nav>
 <script>
 'use strict';
 /* ============ Mi gym: rutina de Smart Fit + comida del día + pronóstico ============
    Todo vive en este aparato (localStorage 'gym-v1'). Un resumen cifrado se manda para que
    Claude lo revise (solo Claude tiene la llave para abrirlo). */
-const VER = '2026-12-21-b';
+const VER = '2026-12-22-a';
 const TOPIC = 'migym-k7q2xv9d4m8tz3wpa6';
 const K = 'salud-gym';   /* empieza con salud- para que Mi salud lo pase a tu PC */
 const EMB = window.parent !== window;   /* dentro de Mi salud: usa tu peso, tu comida y tus datos de ahí */
@@ -503,21 +507,25 @@ function vEnt() {
     const e = EX[x.id], st = (d.e.ex || {})[x.id] || {}, sug = cargaSug(x.id, x.re), v = st.v != null ? st.v : sug.v, ser = st.s || [];
     const nh = ser.filter(Boolean).length;
     h += `<div class="card ${st.r ? 'done' : ''}"><div class="row sp"><h3>${esc(e.n)}</h3><span class="chip">${e.g}</span></div>
-    <p class="mut sm" style="margin-top:2px">${x.se} series × ${e.t === 'kg' ? x.re + ' repeticiones' : e.t === 'seg' ? v + ' segundos' : v + ' repeticiones'}</p>`;
+    <p class="mut sm" style="margin-top:2px">${x.se} series × ${e.t === 'kg' ? x.re + ' repeticiones' : e.t === 'seg' ? v + ' segundos' : v + ' repeticiones'}</p>${figura(x.id)}`;
     if (e.t === 'kg') h += `<div class="kg" style="margin-top:8px"><button data-a="kg" data-id="${x.id}" data-k="${k}" data-v="-1">−</button><input type="number" inputmode="decimal" step="0.5" data-a="kgIn" data-id="${x.id}" data-k="${k}" value="${v == null ? '' : v}" placeholder="kg"><button data-a="kg" data-id="${x.id}" data-k="${k}" data-v="1">+</button><span class="mut sm">kg</span></div>
-      ${v == null ? '<p class="tip">Primera vez: usa un peso con el que hagas todas las repeticiones bien, dejando 2 en reserva.</p>' : ''}`;
+      ${v == null ? '<p class="tip">Primera vez: un peso que muevas bien.</p>' : ''}`;
     if (!fut) h += `<div class="ser">${Array.from({ length: x.se }, (_, i) => `<button class="${ser[i] ? 'on' : ''}" data-a="serie" data-id="${x.id}" data-k="${k}" data-i="${i}" data-n="${x.se}" data-re="${x.re}">${i + 1}</button>`).join('')}</div>
       ${nh || st.r ? `<div class="rate"><span class="mut sm" style="align-self:center">¿Cómo se sintió?</span>${[['f', 'Fácil'], ['b', 'Bien'], ['p', 'Pesado']].map(([r, n]) => `<button class="${st.r === r ? 'on' : ''}" data-a="rate" data-id="${x.id}" data-k="${k}" data-v="${r}">${n}</button>`).join('')}</div>` : ''}`;
     h += `<p class="tip">${esc(e.tip)}</p></div>`;
   }
   if (!fut) {
-    h += `<div class="card"><div class="row sp"><h3>Caminadora inclinada</h3><span class="chip">Cardio</span></div><p class="mut sm">${cardioMin(k)} min · inclinación 8-12% · 5 a 5.5 km/h, sin agarrarte</p>
+    h += `<div class="card"><div class="row sp"><h3>Caminadora inclinada</h3><span class="chip">Cardio</span></div><p class="mut sm">${cardioMin(k)} min · inclinación 8-12% · 5 a 5.5 km/h, sin agarrarte</p>${figura('cam')}
     <button class="btn ${d.e.cardio ? 'ok' : 'sec'}" style="margin-top:10px" data-a="cardio" data-k="${k}">${d.e.cardio ? '✓ Cardio hecho' : 'Ya hice el cardio'}</button></div>
     <button class="btn ${d.e.done ? 'ok' : ''}" data-a="fin" data-k="${k}" data-ses="${ses}">${d.e.done ? '✓ Entreno registrado' : 'Terminé el entreno'}</button>`;
   } else h += `<p class="mut sm">Vista previa. Las cargas se ajustan solas con lo que registres antes.</p>`;
   return h;
 }
 
+function figura(id) {
+  const F = window.FIGURAS; if (!F || !F.tiene(id)) return '';
+  return F.svg(id) + `<div class="mus"><i></i>Trabaja ${esc(F.musculo(id))}<span style="margin-left:auto;font-weight:400">toca o desliza</span></div>`;
+}
 function vCom() {
   const t = today(), k = diaC || t, d = verDia(k), pl = plan(), m = menuDe(k), c = comidoDe(k), fut = k > t;
   let h = `<div class="nav"><button data-a="diaC" data-v="-1">‹</button><b>${k === t ? 'Hoy' : fF(k)}</b><button data-a="diaC" data-v="1">›</button></div>`;
