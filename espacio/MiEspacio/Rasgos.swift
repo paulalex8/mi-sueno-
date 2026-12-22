@@ -9,13 +9,17 @@ enum Rasgos {
         return VNGenerateImageFeaturePrintRequestRevision1
     }
 
-    static func sacar(_ img: CGImage, revision r: Int = Rasgos.revision) -> Data? {
+    #if targetEnvironment(simulator)
+    static let cpu = true
+    #else
+    static let cpu = false
+    #endif
+
+    static func sacar(_ img: CGImage, revision r: Int = Rasgos.revision, cpu: Bool = Rasgos.cpu) -> Data? {
         let p = VNGenerateImageFeaturePrintRequest()
         p.revision = r
         p.imageCropAndScaleOption = .scaleFill
-        #if targetEnvironment(simulator)
-        p.usesCPUOnly = true
-        #endif
+        p.usesCPUOnly = cpu
         guard (try? VNImageRequestHandler(cgImage: img, options: [:]).perform([p])) != nil,
               let o = p.results?.first as? VNFeaturePrintObservation, o.elementType == .float else { return nil }
         let v = o.data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }

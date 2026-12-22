@@ -59,6 +59,9 @@ final class Buscador: @unchecked Sendable {
             r.fotos[a.localIdentifier] = Foto(asset: a, bytes: u.bytes)
         }
 
+        #if targetEnvironment(simulator)
+        diagnostico(assets, hs)
+        #endif
         let rep = repetidas(assets, hs)
         r.grupos[.repetidas] = rep.map { g in Grupo(ids: g.map { assets[$0].localIdentifier }, mejor: assets[g[0]].localIdentifier) }
         var fuera = Set<Int>()
@@ -96,7 +99,10 @@ final class Buscador: @unchecked Sendable {
             let a = faltan[i]
             let p = Self.peso(a)
             var u = Huella(modificada: Self.fecha(a), bytes: p.bytes, nombre: p.nombre)
-            if let img = Self.imagen(a, 256) { Comparar.medir(img, en: &u) }
+            if let img = Self.imagen(a, 256) {
+                Comparar.medir(img, en: &u)
+                if max(img.width, img.height) < 240 { u.nitidez = 999 }   // miniatura chica (original en iCloud): no se puede juzgar si está borrosa
+            }
             self.candado.lock()
             self.memoria[a.localIdentifier] = u
             hechas += 1
@@ -216,7 +222,10 @@ final class Buscador: @unchecked Sendable {
         if a[i].hasAdjustments != a[j].hasAdjustments { return a[i].hasAdjustments }
         let pi = a[i].pixelWidth * a[i].pixelHeight, pj = a[j].pixelWidth * a[j].pixelHeight
         if pi != pj { return pi > pj }
-        if h[i].bytes != h[j].bytes { return h[i].bytes > h[j].bytes }
+        if h[i].bytes != h[j].bytes {
+            let captura = a[i].mediaSubtypes.contains(.photoScreenshot) && a[j].mediaSubtypes.contains(.photoScreenshot)
+            return captura ? h[i].bytes < h[j].bytes : h[i].bytes > h[j].bytes
+        }
         return i < j
     }
 
@@ -246,7 +255,7 @@ final class Buscador: @unchecked Sendable {
             }
             var c = 0
             for q in 0..<4 { c += (hs[i].h[q] ^ hs[j].h[q]).nonzeroBitCount }
-            return c <= 80 && Comparar.distancia(hs[i].rejilla, hs[j].rejilla).media <= 22
+            return c <= 64 && Comparar.distancia(hs[i].rejilla, hs[j].rejilla).media <= 18
         }
         var r: [[Int]] = [], g: [Int] = []
         for k in cerca {
@@ -265,6 +274,25 @@ final class Buscador: @unchecked Sendable {
     }
 
     static func corte(_ rev: Int) -> Float { rev >= 2 ? 0.80 : 0.90 }
+
+    #if targetEnvironment(simulator)
+    /// Solo en pruebas: cómo ve Vision cada par de fotos en este sistema
+    private func diagnostico(_ assets: [PHAsset], _ hs: [Huella]) {
+        guard ProcessInfo.processInfo.environment["ESPACIO_VOLCAR"] != nil else { return }
+        let idx = assets.indices.filter { assets[$0].mediaType == .image }
+        var t = ""
+        for (r, c) in [(1, true), (2, true), (2, false)] {
+            let v = idx.map { i in Self.imagen(assets[i], 512).flatMap { Rasgos.sacar($0, revision: r, cpu: c) } }
+            t += "== revisión \(r) cpu \(c): \(v.compactMap { $0 }.count) de \(idx.count), largo \(v.compactMap { $0 }.first?.count ?? 0)\n"
+            if let d = v.compactMap({ $0 }).first { t += "   " + d.prefix(24).map { String(Int8(bitPattern: $0)) }.joined(separator: " ") + "\n" }
+            var l: [(Float, String)] = []
+            for i in idx.indices { for j in 0..<i { if let a = v[i], let b = v[j] { l.append((Comparar.parecido(a, b), hs[idx[j]].nombre + " ~ " + hs[idx[i]].nombre)) } } }
+            for x in l.sorted(by: { $0.0 > $1.0 }).prefix(24) { t += String(format: "%.3f ", x.0) + x.1 + "\n" }
+            if let x = l.map(\.0).min() { t += "mínimo \(x)\n" }
+        }
+        try? t.write(toFile: "/tmp/espacio/rasgos.txt", atomically: true, encoding: .utf8)
+    }
+    #endif
 
     // MARK: Otras
 

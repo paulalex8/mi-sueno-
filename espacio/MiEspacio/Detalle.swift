@@ -32,8 +32,9 @@ struct Detalle: View {
                 filtro("Dejar solo la mejor", "star.fill", m.sobrantes(c).filter { m.fotos[$0]?.asset.isFavorite == false })
             } else {
                 filtro("Todas", "checkmark.circle.fill", ids)
-                filtro("+1 mes", "clock", viejas(30))
-                filtro("+1 año", "clock.arrow.circlepath", viejas(365))
+                let mes = viejas(30), ano = viejas(365)
+                if mes.count < ids.count { filtro("+1 mes", "clock", mes) }
+                if ano.count < mes.count { filtro("+1 año", "clock.arrow.circlepath", ano) }
             }
             Spacer(minLength: 0)
         }
