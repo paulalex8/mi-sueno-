@@ -48,8 +48,10 @@ final class Pruebas: XCTestCase {
         for c in ["Repetidas", "Parecidas", "Capturas", "Videos pesados", "Borrosas"] {
             let t = app.webViews.buttons[c].firstMatch
             if !t.exists { continue }
-            for _ in 0..<3 where !t.isHittable { app.swipeUp(); sleep(1) }
+            // que la tarjeta quede arriba del botón de borrar antes de tocarla
+            for _ in 0..<5 where t.frame.midY > app.frame.height * 0.78 { app.swipeUp(velocity: .slow); sleep(1) }
             t.tap(); sleep(3)
+            if !app.webViews.buttons["Atrás"].firstMatch.exists { foto("fallo-" + c.prefix(6)); try? app.debugDescription.write(toFile: "/tmp/espacio/arbol.txt", atomically: true, encoding: .utf8); XCTFail("no abrió \(c)"); return }
             if c == "Capturas" { hay(app, "Todas").tap(); sleep(1) }
             foto("2-" + c.prefix(6))
             if c == "Parecidas" {
