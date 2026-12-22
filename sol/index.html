@@ -110,6 +110,12 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 #gcard .tst b{font-size:24px}
 #gcard .dlg{font-size:13px;padding:0 6px}
 #hDet{margin-top:0}
+#uBox{border-radius:26px;padding:0 0 10px;background:linear-gradient(180deg,rgba(177,76,255,.16),rgba(255,79,216,.06));border:2px solid rgba(177,76,255,.5);overflow:hidden}
+#uBox .tSep{display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(120deg,#8a3ffc,#d14cff 55%,#ffb703);color:#fff}
+#uBox .tSep>span{font-size:40px;line-height:1}
+#uBox .tSep b{display:block;font-size:26px;font-weight:900;line-height:1.05}
+#uBox .tSep small{display:block;font-size:14px;font-weight:600;opacity:.92;margin-top:3px}
+#uBox #gcard{margin:10px 10px 0;border-color:rgba(177,76,255,.35)}
 /* días: 7 atrás, hoy y 7 adelante */
 .dnv{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
 .dnv>button{width:44px;height:44px;min-height:0;border-radius:50%;padding:0;font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;background:var(--line);color:var(--ink)}
@@ -131,7 +137,8 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 #cNav{display:grid;gap:8px;margin:0 0 12px}
 </style>
 <section>
-  <h2>Tu día y el UV</h2>
+  <div id="uBox">
+  <div class="tSep uSep"><span>☀️</span><div><b>Rayos UV</b><small>Tu día y el sol</small></div></div>
   <div class="card" id="gcard">
     <div id="uvNav"></div>
     <div class="tdh"><h3 id="dayT"></h3><span class="vch" id="hVch"></span></div>
@@ -140,6 +147,7 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
     <svg id="ch" aria-label="Tu día de hoy sobre el UV: toca o arrastra para ver cada momento"></svg>
     <div class="dlg" id="hLg"></div>
     <button class="wide" id="hDet">Ver los tramos de hoy</button>
+  </div>
   </div>
 </section>
 
@@ -160,7 +168,14 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 #cGr{font-size:56px;font-weight:900;line-height:1}
 #cGr em{font-style:normal;font-size:18px;font-weight:600;color:var(--mut);margin-left:6px}
 #cChip{font-size:14px;font-weight:800;padding:5px 14px;border-radius:999px;color:#fff}
-#cRd{font-size:14px;font-weight:600;margin:12px 0 2px;min-height:21px}
+#cRd{font-size:15px;font-weight:700;margin:12px 0 2px;min-height:21px;display:flex;align-items:center;gap:6px}
+#cRd i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.cInd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cInd span{font-size:15px;color:var(--mut);background:var(--line);border-radius:999px;padding:5px 12px}
+.cInd b{color:var(--ink);font-weight:900}
+.cBar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px}
+.cBar span{text-align:center;font-size:12px;font-weight:800;padding:7px 0 5px;border-radius:10px;border-top:5px solid var(--c);background:rgba(255,255,255,.04);color:var(--mut)}
+.cBar span.yo{background:var(--c);color:#fff}
 #cCh{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
 #cCh text{font-family:Outfit,system-ui;fill:var(--mut);font-size:12px}
 #cCh .cv{fill:var(--ink);font-weight:800;font-size:13px}
@@ -1261,26 +1276,22 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     const base = hoy ? hn : iMax;
     const graf = () => {
       const sel = cSel ?? base;
-      let g = `<line x1="0" x2="${W}" y1="${y(27)}" y2="${y(27)}" stroke="#f2a900" stroke-dasharray="5 5" stroke-width="1.5"/><text x="${W - 4}" y="${y(27) - 5}" text-anchor="end">27° precaución</text>`;
+      let g = `<line x1="0" x2="${W}" y1="${y(27)}" y2="${y(27)}" stroke="#f2a900" stroke-dasharray="5 5" stroke-width="1.5"/><text x="${W - 4}" y="${y(27) - 5}" text-anchor="end">27°</text>`;
       hs.forEach((v, h) => { if (v == null) return; const x = h * bw + 2, yy = y(v);
         g += `<rect x="${x}" y="${yy}" width="${bw - 4}" height="${top + ch - yy}" rx="3" fill="${cCol(v)}" opacity="${h === sel ? 1 : hoy && h < hn ? .45 : .8}"${h === sel ? ' stroke="var(--ink)" stroke-width="2"' : ''}${fut ? ' stroke-dasharray="3 3"' : ''}/>`;
         if (h === sel || (h === iMax && Math.abs(iMax - sel) > 1)) g += `<text class="cv" x="${x + (bw - 4) / 2}" y="${yy - 6}" text-anchor="middle">${Math.round(v)}°</text>`; });
       for (let h = 0; h < 24; h += 3) g += `<text x="${h * bw + bw / 2}" y="${H - 5}" text-anchor="middle">${hC(h)}</text>`;
-      return [g, hs[sel] != null ? `${hoy && sel === hn ? 'Ahora' : hL(sel)} · ${fut ? 'se va a sentir' : hoy && sel < hn || !hoy ? 'se sintió' : 'se siente'} <b>${Math.round(hs[sel])}°</b> · ${cNiv[cLv(hs[sel])]}` : ''];
+      return [g, hs[sel] != null ? `${hoy && sel === hn ? 'Ahora' : hL(sel)} · <b>${Math.round(hs[sel])}°</b> <i style="background:${cCol(hs[sel])}"></i>` : ''];
     };
     const [g, rd] = graf();
-    const fis = l ? 'Con calor sudas más: más grasa en la cara y más brotes. Lávate la cara al llegar y usa bloqueador ligero que no tape poros.' : frio || seco ? `El ${frio ? 'frío' : 'aire'} ${seco ? 'seco ' : ''}reseca piel y labios: usa crema humectante y bálsamo de labios.` : `Temperatura cómoda: tu piel no sufre por el clima ${hoy ? 'hoy' : 'ese día'}.`;
-    const sal = l === 2 ? 'Riesgo de deshidratación y golpe de calor: toma agua seguido, busca sombra y evita esfuerzo fuerte al mediodía.' : l ? 'Toma agua seguido aunque no tengas sed.' : frio ? 'Abrígate al salir; el cambio brusco de temperatura baja las defensas.' : 'Sin riesgo por calor. Toma agua normal durante el día.';
     const yo = t >= 41 ? 3 : l;
-    const sub = hoy ? `se siente · ${Math.round(c.temperature_2m)}° real` : fut ? 'máximo que se va a sentir' : 'máximo que se sintió';
+    const sub = hoy ? `real ${Math.round(c.temperature_2m)}°` : 'máx';
     $('cCard').innerHTML = `<div class="chd"><div id="cGr">${Math.round(t)}°<em>${sub}</em></div><span id="cChip" style="background:${cNivC[l]}">${cNiv[l]}</span></div>
-      <p class="mut" style="margin:6px 0 0">${mn != null ? `${hoy ? 'Hoy' : 'Ese día'} de ${Math.round(mn)}° a ${Math.round(mx)}°` : ''}${hum != null ? `${mn != null ? ' · ' : ''}humedad ${hum}%` : ''}</p>
+      <div class="cInd">${mx != null ? `<span>↑ <b>${Math.round(mx)}°</b></span>` : ''}${mn != null ? `<span>↓ <b>${Math.round(mn)}°</b></span>` : ''}${hum != null ? `<span>💧 <b>${hum}%</b></span>` : ''}</div>
       <div id="cRd">${rd}</div>
       <svg id="cCh" viewBox="0 0 ${W} ${H}" aria-label="Sensación térmica por hora: toca o arrastra para ver cada hora">${g}</svg>
       <div class="cleg"><span><i style="background:#5ea2ff"></i>Frío</span><span><i style="background:#4eb400"></i>Agradable</span><span><i style="background:#f2a900"></i>Calor</span><span><i style="background:#e0332e"></i>Mucho calor</span></div>
-      <div class="ctips"><div style="--c:${cNivC[l]}"><h3>Para tu físico</h3><p>${fis}</p></div><div style="--c:${cNivC[l]}"><h3>Para tu salud</h3><p>${sal}</p></div></div>
-      <div class="cesc">${[[0, 'Menos de 27°', 'Sin riesgo'], [1, '27° a 31°', 'Precaución'], [2, '32° a 40°', 'Riesgo'], [2, '41° o más', 'Peligro']].map(([n, r, x], i) => `<div class="${i === yo ? 'yo' : ''}"><i style="background:${cNivC[n]}"></i><span>${r}</span><small class="mut">${x}</small></div>`).join('')}</div>
-      <p class="mut" style="font-size:12px;margin:10px 0 0">Sensación térmica (temperatura + humedad + viento) · Datos: Open-Meteo</p>`;
+      <div class="cBar">${[[0, '<27°'], [1, '27–31°'], [2, '32–40°'], [3, '41°+']].map(([n, r], i) => `<span class="${i === yo ? 'yo' : ''}" style="--c:${['#4eb400', '#f2a900', '#e0332e', '#a3122c'][n]}">${r}</span>`).join('')}</div>`;
     const sv = $('cCh'), pinta = () => { const [g2, r2] = graf(); sv.innerHTML = g2; $('cRd').innerHTML = r2; };
     let suelta = 0;
     const pick = e => { const r = sv.getBoundingClientRect(), h = Math.max(0, Math.min(23, Math.floor((e.clientX - r.left) / r.width * 24))); clearTimeout(suelta); if (h !== cSel && hs[h] != null) { cSel = h; pinta(); } };
