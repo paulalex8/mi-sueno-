@@ -17,7 +17,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .v{display:none;min-height:100vh;padding:calc(var(--arr) + 60px) 16px calc(var(--aba) + 130px)}
 .v.on{display:block;animation:entra .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes entra{from{opacity:0;transform:translateY(10px)}}
-.barra{position:fixed;z-index:20;top:0;left:0;right:0;padding:calc(var(--arr) + 8px) 12px 10px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#040914 62%,#04091400)}
+.barra{position:fixed;z-index:20;top:0;left:0;right:0;padding:calc(var(--arr) + 8px) 12px 10px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#040914 90%,#04091400)}
 .barra h1{font-size:17px;font-weight:700;margin:0;flex:1;text-align:center}
 .barra button{width:42px;height:42px;border-radius:50%;background:var(--placa);display:grid;place-items:center;color:var(--azul)}
 .barra button:disabled{opacity:.35}
@@ -294,7 +294,7 @@ function numero(v) {
   if (Math.abs(de - v) < 1e6) { e.textContent = tam(v); return; }
   const t0 = performance.now(); const f = t => { const x = Math.min(1, (t - t0) / 600), y = 1 - Math.pow(1 - x, 3); e.textContent = tam(de + (v - de) * y); if (x < 1) cuenta = requestAnimationFrame(f); }; cuenta = requestAnimationFrame(f);
 }
-const arriba = () => { if (!donde && visto !== null) $('titulo').textContent = scrollY > 95 ? tam(visto) + ' libres' : 'Mi espacio'; };
+const arriba = () => { if (!donde && visto !== null) $('titulo').textContent = scrollY > 40 ? tam(visto) + ' libres' : 'Mi espacio'; };
 addEventListener('scroll', arriba, { passive: true });
 function pintaBarra() {
   const p = partes(), d = $('disco'), l = $('leyenda');

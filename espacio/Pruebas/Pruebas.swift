@@ -44,6 +44,7 @@ final class Pruebas: XCTestCase {
     func test1Recorrido() throws {
         let app = XCUIApplication()
         app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/antes.json"
+        app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nada/"      // que no se cambie de versión a media prueba
         app.launchEnvironment["ESPACIO_PC"] = "{\"v\":1,\"t\":\(Int(Date().timeIntervalSince1970)),\"sistema\":9e9,\"dcim\":0,\"apps\":[[\"Prueba Uno\",9e9,2e9],[\"Prueba Dos\",3e9,1e9]]}"
         app.launch()
         let e = hay(app, "Empezar")
