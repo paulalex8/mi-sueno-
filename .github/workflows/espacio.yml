@@ -32,6 +32,7 @@ jobs:
           node prueba.mjs webkit /tmp/web 2>&1 | tee /tmp/web.txt
       - name: Bitácora
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -51,9 +52,14 @@ jobs:
   base:
     needs: pagina
     if: needs.pagina.outputs.base == 'nueva'
-    runs-on: macos-15
-    timeout-minutes: 45
-    concurrency: { group: espacio-base, cancel-in-progress: false }      # un cambio de pantalla no interrumpe a la base
+    # a veces no hay Macs libres de un tipo: se piden dos y publica la primera que termine
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    concurrency: { group: 'espacio-base-${{ matrix.mac }}', cancel-in-progress: false }      # un cambio de pantalla no interrumpe a la base
     steps:
       - uses: actions/checkout@v4
       - name: Ver si todavía hace falta
@@ -110,18 +116,19 @@ jobs:
           xcodebuild -project MiEspacio.xcodeproj -scheme MiEspacio -destination "id=$ID" -derivedDataPath /tmp/dd test > /tmp/espacio/prueba.log 2>&1
       - name: Bitácora
         if: always() && steps.aun.outputs.si == 'si'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-log
+          mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-log-${{ matrix.mac }}
           grep -E "swift:[0-9]+:[0-9]+: (error|warning)|^error|BUILD|codigo=|^Xcode |^\(\(" /tmp/espacio/compilacion.log | cut -c1-400 | sort -u | head -80 > compilacion.txt 2>/dev/null || true
           ( grep -E "swift:[0-9]+:[0-9]*:? ?error|TEST |XCTAssert|failed|passed|error:" /tmp/espacio/prueba.log | cut -c1-400 | sort -u | head -60; echo ----; grep -E "^    t =" /tmp/espacio/prueba.log | cut -c1-200 | tail -50 ) > prueba.txt 2>/dev/null || true
           cp /tmp/espacio/*.json /tmp/espacio/servidor.log /tmp/espacio/arbol.txt . 2>/dev/null || true
           for f in /tmp/espacio/*.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg "$f" --out "$(basename "${f%.png}").jpg" >/dev/null; done
           echo "${{ github.run_number }} ${{ job.status }} ${{ github.sha }}" > estado.txt
           git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "bitácora ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-log
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-log-${{ matrix.mac }}
       - name: Publicar la base
         if: steps.aun.outputs.si == 'si'
         env:
