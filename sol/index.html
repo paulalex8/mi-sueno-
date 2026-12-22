@@ -130,9 +130,10 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .dst button{flex:0 0 44px;min-height:0;display:grid;justify-items:center;gap:3px;padding:6px 0;border-radius:14px;background:none;border:1.5px solid transparent;color:var(--mut);font:700 11px Outfit,system-ui}
 .dst button i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900}
 .dst button.fut i{outline:1.5px solid rgba(177,76,255,.75);outline-offset:2px}
-.dst button.hoy{color:var(--ink)}
-.dst button.hoy small::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:var(--uv);margin:2px auto 0}
-.dst button.on{background:rgba(177,76,255,.16);border-color:var(--uv);color:var(--ink)}
+/* hoy siempre marcado (fondo claro y etiqueta blanca); el día elegido, en turquesa */
+.dst button.hoy{color:var(--ink);background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.55)}
+.dst button.hoy small{background:#fff;color:#1d0b33;border-radius:999px;padding:1px 6px;font-weight:900}
+.dst button.on{background:rgba(0,229,255,.18);border:2px solid #00e5ff;color:var(--ink);box-shadow:0 0 12px rgba(0,229,255,.45)}
 #uvNav{display:grid;gap:8px;padding:0 6px}
 #cNav{display:grid;gap:8px;margin:0 0 12px}
 </style>
@@ -161,9 +162,8 @@ button:focus-visible{outline:3px solid var(--uv);outline-offset:2px}
 .tSep small{display:block;font-size:14px;font-weight:600;opacity:.92;margin-top:3px}
 #tBox #cNav{padding:14px 10px 0}
 #tBox #cCard{margin:0 10px;background:var(--card);border-color:rgba(255,122,26,.35)}
-#calorSec .dst button.on{border-color:#ff7a1a;background:rgba(255,122,26,.18)}
 #calorSec .dst button.fut i{outline-color:rgba(255,122,26,.8)}
-#calorSec .dst button.hoy small::after{background:#ff7a1a}
+
 #cCard .chd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #cGr{font-size:56px;font-weight:900;line-height:1}
 #cGr em{font-style:normal;font-size:18px;font-weight:600;color:var(--mut);margin-left:6px}

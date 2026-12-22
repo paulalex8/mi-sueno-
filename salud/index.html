@@ -146,9 +146,10 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .dst button i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900}
 .dst button i.ic{background:none!important;font-size:21px}
 .dst button.fut i:not(.ic){outline:1.5px solid rgba(177,76,255,.75);outline-offset:2px}
-.dst button.hoy{color:var(--ink)}
-.dst button.hoy small::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:var(--uv);margin:2px auto 0}
-.dst button.on{background:rgba(177,76,255,.16);border-color:var(--uv);color:var(--ink)}
+/* hoy siempre marcado (fondo claro y etiqueta blanca); el día elegido, en turquesa */
+.dst button.hoy{color:var(--ink);background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.55)}
+.dst button.hoy small{background:#fff;color:#1d0b33;border-radius:999px;padding:1px 6px;font-weight:900}
+.dst button.on{background:rgba(0,229,255,.18);border:2px solid #00e5ff;color:var(--ink);box-shadow:0 0 12px rgba(0,229,255,.45)}
 .nat>.card.full{grid-column:1/-1}
 /* clima */
 .cliTop{display:flex;align-items:center;gap:16px}
@@ -491,7 +492,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-22-fig';
+const VSUB = '2026-12-22-hoy';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -2333,7 +2334,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-gymfig';
+const VER = '2026-12-22-hoy';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
