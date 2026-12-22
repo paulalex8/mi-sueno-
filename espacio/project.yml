@@ -1,0 +1,45 @@
+name: MiEspacio
+options:
+  bundleIdPrefix: com.paulalex8
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MiEspacio:
+    type: application
+    platform: iOS
+    sources: [MiEspacio]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.paulalex8.miespacio
+        PRODUCT_NAME: MiEspacio
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: MiEspacio/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_BITCODE: NO
+  Pruebas:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Pruebas]
+    dependencies:
+      - target: MiEspacio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.paulalex8.miespacio.pruebas
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_TARGET_NAME: MiEspacio
+schemes:
+  MiEspacio:
+    build:
+      targets:
+        MiEspacio: all
+        Pruebas: [test]
+    test:
+      targets: [Pruebas]

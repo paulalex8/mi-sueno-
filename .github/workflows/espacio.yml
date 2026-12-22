@@ -1,0 +1,89 @@
+name: Mi espacio (iPhone)
+on:
+  push:
+    branches: [espacio]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: espacio
+  cancel-in-progress: true
+jobs:
+  compilar:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar (sin firma; AltStore la firma con tu Apple ID)
+        run: |
+          mkdir -p /tmp/espacio
+          brew install xcodegen >/dev/null 2>&1 || true
+          cd espacio
+          xcodegen generate > /tmp/espacio/compilacion.log 2>&1
+          xcodebuild -version >> /tmp/espacio/compilacion.log
+          set +e
+          xcodebuild -project MiEspacio.xcodeproj -target MiEspacio -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.${{ github.run_number }} build >> /tmp/espacio/compilacion.log 2>&1
+          echo "codigo=$?" >> /tmp/espacio/compilacion.log
+          set -e
+          test -d build/Release-iphoneos/MiEspacio.app
+          mkdir -p Payload && cp -R build/Release-iphoneos/MiEspacio.app Payload/
+          zip -qry ../MiEspacio.ipa Payload
+      - name: Calibrar parecidas
+        continue-on-error: true
+        run: |
+          cd espacio
+          swiftc -O MiEspacio/Comparar.swift MiEspacio/Rasgos.swift calibrar/main.swift -o /tmp/calibrar > /tmp/espacio/calibrar.txt 2>&1
+          /tmp/calibrar muestras >> /tmp/espacio/calibrar.txt 2>&1
+      - name: Probar en un iPhone simulado
+        run: |
+          cd espacio
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']; l=[]
+          for r,v in d.items():
+              if 'iOS' in r: l+=[(tuple(int(x) for x in r.split('iOS-')[1].split('-')),x['name'],x['udid']) for x in v if x['name'].startswith('iPhone')]
+          m=max(x[0] for x in l); l=[x for x in l if x[0]==m]; l.sort(key=lambda x:(x[1] not in ('iPhone 17','iPhone 16','iPhone 15'),x[1])); print(l[0][2]); print(l[0],file=sys.stderr)" 2>> /tmp/espacio/compilacion.log)
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          for f in muestras/*; do xcrun simctl addmedia "$ID" "$f"; done
+          sleep 8
+          set -o pipefail
+          xcodebuild -project MiEspacio.xcodeproj -scheme MiEspacio -destination "id=$ID" -derivedDataPath /tmp/dd test > /tmp/espacio/prueba.log 2>&1
+      - name: Bitácora
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-log
+          ( grep -E "error:|warning: |BUILD|codigo=|Xcode |iPhone" /tmp/espacio/compilacion.log | sort -u | head -150; echo ----; tail -40 /tmp/espacio/compilacion.log ) > compilacion.txt 2>/dev/null || true
+          ( grep -E "error:|TEST|Assert|failed|passed" /tmp/espacio/prueba.log | head -80; echo ----; tail -60 /tmp/espacio/prueba.log ) > prueba.txt 2>/dev/null || true
+          cp /tmp/espacio/*.json /tmp/espacio/calibrar.txt . 2>/dev/null || true
+          for f in /tmp/espacio/*.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg "$f" --out "$(basename "${f%.png}").jpg" >/dev/null; done
+          echo "${{ github.run_number }} ${{ job.status }} ${{ github.sha }}" > estado.txt
+          git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "bitácora ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-log
+      - name: Publicar para AltStore
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ github.run_number }}
+        run: |
+          mkdir -p pub && cp MiEspacio.ipa pub/ && cp espacio/MiEspacio/Assets.xcassets/AppIcon.appiconset/icon-1024.png pub/icono.png && cd pub
+          python3 - <<'PY'
+          import json, os, datetime
+          n = os.environ['N']; b = "https://raw.githubusercontent.com/" + os.environ['REPO'] + "/espacio-app/"
+          src = {"name": "Mi espacio", "identifier": "com.paulalex8.fuente.espacio", "subtitle": "Limpia tu iPhone", "iconURL": b + "icono.png", "tintColor": "1f9eff",
+                 "apps": [{"name": "Mi espacio", "bundleIdentifier": "com.paulalex8.miespacio", "developerName": "Paul", "subtitle": "Fuera fotos repetidas y basura",
+                           "localizedDescription": "Encuentra fotos repetidas, parecidas, borrosas, capturas y videos pesados. Todo se revisa dentro del iPhone.",
+                           "iconURL": b + "icono.png", "tintColor": "1f9eff",
+                           "versions": [{"version": "1." + n, "buildVersion": n, "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                         "downloadURL": b + "MiEspacio.ipa", "size": os.path.getsize('MiEspacio.ipa'), "minOSVersion": "16.0", "localizedDescription": "Versión " + n}],
+                           "appPermissions": {"entitlements": [], "privacy": {"NSPhotoLibraryUsageDescription": "Mi espacio revisa tus fotos y videos dentro de tu iPhone para encontrar repetidas y basura. Nada sale de tu teléfono y nada se borra sin tu permiso."}}}],
+                 "news": []}
+          json.dump(src, open('altstore.json', 'w'), ensure_ascii=False, indent=1)
+          PY
+          git init -q -b espacio-app && git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "Mi espacio ${N}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-app
