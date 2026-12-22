@@ -241,6 +241,10 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .pws b{font-size:15px;font-weight:900;color:#fff;line-height:1.05}
 .pws i{position:absolute;left:6px;right:6px;bottom:4px;height:3px;border-radius:2px;background:var(--v)}
 .pws.no{background:transparent;border-style:dashed;opacity:.5}
+.pwf{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:4px 2px 0;padding:6px 10px;border-radius:12px;background:#0004;font-size:12.5px;color:var(--mut);font-weight:700;font-variant-numeric:tabular-nums}
+.pwf b{color:var(--ink);font-weight:900}
+.pwf em{margin-left:auto;font-style:normal;font-weight:900;color:var(--v)}
+.pwf .wb2{flex:1;max-width:70px;height:5px;border-radius:3px;background:#ffffff14;overflow:hidden}.pwf .wb2 i{display:block;height:100%;background:var(--v);border-radius:3px}
 .calRes{font-size:13px;color:var(--mut);margin-top:10px}
 .anillo.tap{cursor:pointer}
 /* hoja del día (se abre aparte, como en Rayos UV) */
@@ -363,7 +367,6 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   #v-caminar>#siete{grid-column:2}
   #v-caminar>#ajC{grid-column:1}
   #v-caminar>#cal{grid-column:1}
-  #v-caminar>#semanas{grid-column:2;grid-row:span 2}
   #v-caminar #map{height:440px}
   #psh{width:min(760px,calc(100vw - var(--side)));left:auto;right:0;border-left:1px solid var(--line);box-shadow:-20px 0 60px rgba(0,0,0,.5)}
   #psh::backdrop{background:rgba(6,2,14,.55)}
@@ -909,23 +912,6 @@ function ponAjAbs(k, v) {
   refrescaCaminar(); calendario(); badges();
 }
 /* promedio semana por semana (lunes a domingo) del mes que ves en el calendario, como en Mi sueño */
-function semanas(D, M) {
-  const el = $('semanas'); if (!el) return;
-  const [y, m] = calMes.split('-').map(Number), hoy = today(), fin = new Date(y, m, 0), rows = [], mm = d => MESES[d.getMonth()].slice(0, 3);
-  for (let a = new Date(y, m - 1, 1 - (new Date(y, m - 1, 1).getDay() + 6) % 7); a <= fin; a = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7)) {
-    const ks = Array.from({ length: 7 }, (_, i) => DK(new Date(a.getFullYear(), a.getMonth(), a.getDate() + i)));
-    if (ks[0] > hoy) continue;
-    const here = ks.includes(hoy), ps = ks.filter(k => k < hoy).map(k => pasosDe(k, D)).filter(p => p > 0);
-    if (!ps.length && !here) continue;
-    rows.push({ a, z: new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6), ps, here, hoyP: here ? pasosDe(hoy, D) : 0 });
-  }
-  const cell = (b, t) => `<div><b>${b}</b><span>${t}</span></div>`;
-  el.innerHTML = `<h2>Promedio por semana</h2><p class="mut" style="font-size:13px">${MESES[m - 1]} ${y} · cambia con el calendario</p>` + (rows.length ? rows.reverse().map(r => {
-    const n = r.ps.length, suma = r.ps.reduce((x, q) => x + q, 0), avg = n ? suma / n : 0, bien = r.ps.filter(p => p >= M).length, v = n ? veredicto('x', avg, M) : null;
-    const range = r.a.getMonth() === r.z.getMonth() ? `${r.a.getDate()}–${r.z.getDate()} ${mm(r.z)}` : `${r.a.getDate()} ${mm(r.a)} – ${r.z.getDate()} ${mm(r.z)}`;
-    return `<div class="w" style="--c:${v ? v.c : 'var(--line)'}"><div class="wt"><strong>${r.here ? 'Esta semana' : range}</strong><em>${v ? v.t : 'Empieza hoy'}</em></div>${r.here ? `<p class="wsub">${range} · ${n ? 'sin contar hoy' : 'hoy llevas ' + num(r.hoyP)}</p>` : ''}<div class="wb"><i style="width:${Math.min(100, avg / M * 100).toFixed(1)}%"></i></div><div class="ws">${cell(n ? num(avg) : '–', 'Promedio al día')}${cell(n ? bien + ' de ' + n : '–', 'Días con meta')}${cell(n ? num(suma) : '–', 'Total')}</div></div>`;
-  }).join('') : '<p class="mut" style="margin-top:8px">Todavía no hay semanas guardadas en este mes.</p>');
-}
 let calMes = null, calSel = null;
 const grupo = t => t === 'Excelente' || t === 'Bueno' ? 0 : t === 'Regular' ? 1 : 2;
 function calendario() {
@@ -951,8 +937,11 @@ function calendario() {
       fila += `<button class="pd${k === hoy ? ' hoy' : ''}${k === calSel ? ' on' : ''}" data-k="${k}" aria-label="${d} de ${MESES[m - 1]}: ${p > 0 ? num(p) + ' pasos, ' + v.t : 'sin datos'}"><span class="pr">${miniAnillo(p, M, v ? v.r : '#5a4a7a')}<i>${d}</i></span><small style="color:${v ? v.c : 'var(--mut)'}">${p > 0 ? kc(p) : ''}</small></button>`;
     }
     const k1 = `${y}-${pad(m)}-${pad(Math.max(1, w * 7 - lead + 1))}`, fut = k1 > hoy;
-    if (fut || !wn) fila += '<span class="pws no"><b>–</b>prom.</span>';
-    else { const av = ws / wn, v = veredicto('x', av, M); fila += `<span class="pws" style="--v:${v.c}" aria-label="Promedio de la semana: ${num(av)} pasos, ${v.t}"><b>${kc(av)}</b>prom.<i></i></span>`; }
+    const wk = Array.from({ length: 7 }, (_, i) => DK(new Date(y, m - 1, w * 7 - lead + 1 + i))), ps = wk.filter(k => k < hoy).map(k => pasosDe(k, D)).filter(q => q > 0);
+    const wsum = ps.reduce((a, q) => a + q, 0), wav = ps.length ? wsum / ps.length : 0, wv = ps.length ? veredicto('x', wav, M) : null, wok = ps.filter(q => q >= M).length;
+    if (fut || !wv) fila += '<span class="pws no"><b>–</b>prom.</span>';
+    else fila += `<span class="pws" style="--v:${wv.c}" aria-label="Promedio de la semana: ${num(wav)} pasos, ${wv.t}"><b>${kc(wav)}</b>prom.<i></i></span>`;
+    if (wv) fila += `<div class="pwf" style="--v:${wv.c}"><span>🎯 <b>${wok}</b> de ${ps.length}</span><span>Σ <b>${num(wsum)}</b></span><span class="wb2"><i style="width:${Math.min(100, wav / M * 100).toFixed(0)}%"></i></span><em>${wv.t}</em></div>`;
     g += `<div class="pwk${fut ? ' fut' : ''}" style="--w:${WCOL[w % WCOL.length]}">${fila}</div>`;
   }
   let h = `<h3>Calendario</h3><div class="tnav"><button data-nav="-1" aria-label="Mes anterior" ${mesAnt >= tope ? '' : 'disabled'}>‹</button><b>${MESES[m - 1]} ${y}</b><button data-nav="1" aria-label="Mes siguiente" ${mesSig <= mesHoy ? '' : 'disabled'}>›</button></div>`;
@@ -960,7 +949,6 @@ function calendario() {
   h += `<div class="pcal">${g}</div>`;
   h += `<div class="leg" style="margin-top:12px"><span><i style="background:${VUELTA[1]}"></i>Excelente</span><span><i style="background:#4eb400"></i>Bueno</span><span><i style="background:#a6d608"></i>Regular</span><span><i style="background:#f2a900"></i>Malo</span><span><i style="background:#e0332e"></i>Muy malo</span></div>`;
   el.innerHTML = h;
-  semanas(D, M);
   el.onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.nav) { const [yy, mm] = calMes.split('-').map(Number); calMes = DK(new Date(yy, mm - 1 + +b.dataset.nav, 1)).slice(0, 7); calendario(); }
@@ -1170,7 +1158,7 @@ function vCaminar() {
     h += `<div class="form"><input id="mIn" type="number" inputmode="numeric" min="1000" max="60000" step="500" placeholder="Otra meta" value="${esc(prevIn || M)}"><button class="btn" id="mOk">Guardar</button></div>${errMeta ? `<p class="err">${errMeta}</p>` : ''}</div>`;
   }
   h += `<div class="ajBox" id="ajC" hidden></div><div class="card" id="siete">${semanaHTML()}</div>`;
-  h += '<div class="card" id="cal"></div><div id="semanas" style="margin-bottom:12px"></div>';
+  h += '<div class="card" id="cal"></div>';
   h += mejorHoraHTML(false);
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
   h += `<h2>La ruta que llevas hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
@@ -2358,7 +2346,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-cam6';
+const VER = '2026-12-22-cam7';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
