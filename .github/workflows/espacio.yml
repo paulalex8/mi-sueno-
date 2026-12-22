@@ -11,7 +11,7 @@ concurrency:
 jobs:
   # La pantalla: se prueba en un navegador igual al del iPhone y se publica en un par de minutos
   pagina:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
       base: ${{ steps.que.outputs.base }}
@@ -29,7 +29,7 @@ jobs:
       - name: Probar la pantalla
         run: |
           cd espacio/prueba-web && npm init -y >/dev/null && npm i --no-fund --no-audit playwright-core@1.56 >/dev/null
-          npx playwright-core install --with-deps webkit > /tmp/instala.log 2>&1 || tail -20 /tmp/instala.log
+          npx playwright-core install --with-deps webkit > /tmp/instala.log 2>&1 || { tail -20 /tmp/instala.log | tee /tmp/web.txt; exit 1; }
           set -o pipefail
           node prueba.mjs webkit /tmp/web 2>&1 | tee /tmp/web.txt
       - name: Bitácora
