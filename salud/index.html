@@ -2221,6 +2221,7 @@ let pcuAt = 0;
 async function pcUso(forzar) {
   const sec = get('salud-pc-secreto'); if (!sec || !ES_PC || (!forzar && Date.now() - pcuAt < 2 * 60000)) return;
   pcuAt = Date.now();
+  pcXbox(sec);
   try {
     const E = await enlaceJ(); if (!E || !E.t) return;
     const r = await fetch(`https://ntfy.sh/${E.t}-pcuso/json?poll=1&since=48h`, { cache: 'no-store' }); if (!r.ok) return;
@@ -2234,6 +2235,27 @@ async function pcUso(forzar) {
         const cut = Date.now() / 1000 - 4 * 86400, add = (o.x || []).map(x => (o.b + x) * 60);
         const U = [...new Set((get('salud-pc-uso') || []).concat(add))].filter(t => t > cut).sort((a, b) => a - b);
         put('salud-pc-uso', U); if (tab === 'sentado' || tab === 'panel') draw(tab); else badges();
+        break;
+      } catch (e) {}
+    }
+  } catch (e) {}
+}
+/* Xbox visto desde tu PC: la bandeja le pregunta al Xbox por tu WiFi cada 2 min y lo publica cifrado igual que -pcuso */
+async function pcXbox(sec) {
+  try {
+    const E = await enlaceJ(); if (!E || !E.t) return;
+    const r = await fetch(`https://ntfy.sh/${E.t}-xbox/json?poll=1&since=48h`, { cache: 'no-store' }); if (!r.ok) return;
+    const ms = (await r.text()).split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(m => m && m.event === 'message').sort((a, b) => b.time - a.time);
+    const S = eUB64(sec), hk = await crypto.subtle.importKey('raw', S.slice(32, 64), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']), ak = await crypto.subtle.importKey('raw', S.slice(0, 32), { name: 'AES-CBC' }, false, ['decrypt']);
+    for (const m of ms.slice(0, 6)) {
+      try {
+        const j = JSON.parse(m.message), iv = eUB64(j.i), ct = eUB64(j.d), msg = new Uint8Array(iv.length + ct.length); msg.set(iv); msg.set(ct, iv.length);
+        if (!await crypto.subtle.verify('HMAC', hk, eUB64(j.m), msg)) continue;
+        const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, ak, ct)));
+        const cut = Date.now() / 1000 - 10 * 86400, add = (o.x || []).map(x => (o.b + x) * 60);
+        if (!add.length) break;
+        const U = [...new Set((get('salud-xbox') || []).concat(add))].filter(t => t > cut).sort((a, b) => a - b);
+        put('salud-xbox', U); if (tab === 'sentado' || tab === 'panel') draw(tab); else badges();
         break;
       } catch (e) {}
     }
@@ -2460,7 +2482,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-pcxb';
+const VER = '2026-12-22-pcxb2';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
