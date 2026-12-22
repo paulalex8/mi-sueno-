@@ -11,6 +11,7 @@ if [ "$1" = pagina ]; then
   python3 espacio/ficha.py espacio/web/pagina.html "$N" pub
   viejos pagina html 2                                           # se queda la anterior por si alguien trae la ficha vieja
 else
+  if cmp -s /tmp/espacio/nativa.txt pub/nativa.txt; then echo 'esa base ya estaba publicada'; exit 0; fi
   cp MiEspacio.ipa "pub/MiEspacio-$N.ipa"                        # cada base con su nombre: una lista vieja de AltStore aún baja la suya
   viejos MiEspacio ipa 3
   cp /tmp/espacio/nativa.txt pub/

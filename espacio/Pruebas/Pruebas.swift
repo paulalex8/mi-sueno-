@@ -53,17 +53,15 @@ final class Pruebas: XCTestCase {
         XCTAssertTrue(aviso(["Full Access", "acceso total"], app), "aviso de fotos")
         XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 180), "terminó de buscar")
         sleep(4); foto("1-inicio")
-        app.webViews.buttons["Apps"].firstMatch.tap(); sleep(1)
-        XCTAssertTrue(hay(app, "Prueba Uno").exists, "ve las apps que midió la PC")
-        hay(app, "Prueba Uno").tap(); sleep(1); foto("1c-apps"); hay(app, "Prueba Uno").tap(); sleep(1)
-        app.webViews.buttons["Apps"].firstMatch.tap(); sleep(1)
+        XCTAssertTrue(hay(app, "Prueba Uno").exists, "dice qué apps, medidas por la PC")
+        acerca(hay(app, "Prueba Uno"), app); hay(app, "Prueba Uno").tap(); sleep(1); foto("1c-apps"); hay(app, "Prueba Uno").tap(); sleep(1)
         app.swipeUp(); sleep(2); foto("1b-inicio-abajo"); app.swipeDown(); sleep(1)
 
         for c in ["Repetidas", "Parecidas", "Capturas", "Videos pesados", "Borrosas"] {
             let t = app.webViews.buttons[c].firstMatch
             if !t.exists { continue }
             acerca(t, app); t.tap(); sleep(1)
-            let v = app.webViews.buttons["Revisar " + c].firstMatch
+            let v = app.webViews.buttons["Ver " + c].firstMatch
             if v.exists { acerca(v, app); if c == "Capturas" { foto("1d-elegido") }; v.tap(); sleep(3) }
             if !app.webViews.buttons["Atrás"].firstMatch.exists { foto("fallo-" + c.prefix(6)); try? app.debugDescription.write(toFile: "/tmp/espacio/arbol.txt", atomically: true, encoding: .utf8); XCTFail("no abrió \(c)"); return }
             if c == "Capturas" { hay(app, "Todas").tap(); sleep(1) }
@@ -73,13 +71,14 @@ final class Pruebas: XCTestCase {
             }
             if c == "Videos pesados" { hay(app, "Ver grande").tap(); sleep(4); foto("3-video"); app.terminate(); app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/otra.json"; app.launch(); XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "vuelve a abrir"); sleep(2); continue }
             app.webViews.buttons["Atrás"].firstMatch.tap(); sleep(1)
+            acerca(t, app); t.tap(); sleep(1)      // quitarla de lo elegido
             app.swipeDown(); sleep(1)
         }
 
         app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/ahora.json"
-        let b = hay(app, "Borrar")
+        let b = app.webViews.buttons["Borrar Repetidas"].firstMatch
         XCTAssertTrue(b.waitForExistence(timeout: 5), "botón de borrar")
-        b.tap(); sleep(2); foto("4-confirmar")
+        acerca(b, app); b.tap(); sleep(2); foto("4-confirmar")
         XCTAssertTrue(aviso(["Delete", "Eliminar"], app), "confirmación del sistema")
         XCTAssertTrue(hay(app, "Abrir Fotos").waitForExistence(timeout: 20), "aviso de liberado")
         sleep(1); foto("5-listo")

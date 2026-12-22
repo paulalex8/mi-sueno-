@@ -5,13 +5,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency:
-  group: espacio
-  cancel-in-progress: true
 jobs:
   # La pantalla: se prueba en un navegador igual al del iPhone y se publica en un par de minutos
   pagina:
     runs-on: ubuntu-24.04
+    concurrency: { group: espacio-pagina, cancel-in-progress: true }
     timeout-minutes: 12
     outputs:
       base: ${{ steps.que.outputs.base }}
@@ -55,9 +53,17 @@ jobs:
     if: needs.pagina.outputs.base == 'nueva'
     runs-on: macos-15
     timeout-minutes: 45
+    concurrency: { group: espacio-base, cancel-in-progress: false }      # un cambio de pantalla no interrumpe a la base
     steps:
       - uses: actions/checkout@v4
+      - name: Ver si todavía hace falta
+        id: aun
+        run: |
+          BASE=$(git ls-tree -r HEAD espacio/MiEspacio espacio/project.yml | shasum -a 256 | cut -c1-40)
+          ANTES=$(curl -sf "https://raw.githubusercontent.com/${{ github.repository }}/espacio-app/nativa.txt?n=$RANDOM" || true)
+          if [ "$BASE" = "$ANTES" ]; then echo "si=no" >> $GITHUB_OUTPUT; else echo "si=si" >> $GITHUB_OUTPUT; fi
       - name: Preparar
+        if: steps.aun.outputs.si == 'si'
         env:
           N: ${{ github.run_number }}
         run: |
@@ -69,6 +75,7 @@ jobs:
           cd espacio && xcodegen generate > /tmp/espacio/compilacion.log 2>&1
           xcodebuild -version >> /tmp/espacio/compilacion.log
       - name: Compilar la base (sin firma; AltStore la firma con tu Apple ID)
+        if: steps.aun.outputs.si == 'si'
         run: |
           cd espacio
           set +e
@@ -81,6 +88,7 @@ jobs:
           mkdir -p Payload && cp -R build/Release-iphoneos/MiEspacio.app Payload/
           zip -qry ../MiEspacio.ipa Payload
       - name: Probar en un iPhone simulado
+        if: steps.aun.outputs.si == 'si'
         run: |
           cd espacio
           # versiones de prueba para ver que se actualiza sola y que regresa si una sale mala
@@ -101,7 +109,7 @@ jobs:
           set -o pipefail
           xcodebuild -project MiEspacio.xcodeproj -scheme MiEspacio -destination "id=$ID" -derivedDataPath /tmp/dd test > /tmp/espacio/prueba.log 2>&1
       - name: Bitácora
-        if: always()
+        if: always() && steps.aun.outputs.si == 'si'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -115,6 +123,7 @@ jobs:
           git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "bitácora ${{ github.run_number }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-log
       - name: Publicar la base
+        if: steps.aun.outputs.si == 'si'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

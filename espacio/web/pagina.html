@@ -54,17 +54,23 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .tip b{color:#fff}
 .fila{background:var(--placa);border-radius:20px;margin-bottom:10px;border:2px solid transparent;overflow:hidden;transition:border-color .25s}
 .fila.on{border-color:var(--verde)}
-.fila>button{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:14px}
 .fila .ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:17px}
 .fila .n{display:flex;gap:8px;align-items:baseline;font-weight:650;font-size:15.5px;margin-bottom:8px}
 .fila .n span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fila .n b{font-size:16px;white-space:nowrap}
 .fila .riel u{display:block;height:100%;border-radius:9px;transition:width .6s cubic-bezier(.2,.85,.2,1)}
-.fila .pal{width:28px;height:28px;border-radius:50%;border:3px solid #5c6f94;display:grid;place-items:center;color:transparent;font-size:14px;transition:background .2s}
-.fila .pal svg{stroke-width:3.4}
-.fila.on .pal{background:var(--verde);border-color:var(--verde);color:var(--fondo)}
+.fila .cuerpo{display:flex;align-items:center}
+.fila .cuerpo>button:first-child{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;flex:1;min-width:0;padding:14px 0 14px 14px}
+.fila .ya{display:flex;align-items:center;justify-content:center;gap:6px;height:46px;min-width:112px;padding:0 13px;margin:0 12px;border-radius:99px;background:var(--rosa);font-size:15.5px;font-weight:700;flex:none}
+.fila .ya:active{transform:scale(.95)}.fila .ya.az{background:var(--azul)}.fila .ya:disabled{opacity:.45}
+.chapa{position:fixed;z-index:60;left:50%;bottom:calc(var(--aba) + 104px);transform:translate(-50%,40px);opacity:0;pointer-events:none;display:flex;gap:9px;align-items:center;padding:13px 20px;border-radius:99px;background:var(--verde);color:var(--fondo);font-weight:700;white-space:nowrap;box-shadow:0 8px 30px #000a;transition:.3s cubic-bezier(.2,.85,.2,1)}
+.chapa.on{opacity:1;transform:translate(-50%,0)}
+.zoom{display:flex;gap:2px;height:34px;border-radius:12px;overflow:hidden;background:var(--placa2);margin-bottom:8px}
+.zoom u,.disco .sub u{display:block;height:100%;min-width:2px;flex:0 1 0;transition:opacity .25s}
+.disco .sub{display:flex;gap:1px;height:100%}
+.tr .pt{width:11px;height:11px;border-radius:4px;flex:none}
 .fila .mas{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
 .fila .mas button{display:flex;align-items:center;gap:6px;padding:10px 15px;border-radius:99px;font-size:14px;font-weight:700;background:#ffffff12}
-.fila .mas button.ya{background:var(--azul);color:#fff}
+.fila .mas button.bo{background:#ff407f2b;color:#ff7da6}
 .fila .mas p{margin:0;color:var(--gris);font-size:13px;flex:1 1 100%}
 .prog{width:78%;text-align:center;color:var(--gris);font-size:13px;font-weight:600}
 .prog i{display:block;height:6px;border-radius:9px;background:var(--placa2);overflow:hidden;margin-bottom:8px}
@@ -141,6 +147,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
   <div class="disco" id="disco"></div>
   <div class="leyenda" id="leyenda"></div>
   <div id="parte"></div>
+  <div id="apps"></div>
   <div class="estado" id="estado"></div>
   <div id="algunas"></div>
   <div id="recupera"></div>
@@ -150,6 +157,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 
 <div class="pie" id="pie"><button class="borrar" id="borrar"></button></div>
 <div class="visor" id="visor"><div class="img"><img id="vimg" alt=""></div><div class="b"><button id="vx" aria-label="Cerrar"></button><div id="vt"></div><button id="vb"></button></div></div>
+<div class="chapa num" id="chapa" role="status"></div>
 <div class="velo" id="velo"></div>
 <div class="hoja" id="hoja"></div>
 <div class="permiso" id="permiso"></div>
@@ -180,6 +188,7 @@ const I = {
   brillo: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16v5M16.5 18.5h5"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   estrella: '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>', corazon: '<path d="M12 20s-8-5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z"/>', reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   grande: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', foto: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>', ojo: '<path d="M3 3l18 18M10 6.2A9.6 9.6 0 0 1 12 6c6 0 9.500 6 9.500 6a15 15 0 0 1-3 3.500M6.500 8A14 14 0 0 0 2.500 12s3.500 6 9.500 6c1.300 0 2.500-.3 3.500-.7"/>',
+  candado: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', ver: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
   apps: '<rect x="3" y="3" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="3" width="7.500" height="7.500" rx="2"/><rect x="3" y="13.500" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="13.500" width="7.500" height="7.500" rx="2"/>', chip: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', der: '<path d="M9 5l7 7-7 7"/>', abrir: '<path d="M14 4h6v6M20 4L11 13M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
 };
@@ -197,6 +206,8 @@ const tam = b => { const g = b / 1e9, m = b / 1e6; return g >= 100 ? g.toFixed(0
 const pesa = l => { let s = 0; for (const i of l) s += F[i].bytes; return s; };
 const sobran = c => c.grupos ? C[c.id].flatMap(g => g.slice(1)) : (C[c.id][0] || []);
 const clase = id => CLASES.find(c => c.id === id);
+/* lo que se borra de un jalón: nunca tus favoritas, y de cada grupo parecido siempre se queda la mejor */
+const borrables = c => sobran(c).filter(i => !F[i].fav);
 
 /* ====== Buscar y repartir ====== */
 async function buscar(forzar) {
@@ -237,7 +248,7 @@ const PARTES = [
   { id: 'video', nombre: 'Videos', icono: 'video', color: '#ffb021' },
   { id: 'apps', nombre: 'Apps', icono: 'apps', color: '#ad73ff' },
   { id: 'elim', nombre: 'Eliminado', icono: 'basura', color: '#ff407f' },
-  { id: 'otros', nombre: 'Sistema y otros', icono: 'chip', color: '#5f73a0' },
+  { id: 'otros', nombre: 'Sistema', icono: 'chip', color: '#5f73a0' },
   { id: 'gana', nombre: 'Recuperas', icono: 'brillo', color: '#3df5a6' },
   { id: 'libre', nombre: 'Libre', icono: 'ok', color: '#22365c' }
 ];
@@ -264,12 +275,18 @@ function partes() {
   if (cab > us) for (const q of ['foto', 'video', 'elim', 'apps']) p[q] *= us / cab;
   p.otros = Math.max(0, us - p.foto - p.video - p.elim - p.apps);
   /* lo que tienes elegido se pasa al lado libre */
-  const ids = new Set(); for (const c of CLASES) if (SEL.has(c.id)) for (const i of sobran(c)) ids.add(i);
+  const ids = new Set(); for (const c of CLASES) if (SEL.has(c.id)) for (const i of borrables(c)) ids.add(i);
   const q = { foto: 0, video: 0, elim: SEL.has('elim') ? p.elim : 0, apps: 0 };
   for (const i of ids) q[F[i].video ? 'video' : 'foto'] += F[i].bytes * k;
   if (PC) PC.apps.forEach((a, i) => { if (SELA.has(a[0])) q.apps += a[1] + a[2]; });
   for (const x in q) { p[x + '0'] = p[x]; p[x] = Math.max(0, p[x] - q[x]); p.gana += q[x]; }
   return p;
+}
+const COLAPP = ['#c77dff', '#ff8fab', '#4cc9f0', '#f9c74f', '#7bd389', '#f98948', '#8da9ff', '#2ec4b6', '#e5989b', '#d4e157'], RESTO = '#6b5a94';
+const colorApp = i => COLAPP[i] || RESTO;
+function tiritas() {      /* las 10 más pesadas y luego todas las demás juntas */
+  const l = PC.apps, t = l.slice(10).reduce((q, a) => q + a[1] + a[2], 0);
+  return l.slice(0, 10).map((a, i) => `<u style="flex-grow:${Math.round((a[1] + a[2]) / 1e5)};background:${colorApp(i)};opacity:${SELA.has(a[0]) ? .18 : 1}"></u>`).join('') + (t ? `<u style="flex-grow:${Math.round(t / 1e5)};background:${RESTO}"></u>` : '');
 }
 let visto = null, cuenta = 0;
 function numero(v) {
@@ -285,13 +302,14 @@ function pintaBarra() {
     for (const [donde_, h] of [[d, ''], [l, `<i style="background:${x.color}"></i><span>${x.nombre}</span><b class="num"></b>`]]) {
       const b = document.createElement('button'); b.dataset.p = x.id; b.innerHTML = h; b.setAttribute('aria-label', x.nombre);
       if (donde_ === d) { b.setAttribute('aria-hidden', 'true'); if (x.id === 'gana') b.className = 'gana'; else b.style.background = x.color; }
-      b.onclick = () => { if (x.id === 'gana') return; parte = parte === x.id ? null : x.id; vibra(); pintaBarra(); pintaParte(); }; donde_.append(b);
+      b.onclick = () => { if (x.id === 'gana') return; if (x.id === 'apps') { vibra(); $('apps').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } parte = parte === x.id ? null : x.id; vibra(); pintaBarra(); pintaParte(); }; donde_.append(b);
     }
   }
   numero(p.libre + p.gana); $('cab').classList.toggle('gana', p.gana > 0); arriba();
   $('total').textContent = (p.gana ? 'tendrías libres de ' : 'libres de ') + tam(p.cap).replace('.0', '');
   d.classList.toggle('elige', !!parte);
   for (const b of d.children) { const v = p[b.dataset.p]; b.style.flexGrow = Math.max(0, v / p.cap * 1000); b.classList.toggle('hay', v > p.cap * .001); b.classList.toggle('on', b.dataset.p === parte); }
+  if (PC) { const b = d.querySelector('[data-p=apps]'); b.style.background = 'none'; b.innerHTML = `<span class="sub">${tiritas()}</span>`; }
   for (const b of l.children) {
     const id = b.dataset.p, v = p[id], x = PARTES.find(q => q.id === id);
     b.hidden = !(v > 0) || (id === 'elim' && v < 1e7) || id === 'libre' || id === 'gana'; b.querySelector('b').textContent = tam(v);
@@ -311,36 +329,39 @@ function pintaParte() {
     for (const f of F) if (!f.ido && f.video === V) { const i = g.findIndex(y => y[1](f)); t[i][0] += f.bytes * p.k; t[i][1]++; }
     const max = Math.max(1, ...t.map(y => y[0])); h += g.map((y, i) => t[i][1] ? `<div class="tr">${tramo(y[0], t[i][0], max, x.color, t[i][1].toLocaleString('es-MX'))}</div>` : '').join('');
     if (p.k < .95) h += '<p>Parte vive en iCloud: aquí ves lo que ocupa en el iPhone.</p>';
-  } else if (parte === 'apps') {
-    const l = PC.apps, max = Math.max(1, l[0][1] + l[0][2]);
-    h += l.slice(0, todasApps ? 999 : 8).map((a, i) => `<button class="tr${SELA.has(a[0]) ? ' on' : ''}" data-a="${i}" aria-label="${esc(a[0])}">${tramo(a[0], a[1] + a[2], max, x.color, '', a[2]).replace('</b></div>', `</b><span class="pal" style="flex:none">${ic('ok')}</span></div>`)}</button>`).join('');
-    if (!todasApps && l.length > 8) h += `<button class="mini" id="tapps" style="background:#ad73ff26;color:#c9a5ff">Ver las ${l.length}</button>`;
-    h += `<button class="mini" id="alm">${ic('ajustes')}Quitar en Ajustes</button><p>Toca una app para ver cuánto recuperas. Lo claro de la barra son sus datos.</p><p>Medido ${hace(PC.t)}</p>`;
   } else if (parte === 'otros') {
-    if (PC && PC.sistema) { const o = Math.max(0, v - PC.sistema), max = Math.max(PC.sistema, o, 1); h += `<div class="tr">${tramo('iOS', Math.min(v, PC.sistema), max, x.color)}</div><div class="tr">${tramo('Datos que iOS no detalla', o, max, x.color)}</div><p>Mensajes, archivos temporales y datos compartidos de las apps.</p>`; }
-    else h += `<div class="tip" style="margin:0">${ic('pc')}<span>${E.base >= 2 ? 'Tu PC está midiendo tus apps. Déjala prendida en el mismo Wi‑Fi.' : 'Para ver app por app, toca <b>UPDATE</b> en AltStore una vez.'}</span></div>`;
+    if (PC && PC.sistema) { const o = Math.max(0, v - PC.sistema), max = Math.max(PC.sistema, o, 1); h += `<div class="tr">${tramo('iOS', Math.min(v, PC.sistema), max, x.color)}</div><div class="tr">${tramo('Datos que iOS no detalla', o, max, x.color)}</div><p>Lo maneja el iPhone, no se borra desde aquí.</p>`; }
+    else h += '<p style="margin:0">Lo maneja el iPhone, no se borra desde aquí.</p>';
   } else if (parte === 'elim') h += textoElim() + '<button class="mini" id="ef">' + ic('abrir') + 'Abrir Fotos</button><button class="mini" id="ev" style="background:#3df5a61f;color:var(--verde)">' + ic('ok') + 'Ya lo vacié</button>';
   else if (parte === 'libre') h += '<p style="margin:0">Elige abajo qué borrar y mira cómo crece.</p>';
   e.innerHTML = `<div class="parte">${h}</div>`;
-  e.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { const n = PC.apps[+b.dataset.a][0]; SELA.has(n) ? SELA.delete(n) : SELA.add(n); vibra(); pintaBarra(); pintaParte(); pintaRecupera(); }; });
-  if ($('tapps')) $('tapps').onclick = () => { todasApps = true; pintaParte(); };
-  if ($('alm')) $('alm').onclick = () => pide('abrir', { a: 'almacen' }).then(ok => ok || pide('abrir', { a: 'ajustes' }));
   if ($('ef')) $('ef').onclick = () => pide('abrir', { a: 'fotos' });
   if ($('ev')) $('ev').onclick = () => { vaciado(); parte = null; vibra('exito'); pintar(); };
+}
+function pintaApps() {
+  const e = $('apps'); if (!D) { e.innerHTML = ''; return; }
+  if (!PC) { e.innerHTML = `<div class="tip" style="margin:12px 0 0">${ic('pc')}<span>${E.base >= 2 ? 'Tu PC está midiendo tus apps. Déjala prendida en el mismo Wi‑Fi.' : 'Para ver tus apps una por una, toca <b>UPDATE</b> en AltStore una vez.'}</span></div>`; return; }
+  const l = PC.apps, max = Math.max(1, l[0][1] + l[0][2]), t = l.reduce((q, a) => q + a[1] + a[2], 0), el = l.reduce((q, a) => q + (SELA.has(a[0]) ? a[1] + a[2] : 0), 0);
+  e.innerHTML = `<div class="parte" style="animation:none"><h3><svg class="i" style="color:#ad73ff" viewBox="0 0 24 24">${I.apps}</svg><span>${l.length} apps</span><b class="num">${el ? `<span style="color:var(--verde)">+${tam(el)}</span>` : tam(t)}</b></h3><div class="zoom">${tiritas()}</div>`
+    + l.slice(0, todasApps ? 999 : 6).map((a, i) => `<button class="tr${SELA.has(a[0]) ? ' on' : ''}" data-a="${i}" aria-label="${esc(a[0])}"><div><i class="pt" style="background:${colorApp(i)}"></i><span>${esc(a[0])}</span><b class="num">${tam(a[1] + a[2])}</b></div><i><u style="width:${(a[1] + a[2]) / max * 100}%;background:${SELA.has(a[0]) ? 'var(--verde)' : colorApp(i)}"></u></i></button>`).join('')
+    + (l.length > 6 ? `<button class="mini" id="tapps" style="background:#ad73ff26;color:#c9a5ff">${todasApps ? 'Ver menos' : 'Ver las ' + l.length}</button>` : '') + (el ? `<button class="mini" id="alm">${ic('ajustes')}Quitarlas en Ajustes</button>` : '') + `<p>Medido ${hace(PC.t)}</p></div>`;
+  e.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { const n = PC.apps[+b.dataset.a][0]; SELA.has(n) ? SELA.delete(n) : SELA.add(n); vibra(); pintaBarra(); pintaApps(); pintaRecupera(); }; });
+  if ($('tapps')) $('tapps').onclick = () => { todasApps = !todasApps; pintaApps(); };
+  if ($('alm')) $('alm').onclick = () => pide('abrir', { a: 'almacen' }).then(ok => ok || pide('abrir', { a: 'ajustes' }));
 }
 const textoElim = () => '<p style="margin:0">Lo que borraste (y tus fotos ocultas) sigue ocupando. En Fotos → Eliminado, revísalo y toca Eliminar todo.</p>';
 
 /* ====== Cuánto recuperas ====== */
 function filas() {
   const p = partes(), k = p.k, l = [];
-  if (p.elim0 > 1e7) l.push({ id: 'elim', nombre: 'Vaciar Eliminado', icono: 'basura', color: '#ff407f', b: p.elim0, pri: 1 });
-  for (const c of CLASES) { const s = sobran(c); if (s.length) l.push({ id: c.id, c, nombre: c.nombre, icono: c.icono, color: c.color, b: pesa(s) * k, n: s.length }); }
+  if (p.elim0 > (E.prueba ? 1e5 : 1e7)) l.push({ id: 'elim', nombre: 'Vaciar Eliminado', icono: 'basura', color: '#ff407f', b: p.elim0, pri: 1 });
+  for (const c of CLASES) { const s = borrables(c); if (s.length) l.push({ id: c.id, c, l: s, nombre: c.nombre, icono: c.icono, color: c.color, b: pesa(s) * k, n: s.length }); }
   return l.sort((a, b) => (b.pri || 0) - (a.pri || 0) || b.b - a.b);
 }
 function pintaRecupera() {
   const R = $('recupera'), l = D ? filas() : []; for (const id of [...SEL]) if (!l.some(x => x.id === id)) SEL.delete(id);
   if (!D) { R.textContent = ''; return; }
-  const ids = new Set(); for (const c of CLASES) for (const i of sobran(c)) ids.add(i);
+  const ids = new Set(); for (const c of CLASES) for (const i of borrables(c)) ids.add(i);
   const p = partes(), tot = pesa(ids) * p.k + (p.elim0 > 1e7 ? p.elim0 : 0), max = Math.max(1, ...l.map(x => x.b));
   if (!buscando) $('estado').innerHTML = tot ? `<div class="rec" role="status" aria-label="Listo"><span>Puedes recuperar<b class="num">${tam(tot)}</b></span>${p.gana ? `<em class="num"><small>Elegido</small>+${tam(p.gana)}</em>` : ''}</div>` : `<div class="pil ok" role="status" aria-label="Listo">${ic('ok')}<span>Todo limpio</span></div>`;
   const sig = l.find(x => !SEL.has(x.id));
@@ -348,13 +369,15 @@ function pintaRecupera() {
     const on = SEL.has(x.id);
     let mas = '';
     if (on && x.c) {
-      mas = `<button class="ya" data-r="${x.id}" aria-label="Revisar ${x.nombre}">Revisar ${x.n.toLocaleString('es-MX')}${ic('der')}</button>`;
-      if (!x.c.grupos) filtrosDe(x.c).slice(1).forEach((f, i) => { mas += `<button data-r="${x.id}" data-f="${i + 1}">${ic('reloj')}${f[0].replace('+', 'Más de ')} · ${tam(pesa(f[2]) * p.k)}</button>`; });
-    } else if (on) mas = textoElim() + `<button class="ya" id="rf">${ic('abrir')}Abrir Fotos</button><button id="rv">${ic('ok')}Ya lo vacié</button>`;
-    return `<div class="fila${on ? ' on' : ''}"><button data-s="${x.id}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span><span class="n"><span>${x.nombre}</span><b class="num">+${tam(x.b)}</b></span><span class="riel"><u style="width:${Math.max(2, x.b / max * 100)}%;background:${x.color}"></u></span></span><span class="pal">${ic('ok')}</span></button>${mas ? `<div class="mas">${mas}</div>` : ''}</div>`;
+      const viejas = x.c.grupos ? [] : filtrosDe(x.c).slice(1).map(f => [f[0], f[2].filter(i => !F[i].fav)]).filter(f => f[1].length);
+      mas = viejas.map((f, i) => `<button class="bo" data-b="${x.id}" data-f="${i}">${ic('basura')}Solo ${f[0].replace('+', 'de más de ')} · ${tam(pesa(f[1]) * p.k)}</button>`).join('') + `<button data-r="${x.id}" aria-label="Ver ${x.nombre}">${ic('ver')}Ver ${x.n.toLocaleString('es-MX')}</button>`;
+      x.viejas = viejas;
+    } else if (on) mas = textoElim() + `<button id="rv">${ic('ok')}Ya lo vacié</button>`;
+    return `<div class="fila${on ? ' on' : ''}"><div class="cuerpo"><button data-s="${x.id}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span><span class="n"><span>${x.nombre}</span></span><span class="riel"><u style="width:${Math.max(2, x.b / max * 100)}%;background:${x.color}"></u></span></span></button>${x.c ? `<button class="ya" data-b="${x.id}" aria-label="Borrar ${x.nombre}"${borrando ? ' disabled' : ''}>${ic('basura')}<span class="num">${tam(x.b)}</span></button>` : `<button class="ya az" id="rf" aria-label="Abrir Fotos">${ic('abrir')}<span class="num">${tam(x.b)}</span></button>`}</div>${mas ? `<div class="mas">${mas}</div>` : ''}</div>`;
   }).join('');
-  R.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { const id = b.dataset.s; SEL.has(id) ? SEL.delete(id) : SEL.add(id); vibra(); pintaBarra(); pintaParte(); pintaRecupera(); }; });
-  R.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { const id = b.dataset.r, c = clase(id); if (b.dataset.f) M[id] = new Set(filtrosDe(c)[+b.dataset.f][2]); entrar(id); }; });
+  R.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { const id = b.dataset.s; SEL.has(id) ? SEL.delete(id) : SEL.add(id); vibra(); pintaBarra(); pintaParte(); pintaRecupera(); pie(); }; });
+  R.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { const x = l.find(q => q.id === b.dataset.b); borra(b.dataset.f ? x.viejas[+b.dataset.f][1] : x.l, [x.id]); }; });
+  R.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => entrar(b.dataset.r); });
   if ($('rf')) $('rf').onclick = () => pide('abrir', { a: 'fotos' });
   if ($('rv')) $('rv').onclick = () => { vaciado(); vibra('exito'); pintar(); };
 }
@@ -378,7 +401,7 @@ function pintar() {
   if (E.permiso === 'falta' || E.permiso === 'no') return pintaPermiso();
   const el = D ? eliminado() : 0;      /* si de golpe hay mucho más libre, es que ya vaciaste Eliminado */
   if (el > 1e8) { if (!elimBase || el > elimBase.b * 1.05) { elimBase = { b: el, libre: E.libre }; guardaElim(); } else if (E.libre - elimBase.libre > elimBase.b * .6) vaciado(); }
-  pintaBarra(); pintaParte(); pintaRecupera();
+  pintaBarra(); pintaParte(); pintaApps(); pintaRecupera();
   $('algunas').innerHTML = E.permiso === 'algunas' ? `<button class="aviso" id="ba">${ic('ojo')}<span>Solo veo algunas fotos</span>${ic('ajustes')}</button>` : '';
   if ($('ba')) $('ba').onclick = () => pide('abrir', { a: 'ajustes' });
   if (donde) pintaDetalle(); else pie();
@@ -442,25 +465,27 @@ function marca(d) {
 }
 
 /* ====== Borrar ====== */
+const elegidos = () => { const s = new Set(); if (D) for (const c of CLASES) if (SEL.has(c.id)) for (const i of borrables(c)) s.add(i); return [...s]; };
 function pie() {
-  const c = clase(donde || 'repetidas'), m = M[c.id], n = m ? m.size : 0; $('pie').classList.toggle('on', n > 0);
+  const l = donde ? [...M[donde]] : elegidos(), n = l.length; $('pie').classList.toggle('on', n > 0);
   if (!donde) { arriba(); $('atras').hidden = true; $('hueco').hidden = false; }
-  if (n) { $('borrar').innerHTML = `${ic('basura')}<span>Borrar ${n} ${donde ? '' : 'repetidas'}</span><span class="num" style="flex:none">${tam(pesa(m))}</span>`; $('borrar').setAttribute('aria-label', 'Borrar ' + n); }
+  if (n) { $('borrar').innerHTML = `${ic('basura')}<span>Borrar ${n.toLocaleString('es-MX')}</span><span class="num" style="flex:none">${tam(pesa(l) * escala())}</span>`; $('borrar').setAttribute('aria-label', 'Borrar ' + n); }
   $('borrar').disabled = borrando || buscando;
 }
-$('borrar').onclick = async () => {
-  const c = clase(donde || 'repetidas'), l = [...M[c.id]], b = pesa(l); if (!l.length) return;
-  borrando = true; pie();
+$('borrar').onclick = () => borra(donde ? [...M[donde]] : elegidos(), donde ? [donde] : [...SEL]);
+/* Borra de un jalón. iOS siempre pregunta una vez: eso no se puede quitar */
+async function borra(l, grupos) {
+  if (!l.length || borrando || buscando) return;
+  const b = pesa(l) * escala(); borrando = true; pie(); vibra('fuerte');
   let r; try { r = await pide('borrar', { ids: l.map(i => F[i].id) }); } catch (e) { r = { ok: false, error: String(e) }; }
   borrando = false;
-  if (r && r.ok) { vibra('exito'); quitar(new Set(l)); SEL.delete(c.id); ELIM.push({ t: ahora(), b }); elimBase = null; guardaElim(); E = await pide('estado'); pidePC(true); pintar(); listo(b); }
-  else { pie(); if (r && !r.cancelado) hoja(`<p style="color:#fff;font-weight:650">No se pudo borrar</p><p>${String(r.error || '').replace(/[<&]/g, '')}</p><button class="azul" onclick="hoja()">OK</button>`); }
-};
-/* lo borrado sigue ocupando hasta vaciar "Eliminado", y eso solo se puede desde Fotos */
-function listo(b) {
-  hoja(`<div class="ok">${ic('ok')}</div><b class="num" aria-label="Liberado">${tam(b)}</b><p>Falta un paso para recuperar el espacio:</p><div class="pasos"><div>${ic('foto')}Fotos</div>${ic('der')}<div>${ic('basura')}Eliminado</div>${ic('der')}<div>${ic('x')}Eliminar todo</div></div><button class="azul" id="af" aria-label="Abrir Fotos">${ic('abrir')}Abrir Fotos</button>`);
-  $('af').onclick = () => { pide('abrir', { a: 'fotos' }); hoja(); };
+  if (r && r.ok) {
+    vibra('exito'); quitar(new Set(l)); for (const g of grupos) SEL.delete(g); ELIM.push({ t: ahora(), b }); elimBase = null; guardaElim();
+    E = await pide('estado'); pidePC(true); pintar(); chapa(`${ic('ok')}${tam(b)} a Eliminado`);
+  } else { pie(); if (!donde) pintaRecupera(); if (r && !r.cancelado) hoja(`<p style="color:#fff;font-weight:650">No se pudo borrar</p><p>${esc(r.error || '')}</p><button class="azul" onclick="hoja()">OK</button>`); }
 }
+let quita = 0;
+function chapa(h) { const c = $('chapa'); c.innerHTML = h; c.setAttribute('aria-label', 'Borrado, ' + c.textContent); c.classList.add('on'); clearTimeout(quita); quita = setTimeout(() => c.classList.remove('on'), 3200); }
 function hoja(h) { const si = !!h; if (si) $('hoja').innerHTML = h; $('hoja').classList.toggle('on', si); $('velo').classList.toggle('on', si); }
 $('velo').onclick = () => hoja();
 
