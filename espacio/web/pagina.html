@@ -273,8 +273,7 @@ function mas() {
 new IntersectionObserver(e => { if (e[0].isIntersecting) mas(); }, { rootMargin: '1400px' }).observe($('fin'));
 function celda(i, mejor, lado) {
   const f = F[i], d = document.createElement('div'); d.className = 'f'; d.dataset.i = i; if (mejor) d.dataset.mejor = 1;
-  d.setAttribute('role', 'button');
-  d.innerHTML = `<img alt="" loading="lazy"><div class="m">${ic('basura')}</div><div class="k num">${tam(f.bytes)}</div><button class="z" aria-label="Ver grande"><span>${ic(f.video ? 'play' : 'grande')}</span></button>`;
+  d.innerHTML = `<img alt="" loading="lazy"><div class="m" role="button">${ic('basura')}</div><div class="k num">${tam(f.bytes)}</div><button class="z" aria-label="Ver grande"><span>${ic(f.video ? 'play' : 'grande')}</span></button>`;
   const im = d.firstChild; im.onload = () => im.classList.add('ya'); im.src = url(f, lado);
   d.onclick = () => { const m = M[donde]; m.has(i) ? m.delete(i) : m.add(i); vibra(); marca(d); pintaDetalle(); };
   d.querySelector('.z').onclick = e => { e.stopPropagation(); f.video ? pide('ver', { ids: [f.id] }) : visor(i); };
@@ -282,7 +281,7 @@ function celda(i, mejor, lado) {
 }
 function marca(d) {
   const i = +d.dataset.i, si = M[donde].has(i), mejor = d.dataset.mejor && !si; d.classList.toggle('si', si); d.classList.toggle('mejor', !!mejor);
-  d.setAttribute('aria-label', (si ? 'Se borra' : 'Se queda') + (d.dataset.mejor ? ', la mejor' : ''));
+  d.querySelector('.m').setAttribute('aria-label', (si ? 'Se borra' : 'Se queda') + (d.dataset.mejor ? ', la mejor' : ''));
   let s = d.querySelector('.s'); const q = mejor ? 'estrella' : F[i].fav ? 'corazon' : '';
   if (s && s.dataset.q !== q) { s.remove(); s = null; }
   if (q && !s) { s = document.createElement('div'); s.className = 's'; s.dataset.q = q; s.style.background = mejor ? '#3df5a6' : '#ff407f'; s.innerHTML = ic(q); d.append(s); }
