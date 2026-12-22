@@ -226,7 +226,7 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .pcal{display:grid;gap:7px}
 .pwh,.pwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 50px;gap:3px;align-items:center}
 .pwk{padding:6px 4px;border-radius:18px;background:color-mix(in srgb,var(--w) 13%,transparent);border:1.5px solid color-mix(in srgb,var(--w) 60%,transparent)}
-.pwk.fut{opacity:.45}
+.pd.otro{opacity:.28;pointer-events:none}
 .pcal .h{text-align:center;font-size:12px;color:var(--mut)}
 .pd{background:none;padding:0;display:grid;justify-items:center;gap:5px;font-weight:700;color:var(--mut);min-width:0}
 .pd .pr{position:relative;width:min(40px,100%);aspect-ratio:1;transition:transform .15s}
@@ -242,6 +242,15 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .pwd{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 2px 0}
 .pwd>div{display:grid;justify-items:center;gap:2px;padding:7px 4px;border-radius:12px;background:color-mix(in srgb,var(--d) 16%,#0004);border:1.5px solid color-mix(in srgb,var(--d) 55%,transparent);font-size:10.5px;font-weight:800;color:var(--mut);text-align:center}
 .pwd b{font-size:15px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+.pwk2{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin:6px 2px 0;padding:8px 12px;border-radius:14px;background:linear-gradient(90deg,#ff8a3d1f,#0004 60%);border:1px solid #ff8a3d40}
+.pwk2 .kt{display:grid;line-height:1.05}.pwk2 .kt b{font-size:19px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}.pwk2 .kt small{font-size:10px;font-weight:800;color:#ffb27a}
+.pwk2 .kb{display:flex;align-items:flex-end;gap:4px;height:30px}.pwk2 .kb i{flex:1;border-radius:3px 3px 1px 1px;background:linear-gradient(#ffd27a,#ff8a3d);min-height:3px}.pwk2 .kb i.v{background:#ffffff14}
+.pwk2 .ka{font-size:11px;font-weight:800;color:var(--mut);text-align:right}.pwk2 .ka b{display:block;font-size:15px;color:#ffd9b0}
+.pwp{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 50px;gap:3px;margin-top:8px;align-items:end}
+.pwp>span{display:grid;justify-items:center;gap:3px;font-size:10.5px;font-weight:900;color:var(--mut);font-variant-numeric:tabular-nums}
+.pwp .bb{width:22px;height:38px;border-radius:7px;background:#ffffff10;position:relative;overflow:hidden}.pwp .bb i{position:absolute;left:0;right:0;bottom:0;background:var(--f);border-radius:6px}
+.pwp .fu .bb{background:transparent;border:2px dashed var(--f)}.pwp .fu{color:var(--ink)}.pwp .hi{color:#ff8f8a}
+.pwp .dd{align-self:stretch;display:grid;place-items:center;align-content:center;border-radius:12px;border:1.5px solid var(--f);background:color-mix(in srgb,var(--f) 22%,transparent);padding:4px 2px;color:#fff;font-size:9.5px}.pwp .dd b{font-size:13.5px}
 .pwbar{grid-column:1/-1;height:7px;margin:6px 4px 0;border-radius:4px;background:#ffffff14;overflow:hidden;position:relative}.pwbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#b14cff,#ff4fd8)}
 .pd.on .pr{outline:3px solid var(--uv);outline-offset:3px;border-radius:50%;transform:scale(1.05)}
 .pd:disabled{opacity:.3;cursor:default}
@@ -946,7 +955,7 @@ function calendario() {
     let ws = 0, wn = 0, fila = '';
     for (let c = 0; c < 7; c++) {
       const d = w * 7 + c - lead + 1;
-      if (d < 1 || d > nd) { fila += '<span></span>'; continue; }
+      if (d < 1 || d > nd) { const o = new Date(y, m - 1, d); fila += `<button class="pd otro" disabled tabindex="-1"><span class="pr">${miniAnillo(0, M, '#5a4a7a')}<i>${o.getDate()}</i></span><small></small></button>`; continue; }
       const k = `${y}-${pad(m)}-${pad(d)}`;
       if (k > hoy) { fila += `<button class="pd" disabled><span class="pr">${miniAnillo(0, M, '#5a4a7a')}<i>${d}</i></span><small></small></button>`; continue; }
       const p = pasosDe(k, D), v = p > 0 ? veredicto(k, p, M) : null;
@@ -959,26 +968,23 @@ function calendario() {
     if (fut || !wv) fila += '<span class="pws no"><b>–</b>prom.</span>';
     else fila += `<span class="pws" style="--v:${wv.c}" aria-label="Promedio de la semana: ${num(wav)} pasos, ${wv.t}"><b>${kc(wav)}</b>prom.<i></i></span>`;
     if (wv) {
-      const cu = cuerpo(), kcs = wk.filter(k => k < hoy).map(k => { const q = pasosDe(k, D); if (!(q > 0) || !cu.w) return null; const est = .1 * q * zancada() * cu.w * 5 / 1000; if (k < addDay(hoy, -12)) return est; const g = gastoDia(k); return g.kcal == null || g.m < q * zancada() * .5 ? est : g.kcal; }).filter(x => x != null);
-      const ksum = kcs.reduce((a, x) => a + x, 0), kav = kcs.length ? ksum / kcs.length : null;
-      fila += `<div class="pwf" style="--v:${wv.c}"><span><b>${num(wav)}</b>👟 pasos/día</span><span><b>${kav == null ? '–' : num(kav)}</b>🔥 kcal/día</span><span><b>${kav == null ? '–' : num(ksum)}</b>Σ kcal semana</span><em>${wv.t}</em></div>`;
+      const cu = cuerpo(), kd = wk.map(k => { if (k >= hoy) return null; const q = pasosDe(k, D); if (!(q > 0) || !cu.w) return null; const est = .1 * q * zancada() * cu.w * 5 / 1000; if (k < addDay(hoy, -12)) return est; const g = gastoDia(k); return g.kcal == null || g.m < q * zancada() * .5 ? est : g.kcal; });
+      const kv = kd.filter(x => x != null), ksum = kv.reduce((a, x) => a + x, 0), kav = kv.length ? ksum / kv.length : null, kmax = Math.max(1, ...kv);
+      if (kav != null) fila += `<div class="pwk2" aria-label="Calorías caminando: ${num(ksum)} en la semana, ${num(kav)} al día"><span class="kt"><b>🔥 ${num(ksum)}</b><small>kcal semana</small></span><span class="kb">${kd.map(x => x == null ? '<i class="v"></i>' : `<i style="height:${Math.max(10, x / kmax * 100).toFixed(0)}%"></i>`).join('')}</span><span class="ka"><b>${num(kav)}</b>al día</span></div>`;
     }
     const i0 = wk.indexOf(hoy);
     if (i0 >= 0) {
       const ant = wk.slice(0, i0).reduce((a, k) => a + pasosDe(k, D), 0), ph = pasosDe(hoy, D), deuda = i0 * M - ant, tot = ant + ph;
       const R = '#e0332e', V = '#4eb400', P = '#c48bff';
-      let c1, c2, c3;
-      c1 = deuda > 0 ? `<div style="--d:${R}">🧾<b>${num(deuda)}</b>deuda</div>` : `<div style="--d:${V}">✅<b>+${num(-deuda)}</b>vas adelante</div>`;
-      if (i0 <= 4) {
-        const alV = Math.max(0, 2 * M + deuda);
-        c2 = `<div style="--d:${P}">📅<b>${num(alV)}</b>faltan al viernes</div>`;
-        c3 = `<div style="--d:${deuda > 0 ? R : V}">🏁<b>${num(Math.ceil(alV / 2))}</b>sáb y dom c/u</div>`;
-      } else {
-        const falta = Math.max(0, 7 * M - ant), dias = 7 - i0;
-        c2 = `<div style="--d:${P}">👟<b>${num(Math.max(0, M - ph))}</b>faltan hoy</div>`;
-        c3 = `<div style="--d:${falta > dias * M ? R : V}">🏁<b>${num(Math.ceil(falta / dias))}</b>${dias === 2 ? 'sáb y dom c/u' : 'hoy domingo'}</div>`;
-      }
-      fila += `<div class="pwbar" aria-label="Llevas ${num(tot)} de ${num(7 * M)} pasos de la semana"><i style="width:${Math.min(100, tot / (7 * M) * 100).toFixed(1)}%"></i></div><div class="pwd">${c1}${c2}${c3}</div>`;
+      const plan = wk.map((k, i) => i < i0 ? null : i0 <= 4 ? (i <= 4 ? M : Math.max(0, M + deuda / 2)) : Math.max(0, (7 * M - ant) / (7 - i0)));
+      let row = wk.map((k, i) => {
+        if (i < i0) { const q = pasosDe(k, D), f = Math.min(1, q / M); return `<span><span class="bb" style="--f:${q >= M ? V : R}"><i style="height:${(f * 100).toFixed(0)}%"></i></span>${q >= M ? '✓' : '−' + kc(M - q)}</span>`; }
+        const t = plan[i], hi = t > M + 50;
+        if (i === i0) { const f = t > 0 ? Math.min(1, ph / t) : 1; return `<span class="fu"><span class="bb" style="--f:${P};border-style:solid"><i style="height:${(f * 100).toFixed(0)}%"></i></span>${ph >= t ? '✓' : kc(t - ph)}</span>`; }
+        return `<span class="fu${hi ? ' hi' : ''}"><span class="bb" style="--f:${hi ? R : P}"></span>${kc(t)}</span>`;
+      }).join('');
+      row += deuda > 0 ? `<span class="dd" style="--f:${R}">🧾<b>${kc(deuda)}</b>debes</span>` : `<span class="dd" style="--f:${V}">✅<b>+${kc(-deuda)}</b>de más</span>`;
+      fila += `<div class="pwp" aria-label="Plan de la semana: pasos que te tocan cada día para cumplir">${row}</div>`;
     }
     g += `<div class="pwk${fut ? ' fut' : ''}${i0 >= 0 ? ' cur' : ''}" style="--w:${WCOL[w % WCOL.length]}">${i0 >= 0 ? '<span class="pwcur">📍 Esta semana</span>' : ''}${fila}</div>`;
   }
@@ -2361,7 +2367,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-cam12';
+const VER = '2026-12-22-cam13';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
