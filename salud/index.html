@@ -1171,13 +1171,11 @@ function vCaminar() {
   h += mejorHoraHTML(false);
   h += `<div class="card"><h3>Pasos por hora</h3>${barras(porHora, { ahora: hn, cada: 3 })}</div>`;
   h += `<h2>La ruta que llevas hoy</h2><div id="map"></div><div class="leg"><span><i style="background:#ff4fd8"></i>Caminando</span><span><i style="background:#8fb0ff"></i>Otros traslados</span><span><i style="background:#4eb400"></i>Casa</span></div><p class="mut" id="mapT" style="margin-top:6px"></p>`;
-  h += tips(nv.l, '14,000 pasos al día es la meta pensada para cintura súper delgada, poca grasa y cuerpo estilizado tipo modelo: caminar quema grasa de todo el cuerpo (la cintura se afina cuando baja la grasa total, no solo con abdominales) y estiliza piernas y glúteos sin abultarlos. Evita pesas pesadas de oblicuos, que ensanchan la cintura. Camina derecho, con el abdomen un poco apretado, y a la sombra o temprano para no broncearte.', 'Menos de 5,000 pasos al día es vida sedentaria. De 8,000 en adelante se asocia con mejor salud del corazón y menos riesgo de diabetes. Delgado y sano: sin dietas extremas ni bajar de un IMC de 18.5, porque eso quita músculo, apaga la piel y el pelo y baja tus defensas.');
   const filas = [['#4eb400', `${num(M)} pasos o más`, 'Meta cumplida', 'meta']];
   if (M > 8000) filas.push(['#a6d608', `8,000 a ${num(M - 1)}`, 'Movido', 'movido']);
   if (M > 5000) filas.push(['#f2a900', `5,000 a ${num(Math.min(8000, M) - 1)}`, 'Poco activo', 'poco']);
   filas.push(['#e0332e', `Menos de ${num(Math.min(5000, M))}`, 'Riesgo · sedentario', 'riesgo']);
   h += escala(filas, filas.findIndex(x => x[3] === nk));
-  h += `<p class="foot">Al pasar tu meta el círculo sigue dando vueltas: la 2.ª es rosa, la 3.ª morada, la 4.ª azul y la 5.ª dorada.<br>Durante el día se compara con lo que deberías llevar a esa hora (de 7 am a 9 pm).</p>`;
   $('v-caminar').innerHTML = h;
   dibujaMejorHora();
   calendario();
@@ -1279,7 +1277,7 @@ function ruta(k) {
   mapa = L.map(el, { zoomControl: false, attributionControl: true }).setView(c, 16);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
   if (casa) L.circleMarker([casa.lat, casa.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#4eb400', fillOpacity: 1 }).addTo(mapa).bindTooltip('Casa');
-  if (!P.length) { $('mapT').textContent = 'Todavía no hay ubicaciones de hoy. Se van llenando solas con la app abierta.'; rutaHasta = 0; return; }
+  if (!P.length) { $('mapT').textContent = '📍 Sin ruta todavía hoy'; rutaHasta = 0; return; }
   const camina = q => { if (q.v != null && q.v >= 0) return q.v >= .4 && q.v <= 2.8; const m = Math.floor((q.t - k0(k)) / 60000); let s = 0; for (let i = Math.max(0, m - 5); i <= Math.min(1439, m + 5); i++) s += A[i]; return s >= 300; };
   /* tramos seguidos del mismo tipo en una sola línea */
   let tr = [[P[0].lat, P[0].lon]], w0 = camina(P[0]);
@@ -1295,7 +1293,7 @@ function ruta(k) {
 }
 function textoRuta(k, P) {
   const p = pasosDia(k), vivo = k === today() && Date.now() - ultGeo < 30000;
-  $('mapT').innerHTML = `${vivo ? '<b style="color:#ff4fd8">● En vivo</b> · ' : ''}<b style="color:var(--ink)">${fkm(gastoDia(k).m / 1000)} km</b> caminando (podómetro) · <b style="color:var(--ink)">${fkm(kmRuta(P))} km</b> de ruta total con GPS, contando traslados · de ${ft(P[0].t)} a ${ft(P.at(-1).t)}`;
+  $('mapT').innerHTML = `<span class="aireChips" style="justify-content:flex-start;margin-top:0">${vivo ? '<span class="aChip" style="color:#ff4fd8;border-color:#ff4fd8">● En vivo</span>' : ''}<span class="aChip">👟 ${fkm(gastoDia(k).m / 1000)} km</span><span class="aChip">📍 ${fkm(kmRuta(P))} km total</span><span class="aChip">🕐 ${ft(P[0].t)}–${ft(P.at(-1).t)}</span></span>`;
 }
 /* agrega al mapa lo nuevo del GPS sin volver a dibujarlo (no te mueve el zoom) */
 function rutaVivo() {
@@ -2335,7 +2333,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-cam9';
+const VER = '2026-12-22-cam10';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
