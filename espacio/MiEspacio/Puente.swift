@@ -8,7 +8,7 @@ import WebKit
 @MainActor
 final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     static let shared = Puente()
-    nonisolated static let base = 2
+    nonisolated static let base = 3
     nonisolated static let fondo = UIColor(red: 0.016, green: 0.035, blue: 0.078, alpha: 1)
 
     private var web: WKWebView?
@@ -128,7 +128,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         case "ver": await ver(ids.first ?? ""); return (true, nil)
         case "abrir":
             // solo estos sitios: la página no puede abrir enlaces que ella invente
-            let sitios = ["fotos": ["photos-redirect://"], "ajustes": [UIApplication.openSettingsURLString], "archivos": ["shareddocuments://"],
+            let sitios = ["fotos": ["photos-navigation://album?name=recently-deleted", "photos-redirect://"], "ajustes": [UIApplication.openSettingsURLString], "archivos": ["shareddocuments://"],
                           "almacen": ["App-prefs:General&path=STORAGE_MGMT", "App-prefs:root=General&path=STORAGE_MGMT", "App-prefs:"],
                           "whatsapp": ["whatsapp://"], "telegram": ["tg://"], "altstore": ["altstore://"]]
             for s in sitios[d["a"] as? String ?? ""] ?? [] {
@@ -239,9 +239,22 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
     private func borrar(_ ids: [String]) async -> [String: Any] {
         let a = Self.assets(ids)
         guard !a.isEmpty else { return ["ok": false, "error": "Ya no están"] }
+        // antes de borrarlas: en qué archivos viven, para que tu PC pueda vaciar justo esas de la papelera
+        let rutas = a.map { [$0.localIdentifier, Self.archivos($0)] as [Any] }
         var r = await cambiar { PHAssetChangeRequest.deleteAssets(a as NSArray) }
         r["n"] = a.count
+        if r["ok"] as? Bool == true { r["rutas"] = rutas.filter { !(($0[1] as? [String]) ?? []).isEmpty } }
         return r
+    }
+
+    private static func archivos(_ a: PHAsset) -> [String] {
+        func dato(_ k: String) -> String? { a.responds(to: NSSelectorFromString(k)) ? a.value(forKey: k) as? String : nil }
+        guard let d = dato("directory"), let f = dato("filename"), d.hasPrefix("DCIM/"), !f.isEmpty else { return [] }
+        let raiz = d + "/" + (f as NSString).deletingPathExtension
+        var l = [d + "/" + f]
+        if a.mediaSubtypes.contains(.photoLive) { l.append(raiz + ".MOV") }
+        if a.hasAdjustments { l.append(raiz + ".AAE") }
+        return l
     }
 
     private func album(_ ids: [String], _ nombre: String) async -> [String: Any] {

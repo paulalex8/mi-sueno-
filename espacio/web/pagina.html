@@ -78,6 +78,29 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .vs{display:flex;gap:3px;height:14px;border-radius:9px;overflow:hidden}.vs i{background:var(--verde);min-width:8px}.vs u{background:var(--rosa)}
 .vsn{display:flex;justify-content:space-between;margin:9px 0 14px;font-size:14px;color:var(--gris);font-weight:600}.vsn span{display:flex;gap:5px;align-items:center}.vsn b{color:#fff}.vsn svg{color:var(--verde);width:15px;height:15px;fill:currentColor}
 .pil{display:inline-flex;gap:9px;align-items:center;padding:10px 18px;border-radius:99px;font-weight:650;background:#70e3ff1f;color:var(--cian)}.pil.ok{background:#3df5a61f;color:var(--verde)}
+.hoyo{position:fixed;inset:0;z-index:45;display:none;overflow:hidden;background:radial-gradient(120% 70% at 50% 78%,#2a1150 0,#0a0a24 45%,#03050d 100%);opacity:0;transition:opacity .35s}
+.hoyo.on{display:block}.hoyo.ve{opacity:1}
+.hoyo canvas{position:absolute;inset:0;width:100%;height:100%}
+.escena{position:absolute;inset:0;perspective:900px;perspective-origin:50% 38%;transform-style:preserve-3d}
+.cartas{position:absolute;left:50%;top:44%;transform-style:preserve-3d}
+.carta{position:absolute;width:104px;height:132px;margin:-66px 0 0 -52px;border-radius:12px;border:4px solid #fff;background:linear-gradient(135deg,#46bfff,#ad73ff);background-size:cover;background-position:center;box-shadow:0 14px 34px #000a;will-change:transform,opacity;backface-visibility:visible}
+.carta:after{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(120deg,#fff6 0,#fff0 38%,#0003 100%)}
+.portal{position:absolute;left:50%;top:80%;width:300px;height:300px;margin:-150px 0 0 -150px;transform:rotateX(72deg);transform-style:preserve-3d;transition:scale .5s cubic-bezier(.3,1.6,.4,1),opacity .4s}
+.portal i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff407f,#ad73ff,#1f9eff,#70e3ff,#ff407f 82%,#fff);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%,#000 92%,#0000 100%);mask:radial-gradient(closest-side,#0000 70%,#000 74%,#000 92%,#0000 100%);animation:gira 1.5s linear infinite;filter:drop-shadow(0 0 18px #ff407f)}
+.portal i:nth-child(2){inset:34px;animation-duration:1.05s;animation-direction:reverse;transform:translateZ(-34px)}
+.portal i:nth-child(3){inset:66px;animation-duration:.72s}
+.portal b{position:absolute;inset:62px;border-radius:50%;background:radial-gradient(#000 38%,#1a0633 70%,#ff407f55 100%);box-shadow:0 0 70px 22px #ad73ff88}
+.marca{position:absolute;z-index:3;left:0;right:0;top:0;padding:calc(var(--arr) + 44px) 0 46px;text-align:center;transition:opacity .3s;background:linear-gradient(#03050d 72%,#03050d00)}
+.marca b{display:block;font-size:56px;line-height:1;text-shadow:0 0 34px #ad73ffaa}.marca span{display:block;margin-top:8px;color:#c9b8ff;font-size:16px;font-weight:650}
+.hbar{width:190px;height:6px;border-radius:9px;background:#ffffff1f;margin:14px auto 0;overflow:hidden}.hbar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff407f,#70e3ff)}
+.hfin{position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(.6);transition:.5s cubic-bezier(.3,1.5,.4,1);pointer-events:none;text-align:center;padding:30px}
+.hoyo.fin .hfin{opacity:1;transform:none}.hoyo.fin .marca{opacity:0}.hoyo.fin .portal{scale:0;opacity:0}
+.hfin .ok{width:110px;height:110px;border-radius:50%;background:var(--verde);color:var(--fondo);display:grid;place-items:center;font-size:52px;box-shadow:0 0 70px #3df5a6aa;margin-bottom:20px}.hfin .ok svg{stroke-width:3}
+.hfin b{font-size:58px;line-height:1}.hfin span{margin-top:10px;color:#c9d6f0;font-weight:650;font-size:16px}
+.siempre{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--placa)}
+.siempre span{flex:1;font-weight:700;font-size:15.5px}.siempre small{display:block;font-weight:500;color:var(--gris);font-size:13px;margin-top:2px}.siempre svg.i{color:var(--ambar);font-size:20px}
+.siempre u{width:52px;height:32px;border-radius:99px;background:#33456b;position:relative;transition:background .25s;flex:none}.siempre u:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.2,.85,.2,1)}
+.siempre.on u{background:var(--rosa)}.siempre.on u:after{transform:translateX(20px)}
 .zoom{display:flex;gap:2px;height:34px;border-radius:12px;overflow:hidden;background:var(--placa2);margin-bottom:8px}
 .zoom u,.disco .sub u{display:block;height:100%;min-width:2px;flex:0 1 0;transition:opacity .25s}
 .disco .sub{display:flex;gap:1px;height:100%}
@@ -161,6 +184,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
   <div class="disco" id="disco"></div>
   <div class="leyenda" id="leyenda"></div>
   <div id="falta"></div>
+  <div id="siempre"></div>
   <div id="fuerte"></div>
   <div id="parte"></div>
   <div id="apps"></div>
@@ -174,6 +198,8 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 <div class="pie" id="pie"><button class="borrar" id="borrar"></button></div>
 <div class="visor" id="visor"><div class="img"><img id="vimg" alt=""></div><div class="b"><button id="vx" aria-label="Cerrar"></button><div id="vt"></div><button id="vb"></button></div></div>
 <div class="chapa num" id="chapa" role="status"></div>
+<div class="hoyo" id="hoyo" aria-hidden="true"><canvas id="chispas"></canvas><div class="escena" id="escena"><div class="portal" id="portal"><i></i><i></i><i></i><b></b></div><div class="cartas" id="cartas"></div></div>
+  <div class="marca"><b class="num" id="hgb"></b><span id="hn"></span><div class="hbar"><i id="hbar"></i></div></div><div class="hfin" id="hfin"></div></div>
 <div class="velo" id="velo"></div>
 <div class="hoja" id="hoja"></div>
 <div class="permiso" id="permiso"></div>
@@ -204,6 +230,7 @@ const I = {
   brillo: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16v5M16.5 18.5h5"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   estrella: '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>', corazon: '<path d="M12 20s-8-5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z"/>', reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   grande: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', foto: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>', ojo: '<path d="M3 3l18 18M10 6.2A9.6 9.6 0 0 1 12 6c6 0 9.500 6 9.500 6a15 15 0 0 1-3 3.500M6.500 8A14 14 0 0 0 2.500 12s3.500 6 9.500 6c1.300 0 2.500-.3 3.500-.7"/>',
+  rayo: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
   candado: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', ver: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
   apps: '<rect x="3" y="3" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="3" width="7.500" height="7.500" rx="2"/><rect x="3" y="13.500" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="13.500" width="7.500" height="7.500" rx="2"/>', chip: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', der: '<path d="M9 5l7 7-7 7"/>', abrir: '<path d="M14 4h6v6M20 4L11 13M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
@@ -234,7 +261,7 @@ async function buscar(forzar) {
   buscando = false; $('otra').disabled = false;
   const nuevo = j && j !== 'null' ? JSON.parse(j) : null;
   if (nuevo) repartir(nuevo);
-  E = await pide('estado'); await leePC(); pidePC(forzar); pintar();
+  E = await pide('estado'); await leePC(); pidePC(forzar); pintar(); if (SIEMPRE && PEND.length && !hoyo.vivo) purga().then(q => { if (q === 'ya') { pide('estado').then(e => { E = e; pintar(); }); chapa(ic('ok') + 'Papelera vacía'); } });
 }
 function repartir(d) {
   const antes = new Map(), habia = !!D;
@@ -416,7 +443,7 @@ function eligeQuedan() {
 const seVan = () => { const l = []; F.forEach((f, i) => { if (!f.ido && !f.fav && !quedan.has(i)) l.push(i); }); return l.sort((a, b) => F[b].bytes - F[a].bytes); };
 function pintaFuerte() {
   const e = $('fuerte'), n = D ? F.reduce((t, f) => t + !f.ido, 0) : 0; if (n <= 300) { e.innerHTML = ''; quedan = null; return; }
-  quedan = eligeQuedan(); const van = seVan(), b = pesa(van) * escala(), nv = van.filter(i => F[i].video).length;
+  quedan = eligeQuedan(); const van = seVan(); if (!van.length) { e.innerHTML = ''; return; } const b = pesa(van) * escala(), nv = van.filter(i => F[i].video).length;
   e.innerHTML = `<div class="fuerte"><h3>${ic('brillo')}<span>Recorte fuerte</span><b class="num">+${tam(b)}</b></h3>
     <div class="topes">${[300, 500, 1000].filter(x => x < n).map(x => `<button data-t="${x}" class="${x === TOPE ? 'on' : ''}" aria-label="Dejar ${x}">Dejar <b class="num">${x.toLocaleString('es-MX')}</b></button>`).join('')}</div>
     <div class="vs"><i style="flex:${quedan.size}"></i><u style="flex:${van.length}"></u></div>
@@ -482,7 +509,7 @@ function pintar() {
   if (E.permiso === 'falta' || E.permiso === 'no') return pintaPermiso();
   const el = D ? eliminado() : 0;      /* si de golpe hay mucho más libre, es que ya vaciaste Eliminado */
   if (el > 1e8) { if (!elimBase || el > elimBase.b * 1.05) { elimBase = { b: el, libre: E.libre }; guardaElim(); } else if (E.libre - elimBase.libre > elimBase.b * .6) vaciado(); }
-  pintaBarra(); pintaFalta(); pintaFuerte(); pintaParte(); pintaApps(); pintaRecupera();
+  pintaBarra(); pintaFalta(); pintaSiempre(); pintaFuerte(); pintaParte(); pintaApps(); pintaRecupera();
   $('algunas').innerHTML = E.permiso === 'algunas' ? `<button class="aviso" id="ba">${ic('ojo')}<span>Solo veo algunas fotos</span>${ic('ajustes')}</button>` : '';
   if ($('ba')) $('ba').onclick = () => pide('abrir', { a: 'ajustes' });
   if (donde) pintaDetalle(); else if (!viendoQuedan) pie();
@@ -554,17 +581,91 @@ function pie() {
   $('borrar').disabled = borrando || buscando;
 }
 $('borrar').onclick = () => borra(donde ? [...M[donde]] : elegidos(), donde ? [donde] : [...SEL]);
+
+/* ====== Animación: tus fotos vuelan en 3D y el portal se las traga ====== */
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hoyo = {
+  vivo: false, fase: '', cartas: [], fotos: [], t0: 0, meta: 0, va: 0, gb: 0, chis: [],
+  abre(l) {      /* las miniaturas se cargan antes: después de borrar, el iPhone ya no las da */
+    this.vivo = true; this.fase = 'gira'; this.va = 0; this.meta = l.length; this.gb = pesa(l) * escala(); this.listo = null; this.chis = [];
+    const paso = Math.max(1, Math.floor(l.length / 36)); this.fotos = l.filter((_, i) => i % paso === 0).slice(0, 36).map(i => { const im = new Image(); im.src = url(F[i], 200); return im; });
+    const C = $('cartas'); C.textContent = ''; const n = Math.min(quieto ? 5 : 22, Math.max(4, l.length));
+    this.cartas = Array.from({ length: n }, (_, k) => { const d = document.createElement('div'); d.className = 'carta'; C.append(d); const c = { d, k, a: k / n * Math.PI * 2 * 2, y: (k / n - .5) * 250, p: -1, z: Math.random() * 6, f: k }; this.viste(c); return c; });
+    const h = $('hoyo'), cv = $('chispas'), q = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * q; cv.height = innerHeight * q; this.cx = cv.getContext('2d'); this.cx.setTransform(q, 0, 0, q, 0, 0);
+    h.className = 'hoyo on'; requestAnimationFrame(() => h.classList.add('ve')); $('hfin').innerHTML = ''; this.pon('Confirma para borrar'); this.t0 = this.ult = performance.now(); requestAnimationFrame(t => this.cuadro(t));
+  },
+  viste(c) { const im = this.fotos[c.f % Math.max(1, this.fotos.length)]; if (im) c.d.style.backgroundImage = `url("${im.src}")`; },
+  pon(t) { $('hgb').textContent = tam(this.gb * (this.meta ? this.va / this.meta : 0)); $('hn').textContent = t || Math.round(this.va).toLocaleString('es-MX') + ' de ' + this.meta.toLocaleString('es-MX'); $('hbar').style.width = (this.meta ? this.va / this.meta * 100 : 0) + '%'; },
+  traga() { this.fase = 'traga'; this.t1 = performance.now(); this.dura = Math.min(7000, 2600 + this.meta * 1.2); this.cartas.forEach((c, i) => { c.p = -i * .11; }); return new Promise(r => { this.listo = r; }); },
+  /* con la PC vaciando la papelera, el contador es el de verdad */
+  real(ya, de) { this.rea = de ? ya / de : 1; },
+  cuadro(t) {
+    if (!this.vivo) return; const dt = Math.min(.05, (t - this.ult) / 1000); this.ult = t; const s = (t - this.t0) / 1000, H = innerHeight, W = innerWidth, abajo = H * .36;
+    let vivas = 0; const tope = this.rea === undefined ? 1 : Math.max(.04, this.rea);
+    if (this.fase === 'traga') { const f = Math.min(1, (t - this.t1) / this.dura), g = f * f * (3 - 2 * f); this.va = Math.max(this.va, this.meta * Math.min(g, tope)); this.pon(this.rea === undefined ? '' : 'Para siempre · ' + Math.round(this.va).toLocaleString('es-MX') + ' de ' + this.meta.toLocaleString('es-MX')); }
+    const queda = this.fase === 'traga' ? 1 - this.va / this.meta : 1;
+    for (const c of this.cartas) {
+      if (this.fase === 'fin') { c.d.style.opacity = 0; continue; }
+      const ang = c.a + s * .75, R = 158 + 14 * Math.sin(s * 1.3 + c.z); let x = Math.sin(ang) * R, z = Math.cos(ang) * R - 60, y = c.y + 12 * Math.sin(s * 1.7 + c.z) - 10, ry = ang * 57.3, rx = 8 * Math.sin(s + c.z), rz = 6 * Math.cos(s * .8 + c.z), e = Math.min(1, s * 1.6 - c.k * .03), o = Math.max(0, e);
+      if (this.fase === 'traga') {
+        c.p += dt * (quieto ? .7 : 1.15);
+        if (c.p >= 1) { this.chispa(W / 2, H * .8); if (queda > .03) { c.p = -.05 - Math.random() * .25; c.f += this.cartas.length; c.a = Math.random() * 6.28; c.y = -150 - Math.random() * 60; this.viste(c); c.nueva = t; } else { c.p = 9; } }
+        if (c.p > 1.5) { c.d.style.opacity = 0; continue; }
+        vivas++; const p = Math.max(0, c.p), q = p * p, g = 1 - q, v = ang + q * 7; x = Math.sin(v) * R * g; z = (Math.cos(v) * R - 60) * g + 30 * q; y = y * (1 - p) + (abajo + 14) * Math.pow(p, 1.7); ry = v * 57.3; rx += p * 90; rz += p * 260; e = Math.max(.06, 1 - .93 * Math.pow(p, 2.2));
+        o = p > .93 ? (1 - p) / .07 : c.nueva ? Math.min(1, (t - c.nueva) / 260) : 1;
+      }
+      c.d.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateY(${ry.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) scale(${Math.max(.02, e).toFixed(3)})`; c.d.style.opacity = o;
+    }
+    const X = this.cx; X.clearRect(0, 0, W, H); X.globalCompositeOperation = 'lighter';
+    if (!quieto && this.chis.length < 130 && this.fase) { const a = Math.random() * 6.28, d = 120 + Math.random() * 130; this.chis.push({ a, d, v: .5 + Math.random(), k: 0, c: ['#ff407f', '#ad73ff', '#70e3ff'][Math.random() * 3 | 0], w: 1 + Math.random() * 2 }); }
+    this.chis = this.chis.filter(q => {
+      if (q.k) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 520 * dt; q.l -= dt * 1.5; if (q.l <= 0) return false; X.globalAlpha = q.l; X.fillStyle = q.c; X.beginPath(); X.arc(q.x, q.y, q.w * q.l + .4, 0, 7); X.fill(); return true; }
+      q.d -= dt * 90 * q.v; q.a += dt * (2 + 160 / Math.max(30, q.d)); if (q.d < 12) return false; X.globalAlpha = Math.min(1, q.d / 90) * .8; X.fillStyle = q.c; X.beginPath(); X.arc(W / 2 + Math.cos(q.a) * q.d, H * .8 + Math.sin(q.a) * q.d * .33, q.w, 0, 7); X.fill(); return true;
+    }); X.globalAlpha = 1;
+    if (this.fase === 'traga' && this.va >= this.meta * .999 && !vivas) { this.va = this.meta; const r = this.listo; this.fase = 'fin'; this.listo = null; if (r) r(); }
+    requestAnimationFrame(q => this.cuadro(q));
+  },
+  chispa(x, y) { if (quieto) return; if (Math.random() < .5) vibra(); for (let i = 0; i < 12; i++) { const a = -Math.PI * Math.random(), v = 120 + Math.random() * 260; this.chis.push({ k: 1, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: ['#ff407f', '#fff', '#70e3ff', '#ad73ff'][i % 4], w: 2 + Math.random() * 2 }); } },
+  async cierra(txt) { this.fase = 'fin'; this.pon(); $('hfin').innerHTML = `<div class="ok">${ic('ok')}</div><b class="num">+${tam(this.gb)}</b><span>${txt}</span>`; $('hoyo').classList.add('fin'); vibra('exito'); for (let i = 0; i < 5; i++) this.chispa(innerWidth / 2, innerHeight * .46); await new Promise(r => setTimeout(r, 1900)); this.quita(); },
+  quita() { $('hoyo').classList.remove('ve'); this.rea = undefined; setTimeout(() => { this.vivo = false; $('hoyo').className = 'hoyo'; $('cartas').textContent = ''; this.cartas = []; this.fotos = []; }, 360); }
+};
+
+/* ====== Para siempre: iOS no deja que una app se salte la papelera, pero tu PC sí puede vaciar lo que acabas de borrar ====== */
+let SIEMPRE = true, PEND = [], purgando = null;      /* PEND: [id, [archivos], bytes] de lo borrado que sigue en Eliminado */
+const puedeSiempre = () => E.base >= 3;
+const guardaPend = () => pide('apunta', { n: 'pendiente.json', v: JSON.stringify(PEND) }).catch(() => false);
+function pintaSiempre() {
+  const e = $('siempre'); if (!D || !puedeSiempre()) { e.innerHTML = ''; return; }
+  e.innerHTML = `<button class="siempre${SIEMPRE ? ' on' : ''}" id="bs" role="switch" aria-checked="${SIEMPRE}" aria-label="Borrar para siempre">${ic('rayo')}<span>Borrar para siempre<small>${SIEMPRE ? 'Sin papelera. No se pueden recuperar.' : 'Se quedan 30 días en Eliminado.'}</small></span><u></u></button>`;
+  $('bs').onclick = () => { SIEMPRE = !SIEMPRE; vibra('fuerte'); pide('guardar', { k: 'siempre', v: SIEMPRE ? '1' : '0' }).catch(() => 0); pintaSiempre(); };
+}
+/* Le pide a la PC quitar justo esos archivos. Si recuperaste alguna foto desde Eliminado, esa ya no va */
+async function purga(avisa) {
+  if (!puedeSiempre() || !PEND.length || purgando) return 'nada';
+  const vivas = new Set(F.filter(f => !f.ido).map(f => f.id)); PEND = PEND.filter(x => !vivas.has(x[0])); if (!PEND.length) { guardaPend(); return 'nada'; }
+  const lote = PEND.slice(0, 6000), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); purgando = id; latido();
+  const ok = await pide('apunta', { n: 'purga.json', v: JSON.stringify({ id, t: Math.round(ahora()), rutas: lote.flatMap(x => x[1]) }) }).catch(() => false); if (!ok) { purgando = null; return 'lleno'; }
+  let ult = ahora(), visto_ = -1;
+  while (true) {
+    await new Promise(r => setTimeout(r, 900)); let d = null; try { d = JSON.parse(await pide('archivo', { n: 'purgado.json' }) || 'null'); } catch (e) {}
+    if (d && d.id === id) { if (d.ya !== visto_) { visto_ = d.ya; ult = ahora(); } if (avisa) avisa(d.ya, d.de); if (d.fin && (d.e || d.mal > d.ya)) { purgando = null; return 'mal'; } if (d.fin) { purgando = null; const q = new Set(lote.map(x => x[0])); PEND = PEND.filter(x => !q.has(x[0])); guardaPend(); const b = lote.reduce((t, x) => t + x[2], 0); let r = b; for (const x of ELIM) { const y = Math.min(r, x.b); x.b -= y; r -= y; } ELIM = ELIM.filter(x => x.b > 1e5); elimBase = null; guardaElim(); return PEND.length ? purga(avisa) : 'ya'; } }
+    if (ahora() - ult > (visto_ < 0 ? (E.prueba ? 8 : 100) : 60)) { purgando = null; pide('apunta', { n: 'purga.json', v: 'null' }).catch(() => 0); return 'sinpc'; }
+  }
+}
+
 /* Borra de un jalón. iOS siempre pregunta una vez: eso no se puede quitar */
 async function borra(l, grupos) {
   if (!l.length || borrando || buscando) return;
-  const b = pesa(l) * escala(); borrando = true; pie(); vibra('fuerte');
+  const b = pesa(l) * escala(), peso = new Map(l.map(i => [F[i].id, F[i].bytes * escala()])), fijo = SIEMPRE && puedeSiempre(); borrando = true; pie(); vibra('fuerte'); hoyo.abre(l);
   let r; try { r = await pide('borrar', { ids: l.map(i => F[i].id) }); } catch (e) { r = { ok: false, error: String(e) }; }
-  borrando = false;
   if (r && r.ok) {
-    vibra('exito'); quitar(new Set(l)); for (const g of grupos) SEL.delete(g); ELIM.push({ t: ahora(), b }); elimBase = null; guardaElim();
-    E = await pide('estado'); pidePC(true); pintar(); chapa(`${ic('ok')}${tam(b)} a Eliminado`);
+    const fin = hoyo.traga(); quitar(new Set(l)); for (const g of grupos) SEL.delete(g); ELIM.push({ t: ahora(), b }); elimBase = null; guardaElim();
+    let q = '';
+    if (fijo && Array.isArray(r.rutas) && r.rutas.length) { for (const x of r.rutas) PEND.push([x[0], x[1], peso.get(x[0]) || 0]); guardaPend(); hoyo.real(0, 1); q = await purga((ya, de) => hoyo.real(ya, de)); hoyo.real(1, 1); }
+    await fin; borrando = false; E = await pide('estado'); pidePC(true);
+    await hoyo.cierra(q === 'ya' ? 'Para siempre' : q === 'sinpc' ? 'En Eliminado. Tu PC lo vacía cuando esté prendida' : 'Ahora vacía Eliminado'); pintar();
   } else {
-    pie(); if (!donde) { pintaRecupera(); pintaFuerte(); }
+    borrando = false; hoyo.quita(); pie(); if (!donde) { pintaRecupera(); pintaFuerte(); }
     if (r && !r.cancelado) {
       const top = [...l].sort((x, y) => F[y].bytes - F[x].bytes).slice(0, l.length > 60 ? 50 : l.length > 10 ? 10 : 0);
       hoja(`<p style="color:#fff;font-weight:700;font-size:19px">iOS no dejó borrar ${l.length.toLocaleString('es-MX')} de golpe</p><p>${E.libre < 5e8 ? 'Tu iPhone está lleno y no tiene ni para eso.' : ''} ${top.length ? 'Empieza por las más pesadas:' : ''}<br><small>${esc(r.error || '')}</small></p>${top.length ? `<button class="azul" id="pocas" style="background:var(--rosa)">${ic('basura')}Borrar las ${top.length} más pesadas · ${tam(pesa(top) * escala())}</button>` : ''}<button class="mini" onclick="hoja()">Cerrar</button>`);
@@ -600,7 +701,7 @@ addEventListener('touchend', e => {
 $('atras').innerHTML = ic('atras'); $('otra').innerHTML = ic('otra');
 $('atras').onclick = salir; $('otra').onclick = () => { vibra('fuerte'); buscar(true); };
 /* mientras eliges, borras o buscas, una versión nueva espera a que termines */
-window.__ocupada = () => !!donde || viendoQuedan || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || !!quitando || $('hoja').classList.contains('on');
+window.__ocupada = () => !!donde || viendoQuedan || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || hoyo.vivo || !!purgando || !!quitando || $('hoja').classList.contains('on');
 window.__e = (q, d) => {
   if (q === 'avance' && buscando) avance(d.a, d.t);
   if (q === 'volver') pide('estado').then(e => { E = e; const ve = e.permiso === 'todo' || e.permiso === 'algunas'; pintar(); latido(); leePC(); if (D) pidePC(); if (ve && (d.cambio || !D) && !borrando && !$('hoja').classList.contains('on')) buscar(); });
@@ -608,7 +709,7 @@ window.__e = (q, d) => {
 (async () => {
   E = await pide('estado');
   try { const j = JSON.parse(await pide('leer', { k: 'elim' }) || 'null'); if (j) { ELIM = j.l || []; vacio = j.vacio || 0; elimBase = j.base || null; } } catch (e) {}
-  try { const t = +(await pide('leer', { k: 'tope' })); if (t) TOPE = t; } catch (e) {}
+  try { const t = +(await pide('leer', { k: 'tope' })); if (t) TOPE = t; SIEMPRE = (await pide('leer', { k: 'siempre' })) !== '0'; if (E.base >= 3) PEND = JSON.parse(await pide('archivo', { n: 'pendiente.json' }) || '[]') || []; } catch (e) {}
   pintar(); await pide('lista'); latido(); leePC();
   if (E.permiso === 'todo' || E.permiso === 'algunas') buscar();
 })();

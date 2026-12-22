@@ -81,7 +81,8 @@ final class Pruebas: XCTestCase {
         XCTAssertTrue(b.waitForExistence(timeout: 5), "botón de borrar")
         acerca(b, app); b.tap(); sleep(2); foto("4-confirmar")
         XCTAssertTrue(aviso(["Delete", "Eliminar"], app), "confirmación del sistema")
-        XCTAssertTrue(hay(app, "Abrir Fotos").waitForExistence(timeout: 20), "aviso de liberado")
+        for k in 0..<4 { usleep(900_000); foto("4b-animacion\(k)") }
+        XCTAssertTrue(hay(app, "Abrir Fotos").waitForExistence(timeout: 60), "aviso de liberado")
         sleep(1); foto("5-listo")
         app.terminate(); app.launch()
         XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "segunda búsqueda")
