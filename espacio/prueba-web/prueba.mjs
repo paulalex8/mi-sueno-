@@ -28,7 +28,7 @@ async function recorre(BASE, PER) {
       if (m.q === 'leer') return window.__f[m.k] || null;
       if (m.q === 'guardar') { window.__f[m.k] = m.v; return true; }
       if (m.q === 'abrir') { window.__ab = m.a; return true; }
-      if (m.q === 'borrar') { window.__borradas = m.ids; if (window.__cancela) return { ok: false, cancelado: true }; return { ok: true, n: m.ids.length }; }
+      if (m.q === 'borrar') { window.__borradas = m.ids; if (window.__cancela) return { ok: false, cancelado: true }; if (window.__falla) return { ok: false, error: 'PHPhotosErrorDomain 3305' }; return { ok: true, n: m.ids.length }; }
       return true;
     } } } };
     const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
@@ -68,6 +68,14 @@ async function recorre(BASE, PER) {
     const d = await val(async () => { ELIM = []; __pc = { ...__pc, t: Date.now() / 1e3 + 5, dcim: suma(() => true) + 6.1e9 }; await leePC(); const a = partes().elim / 1e9; __pc = { ...__pc, t: Date.now() / 1e3 + 6, dcim: suma(() => true) * .5 }; await leePC(); return [a, partes().elim, escala()]; });
     ok('Eliminado según la PC y fotos en iCloud', Math.abs(d[0] - 6.1) < .01 && d[1] === 0 && Math.abs(d[2] - .5) < .01, d);
   }
+  // recorte fuerte
+  await val(() => { hoja(); SEL.clear(); __cancela = false; }); await p.evaluate(() => scrollTo(0, 0));
+  const antes = await val(() => F.filter(f => !f.ido).length), fav2 = await val(() => F.filter(f => f.fav && !f.ido).map(f => f.id));
+  await p.click('[data-t="300"]'); await p.waitForTimeout(300); await (await p.$('#fuerte')).scrollIntoViewIfNeeded(); await foto('10-fuerte'); let fz = await val(() => ({ q: [...quedan].map(i => ({ id: F[i].id, v: F[i].video, b: F[i].bytes, t: F[i].t, c: F[i].marcas & 4 })), van: seVan().length }));
+  ok('deja máximo 300', fz.q.length <= 300 && fz.q.length >= 290 && fz.q.length + fz.van === antes, [fz.q.length, fz.van, antes]); ok('no se queda ningún video pesado', !fz.q.some(x => x.v && x.b >= 25e6 && !fav2.includes(x.id))); ok('las favoritas se quedan', fav2.every(i => fz.q.some(x => x.id === i))); ok('prefiere fotos a capturas', fz.q.filter(x => x.c && !fav2.includes(x.id)).length === 0);
+  ok('repartidas en el tiempo', new Set(fz.q.map(x => Math.floor(x.t / 86400 / 30))).size > 20, new Set(fz.q.map(x => Math.floor(x.t / 86400 / 30))).size);
+  await p.click('#fq'); await p.waitForTimeout(400); await foto('11-quedan'); ok('se pueden ver las que se quedan', (await p.$$('#lista .f')).length === fz.q.length && (await p.innerText('#titulo')).startsWith('Se quedan')); const qt = await val(() => { const d = [...document.querySelectorAll('#lista .f')].findIndex(x => !x.innerText.includes('♥')); const i = [...quedan].sort((a, b) => F[b].t - F[a].t)[d]; return [d, F[i].id]; }); await p.click(`#lista .f >> nth=${qt[0]}`); await p.click('#atras'); await p.waitForTimeout(300); ok('y sacar una a mano', await val(id => !([...quedan].some(i => F[i].id === id)), qt[1])); ok('vuelve al inicio', (await p.innerText('#titulo')) !== '' && !(await val(() => viendoQuedan)));
+  await val(() => { window.__falla = true; }); await p.click('#fg'); await p.waitForTimeout(500); await foto('12-lleno'); ok('si iOS no puede con todas, ofrece las más pesadas', /50 más pesadas/.test(await p.innerText('#hoja'))); await val(() => { window.__falla = false; }); await p.click('#pocas'); await p.waitForTimeout(700); q = await val(() => __borradas); ok('y borra esas 50', q.length === 50); await p.click('#fg'); await p.waitForTimeout(900); q = await val(() => __borradas); const quedaron = await val(() => F.filter(f => !f.ido).length); ok('recorta de un jalón', quedaron <= 300 && !q.some(i => fav2.includes(i)), quedaron); ok('ya no estorba al terminar', !(await p.innerText('#fuerte'))); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200); await foto('13-listo');
   ok('sin errores', !errs.length, errs); await c.close();
 }
 await recorre(2, 'falta'); await recorre(1, 'todo'); await nav.close();

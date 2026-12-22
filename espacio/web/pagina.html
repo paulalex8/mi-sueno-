@@ -71,6 +71,13 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .falta{background:linear-gradient(160deg,#3a1029,#1b0d22);border:2px solid var(--rosa);border-radius:22px;padding:16px;margin-top:12px}
 .falta h3{display:flex;align-items:center;gap:9px;margin:0;font-size:16px;color:#ff9dbb}.falta h3 span{flex:1}.falta h3 b{font-size:26px;color:#fff}
 .falta p{margin:8px 0 14px;color:#d9b8c8;font-size:14px}.falta .pasos{margin-bottom:14px;text-align:center}
+.fuerte{background:var(--placa);border-radius:22px;padding:16px;margin-top:12px}
+.fuerte h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:16px}.fuerte h3 span{flex:1}.fuerte h3 b{font-size:24px;color:var(--verde)}
+.topes{display:flex;gap:6px;background:var(--placa2);border-radius:16px;padding:5px;margin-bottom:14px}
+.topes button{flex:1;text-align:center;padding:11px 0;border-radius:12px;font-size:14px;color:var(--gris);font-weight:600}.topes button b{font-size:17px}.topes .on{background:var(--azul);color:#fff}
+.vs{display:flex;gap:3px;height:14px;border-radius:9px;overflow:hidden}.vs i{background:var(--verde);min-width:8px}.vs u{background:var(--rosa)}
+.vsn{display:flex;justify-content:space-between;margin:9px 0 14px;font-size:14px;color:var(--gris);font-weight:600}.vsn span{display:flex;gap:5px;align-items:center}.vsn b{color:#fff}.vsn svg{color:var(--verde);width:15px;height:15px;fill:currentColor}
+.pil{display:inline-flex;gap:9px;align-items:center;padding:10px 18px;border-radius:99px;font-weight:650;background:#70e3ff1f;color:var(--cian)}.pil.ok{background:#3df5a61f;color:var(--verde)}
 .zoom{display:flex;gap:2px;height:34px;border-radius:12px;overflow:hidden;background:var(--placa2);margin-bottom:8px}
 .zoom u,.disco .sub u{display:block;height:100%;min-width:2px;flex:0 1 0;transition:opacity .25s}
 .disco .sub{display:flex;gap:1px;height:100%}
@@ -154,6 +161,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
   <div class="disco" id="disco"></div>
   <div class="leyenda" id="leyenda"></div>
   <div id="falta"></div>
+  <div id="fuerte"></div>
   <div id="parte"></div>
   <div id="apps"></div>
   <div class="estado" id="estado"></div>
@@ -302,7 +310,7 @@ function numero(v) {
   if (Math.abs(de - v) < 1e6) { e.textContent = tam(v); return; }
   const t0 = performance.now(); const f = t => { const x = Math.min(1, (t - t0) / 600), y = 1 - Math.pow(1 - x, 3); e.textContent = tam(de + (v - de) * y); if (x < 1) cuenta = requestAnimationFrame(f); }; cuenta = requestAnimationFrame(f);
 }
-const arriba = () => { if (!donde && visto !== null) $('titulo').textContent = scrollY > 40 ? tam(visto) + ' libres' : 'Mi espacio'; };
+const arriba = () => { if (!donde && !viendoQuedan && visto !== null) $('titulo').textContent = scrollY > 40 ? tam(visto) + ' libres' : 'Mi espacio'; };
 addEventListener('scroll', arriba, { passive: true });
 function pintaBarra() {
   const p = partes(), d = $('disco'), l = $('leyenda');
@@ -385,6 +393,48 @@ async function miraQuitado() {
 const latido = () => { if (E.base >= 2 && !document.hidden) pide('apunta', { n: 'vivo.txt', v: String(Math.round(ahora())) }).catch(() => 0); };
 setInterval(latido, 25000); setInterval(() => { if (!document.hidden) miraQuitado(); }, 2500);
 
+/* ====== Recorte fuerte: dejar solo unas cuantas ====== */
+let TOPE = 500, quedan = null, viendoQuedan = false;
+const FUERA = new Set(), DENTRO = new Set();      /* las que tú cambias a mano en "Ver las que se quedan" (por id) */
+/* Se quedan: tus favoritas siempre; luego las mejores, repartidas por días para no quedarte con 20 del mismo momento.
+   Los videos pesados se van; de los ligeros caben hasta 1 de cada 10 lugares */
+function eligeQuedan() {
+  const malas = new Set(); for (const id of ['repetidas', 'parecidas']) for (const i of sobran(clase(id))) malas.add(i);
+  const alb = new Set(); for (const [t, l] of D.albumes) if (!APPS.some(a => t.toLowerCase().includes(a)) && t.toLowerCase() !== 'x') for (const i of l) alb.add(i);
+  const q = new Set(), fot = [], vid = [], hoy = ahora();
+  F.forEach((f, i) => {
+    if (f.ido) return; if (f.fav || DENTRO.has(f.id)) { q.add(i); return; } if (FUERA.has(f.id)) return;
+    if (f.video) { if (!grabacion(f) && f.bytes < (E.prueba ? 5e4 : VIDEO_PESADO)) vid.push(i); return; }
+    let p = Math.min(3, Math.max(0, f.nitidez) / 10) + (f.ed ? 4 : 0) + (alb.has(i) ? 3 : 0) + 2 * Math.exp(-(hoy - f.t) / (365 * 86400));
+    if (malas.has(i)) p -= 30; if (f.marcas & 4) p -= 12; if (f.deApp) p -= 6; if (f.nitidez >= 0 && f.nitidez < 5) p -= 10; fot.push([p, i]);
+  });
+  fot.sort((a, b) => b[0] - a[0]); const dia = new Map(); for (const x of fot) { const d = Math.floor(F[x[1]].t / 86400), n = dia.get(d) || 0; dia.set(d, n + 1); x[0] -= n * 1.5; } fot.sort((a, b) => b[0] - a[0]);
+  vid.sort((a, b) => F[b].t - F[a].t); for (const i of vid.slice(0, Math.max(0, Math.min(Math.round(TOPE / 10), TOPE - q.size)))) q.add(i);
+  for (const x of fot) { if (q.size >= TOPE) break; q.add(x[1]); }
+  return q;
+}
+const seVan = () => { const l = []; F.forEach((f, i) => { if (!f.ido && !f.fav && !quedan.has(i)) l.push(i); }); return l.sort((a, b) => F[b].bytes - F[a].bytes); };
+function pintaFuerte() {
+  const e = $('fuerte'), n = D ? F.reduce((t, f) => t + !f.ido, 0) : 0; if (n <= 300) { e.innerHTML = ''; quedan = null; return; }
+  quedan = eligeQuedan(); const van = seVan(), b = pesa(van) * escala(), nv = van.filter(i => F[i].video).length;
+  e.innerHTML = `<div class="fuerte"><h3>${ic('brillo')}<span>Recorte fuerte</span><b class="num">+${tam(b)}</b></h3>
+    <div class="topes">${[300, 500, 1000].filter(x => x < n).map(x => `<button data-t="${x}" class="${x === TOPE ? 'on' : ''}" aria-label="Dejar ${x}">Dejar <b class="num">${x.toLocaleString('es-MX')}</b></button>`).join('')}</div>
+    <div class="vs"><i style="flex:${quedan.size}"></i><u style="flex:${van.length}"></u></div>
+    <div class="vsn"><span>${ic('estrella')}Se quedan <b class="num">${quedan.size.toLocaleString('es-MX')}</b></span><span>Se van <b class="num">${van.length.toLocaleString('es-MX')}</b>${nv ? ` <small>(${nv.toLocaleString('es-MX')} videos)</small>` : ''}</span></div>
+    <button class="borrar" id="fg" aria-label="Recortar a ${TOPE}"${borrando || buscando ? ' disabled' : ''}>${ic('basura')}<span>Recortar</span><span class="num" style="flex:none">${tam(b)}</span></button><button class="mini" id="fq">${ic('ver')}Ver las que se quedan</button></div>`;
+  e.querySelectorAll('[data-t]').forEach(x => { x.onclick = () => { TOPE = +x.dataset.t; vibra(); pide('guardar', { k: 'tope', v: String(TOPE) }).catch(() => 0); pintaFuerte(); }; });
+  $('fg').onclick = () => borra(seVan(), CLASES.map(c => c.id)); $('fq').onclick = verQuedan;
+}
+function verQuedan() {
+  viendoQuedan = true; subir = scrollY; $('inicio').classList.remove('on'); $('detalle').classList.add('on'); scrollTo(0, 0); vibra(); arriba();
+  $('atras').hidden = false; $('hueco').hidden = true; $('pie').classList.remove('on'); $('filtros').innerHTML = '<span style="color:var(--gris);font-size:14px">Toca una para que no se quede</span>';
+  const L = $('lista'), l = [...quedan].sort((a, b) => F[b].t - F[a].t); L.dataset.de = ''; L.className = 'r'; L.textContent = ''; const tit = () => { $('titulo').textContent = 'Se quedan ' + l.filter(i => !FUERA.has(F[i].id)).length.toLocaleString('es-MX'); }; tit();
+  for (const i of l) {
+    const f = F[i], d = document.createElement('div'); d.className = 'f'; d.innerHTML = `<img alt="" loading="lazy"><div class="m" role="button">${ic('basura')}</div><div class="k num">${f.fav ? '♥ ' : ''}${tam(f.bytes)}</div>`; const im = d.firstChild; im.onload = () => im.classList.add('ya'); im.src = url(f, 300);
+    d.onclick = () => { if (f.fav) return vibra('aviso'); const x = FUERA.has(f.id); x ? (FUERA.delete(f.id), DENTRO.add(f.id)) : (FUERA.add(f.id), DENTRO.delete(f.id)); d.classList.toggle('si', !x); vibra(); tit(); }; L.append(d);
+  }
+}
+
 /* ====== Cuánto recuperas ====== */
 function filas() {
   const p = partes(), k = p.k, l = [];
@@ -432,10 +482,10 @@ function pintar() {
   if (E.permiso === 'falta' || E.permiso === 'no') return pintaPermiso();
   const el = D ? eliminado() : 0;      /* si de golpe hay mucho más libre, es que ya vaciaste Eliminado */
   if (el > 1e8) { if (!elimBase || el > elimBase.b * 1.05) { elimBase = { b: el, libre: E.libre }; guardaElim(); } else if (E.libre - elimBase.libre > elimBase.b * .6) vaciado(); }
-  pintaBarra(); pintaFalta(); pintaParte(); pintaApps(); pintaRecupera();
+  pintaBarra(); pintaFalta(); pintaFuerte(); pintaParte(); pintaApps(); pintaRecupera();
   $('algunas').innerHTML = E.permiso === 'algunas' ? `<button class="aviso" id="ba">${ic('ojo')}<span>Solo veo algunas fotos</span>${ic('ajustes')}</button>` : '';
   if ($('ba')) $('ba').onclick = () => pide('abrir', { a: 'ajustes' });
-  if (donde) pintaDetalle(); else pie();
+  if (donde) pintaDetalle(); else if (!viendoQuedan) pie();
 }
 function pintaPermiso() {
   const no = E.permiso === 'no';
@@ -446,7 +496,7 @@ function pintaPermiso() {
 /* ====== Detalle ====== */
 let subir = 0, puestas = 0;
 function entrar(id) { subir = scrollY; donde = id; puestas = 0; $('inicio').classList.remove('on'); $('detalle').classList.add('on'); scrollTo(0, 0); $('lista').textContent = ''; vibra(); pintaDetalle(); }
-function salir() { donde = null; $('detalle').classList.remove('on'); $('inicio').classList.add('on'); pintar(); scrollTo(0, subir); }
+function salir() { donde = null; viendoQuedan = false; $('detalle').classList.remove('on'); $('inicio').classList.add('on'); pintar(); scrollTo(0, subir); }
 function filtrosDe(c) {
   const l = C[c.id].flat();
   if (c.grupos) return [['Dejar solo la mejor', 'estrella', sobran(c).filter(i => !F[i].fav)]];
@@ -473,7 +523,7 @@ function pintaDetalle() {
   L.querySelectorAll('.f').forEach(marca); pie();
 }
 function mas() {
-  if (!donde) return; const c = clase(donde), L = $('lista');
+  if (!donde || viendoQuedan) return; const c = clase(donde), L = $('lista');
   if (c.grupos) { for (const g of C[c.id].slice(puestas, puestas + 25)) { const d = document.createElement('div'); d.className = 'g'; g.forEach((i, k) => d.append(celda(i, !k, 340))); L.append(d); } puestas += 25; }
   else { const l = C[c.id][0] || []; for (const i of l.slice(puestas, puestas + 90)) L.append(celda(i, false, 300)); puestas += 90; }
 }
@@ -513,11 +563,18 @@ async function borra(l, grupos) {
   if (r && r.ok) {
     vibra('exito'); quitar(new Set(l)); for (const g of grupos) SEL.delete(g); ELIM.push({ t: ahora(), b }); elimBase = null; guardaElim();
     E = await pide('estado'); pidePC(true); pintar(); chapa(`${ic('ok')}${tam(b)} a Eliminado`);
-  } else { pie(); if (!donde) pintaRecupera(); if (r && !r.cancelado) hoja(`<p style="color:#fff;font-weight:650">No se pudo borrar</p><p>${esc(r.error || '')}</p><button class="azul" onclick="hoja()">OK</button>`); }
+  } else {
+    pie(); if (!donde) { pintaRecupera(); pintaFuerte(); }
+    if (r && !r.cancelado) {
+      const top = [...l].sort((x, y) => F[y].bytes - F[x].bytes).slice(0, l.length > 60 ? 50 : l.length > 10 ? 10 : 0);
+      hoja(`<p style="color:#fff;font-weight:700;font-size:19px">iOS no dejó borrar ${l.length.toLocaleString('es-MX')} de golpe</p><p>${E.libre < 5e8 ? 'Tu iPhone está lleno y no tiene ni para eso.' : ''} ${top.length ? 'Empieza por las más pesadas:' : ''}<br><small>${esc(r.error || '')}</small></p>${top.length ? `<button class="azul" id="pocas" style="background:var(--rosa)">${ic('basura')}Borrar las ${top.length} más pesadas · ${tam(pesa(top) * escala())}</button>` : ''}<button class="mini" onclick="hoja()">Cerrar</button>`);
+      if ($('pocas')) $('pocas').onclick = () => { hoja(); borra(top, []); };
+    }
+  }
 }
 let quita = 0;
 function chapa(h) { const c = $('chapa'); c.innerHTML = h; c.setAttribute('aria-label', 'Borrado, ' + c.textContent); c.classList.add('on'); clearTimeout(quita); quita = setTimeout(() => c.classList.remove('on'), 3200); }
-function hoja(h) { const si = !!h; if (si) $('hoja').innerHTML = h; $('hoja').classList.toggle('on', si); $('velo').classList.toggle('on', si); }
+function hoja(h) { const si = !!h; if (si) $('chapa').classList.remove('on'); if (si) $('hoja').innerHTML = h; $('hoja').classList.toggle('on', si); $('velo').classList.toggle('on', si); }
 $('velo').onclick = () => hoja();
 
 /* ====== Ver en grande ====== */
@@ -536,14 +593,14 @@ addEventListener('touchend', e => {
   if (tx === null) return; const dx = e.changedTouches[0].clientX - tx, dy = Math.abs(e.changedTouches[0].clientY - ty), x0 = tx; tx = null;
   if (dy > 60 || Math.abs(dx) < 60) return;
   if (viendo !== null) { const l = C[donde].flat().filter(i => !F[i].video), k = l.indexOf(viendo) + (dx < 0 ? 1 : -1); if (l[k] !== undefined) visor(l[k]); }
-  else if (donde && x0 < 28 && dx > 70) salir();
+  else if ((donde || viendoQuedan) && x0 < 28 && dx > 70) salir();
 }, { passive: true });
 
 /* ====== Arranque ====== */
 $('atras').innerHTML = ic('atras'); $('otra').innerHTML = ic('otra');
 $('atras').onclick = salir; $('otra').onclick = () => { vibra('fuerte'); buscar(true); };
 /* mientras eliges, borras o buscas, una versión nueva espera a que termines */
-window.__ocupada = () => !!donde || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || !!quitando || $('hoja').classList.contains('on');
+window.__ocupada = () => !!donde || viendoQuedan || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || !!quitando || $('hoja').classList.contains('on');
 window.__e = (q, d) => {
   if (q === 'avance' && buscando) avance(d.a, d.t);
   if (q === 'volver') pide('estado').then(e => { E = e; const ve = e.permiso === 'todo' || e.permiso === 'algunas'; pintar(); latido(); leePC(); if (D) pidePC(); if (ve && (d.cambio || !D) && !borrando && !$('hoja').classList.contains('on')) buscar(); });
@@ -551,6 +608,7 @@ window.__e = (q, d) => {
 (async () => {
   E = await pide('estado');
   try { const j = JSON.parse(await pide('leer', { k: 'elim' }) || 'null'); if (j) { ELIM = j.l || []; vacio = j.vacio || 0; elimBase = j.base || null; } } catch (e) {}
+  try { const t = +(await pide('leer', { k: 'tope' })); if (t) TOPE = t; } catch (e) {}
   pintar(); await pide('lista'); latido(); leePC();
   if (E.permiso === 'todo' || E.permiso === 'algunas') buscar();
 })();
