@@ -7,6 +7,7 @@
 //   N.estado()                         {app, build, envioNativo, errores, bitacora}
 //   N.enviar(json, fn)                 manda a tu PC por el canal en vivo cifrado: {"clave": [ms, "valor"]}
 //   N.http(metodo, url, cuerpo, fn)    pide algo a internet (https): fn(status, texto)
+//   N.httpH(metodo, url, encabezadosJSON, cuerpo, fn)  igual, con encabezados (app build 12 o más)
 //   N.pasos(desdeMs, hastaMs, fn)      pasos entre dos momentos: fn({n, d, su, ba})
 //   N.actividad(desdeMs, hastaMs, fn)  qué hacías: fn([{t, tipo, conf}])
 //   N.ajustar(json)                    cambia ajustes de control.json al momento (null quita el cambio)
@@ -17,7 +18,7 @@
 // Lo que la app le avisa (si las defines): onArranque, onDetener, onLatido (cada s),
 //   onUbicacion({lat, lon, acc, v, rumbo, alt, t}), onPasos({n, d, su, t}), onEvento(tipo, texto), onPagina(x)
 
-var VER = 'm3';
+var VER = 'm4';
 
 function reporta() {
   var e = N.estado() || {};
@@ -47,7 +48,56 @@ function revisaInforme() {
 /* ===== Alertas (m3): levantarte cada hora, bloqueador con UV alto y no correr con aire malo =====
    La página le pasa al motor qué alertas quieres, dónde está tu casa y cuánto llevas sentado en la PC o el Xbox. */
 var AL = null; try { AL = JSON.parse(N.leer('alertas') || 'null'); } catch (e) {}
-function onPagina(x) { if (x && x.al) { AL = x.al; AL.rt = Date.now(); N.guardar('alertas', JSON.stringify(AL)); } }
+function onPagina(x) {
+  if (x && x.al) { AL = x.al; AL.rt = Date.now(); N.guardar('alertas', JSON.stringify(AL)); }
+  if (x && typeof x.xbl === 'string') { var k = x.xbl.replace(/[^A-Za-z0-9_\-]/g, ''); if (k !== (N.leer('xbl') || '')) { N.guardar('xbl', k); N.guardar('xbl-xuid', ''); XB.err = ''; XB.t = 0; N.log(k ? 'clave de Xbox guardada' : 'clave de Xbox borrada'); } xbRevisa(true); }
+  if (x && x.xbHola) xbAPagina();
+}
+/* ===== Xbox (m4): cada 3 min le pregunta a OpenXBL si tu Xbox está prendido. No depende de tu PC.
+   Si sí, lo anota en tu registro de sueño ("Xbox") y se lo pasa a la página: así no cuenta como dormido y sí como sentado. */
+var XB = { t: 0, on: null, err: '', espera: 0, busy: false };
+function iso(d) {
+  var o = -d.getTimezoneOffset(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + (o >= 0 ? '+' : '-') + p(Math.floor(Math.abs(o) / 60)) + ':' + p(Math.abs(o) % 60);
+}
+function xbLista() { try { var L = JSON.parse(N.leer('xbox-min') || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
+function xbAPagina() { N.aPagina(JSON.stringify({ xbox: { on: XB.on, t: XB.t, err: XB.err, clave: !!N.leer('xbl'), x: xbLista() } })); }
+function xbRevisa(forzar) {
+  var k = N.leer('xbl'), ahora = Date.now();
+  if (!k || XB.busy) return;
+  if (typeof N.httpH !== 'function') { if (XB.err !== 'app') { XB.err = 'app'; xbAPagina(); } return; }
+  if (!forzar && (ahora - XB.t < 170000 || ahora < XB.espera)) return;
+  XB.busy = true; XB.t = ahora;
+  var H = JSON.stringify({ 'X-Authorization': k, Accept: 'application/json', 'Accept-Language': 'es-MX' });
+  var fin = function (on, err) {
+    XB.busy = false; XB.err = err || ''; if (on != null) XB.on = on;
+    if (on) {
+      var s = Math.floor(Date.now() / 1000), L = xbLista().filter(function (v) { return v > s - 10 * 86400; });
+      L.push(s); N.guardar('xbox-min', JSON.stringify(L));
+      N.registro('S|' + iso(new Date()) + ' Xbox');
+    }
+    xbAPagina();
+  };
+  var pres = function (xuid) {
+    N.httpH('GET', 'https://xbl.io/api/v2/' + xuid + '/presence', H, '', function (st, t) {
+      st = +st;
+      if (st === 429) { XB.espera = Date.now() + 15 * 60000; return fin(null, 'límite'); }
+      if (st === 401 || st === 403) return fin(null, 'clave');
+      if (st < 200 || st >= 300) return fin(null, 'red');
+      var on = /"state"\s*:\s*"Online"/i.test(t) && /"type"\s*:\s*"(XboxOne|Scarlett|Durango|Edmonton|XboxSeries[^"]*|Anaconda|Lockhart)"/i.test(t);
+      fin(on, '');
+    });
+  };
+  var xuid = N.leer('xbl-xuid');
+  if (xuid) return pres(xuid);
+  N.httpH('GET', 'https://xbl.io/api/v2/account', H, '', function (st, t) {
+    st = +st;
+    if (st === 401 || st === 403) return fin(null, 'clave');
+    var id = null; try { id = JSON.parse(t).profileUsers[0].id; } catch (e) {}
+    if (!id) return fin(null, st === 429 ? 'límite' : 'red');
+    N.guardar('xbl-xuid', String(id)); pres(id);
+  });
+}
 var geo = null, ultP = [], CL = { uv: null, aq: null, t: 0 };
 function onUbicacion(p) { if (p && isFinite(p.lat)) { geo = p; geo.at = Date.now(); } }
 function onPasos(p) { var t = Date.now(); ultP.push([t, +p.n || 0]); while (ultP.length && ultP[0][0] < t - 5 * 60000) ultP.shift(); }
@@ -97,6 +147,7 @@ function onLatido() {
   var t = Date.now(); if (t - informeT < 60000) return; informeT = t;
   try { revisaInforme(); } catch (e) { N.log('informe: ' + e); }
   try { revisaAlertas(); } catch (e) { N.log('alertas: ' + e); }
+  try { xbRevisa(false); } catch (e) { N.log('xbox: ' + e); }
 }
 
 function onArranque() {

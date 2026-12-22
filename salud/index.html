@@ -342,6 +342,18 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .qty button.on{background:#f6f1ff;color:#120a22;border-color:#f6f1ff}
 .hora{border-left:5px solid var(--c)}
 .pDat{display:grid;gap:0 16px}
+/* lo general, arriba: anillos que se mueven juntos */
+.gen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.gen button{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 4px 8px;display:grid;justify-items:center;gap:2px;color:inherit;font:inherit;position:relative}
+.gen .ar{width:58px;height:58px;position:relative;display:grid;place-items:center}.gen .ar svg{position:absolute;inset:0}
+.gen .ar i{font-style:normal;font-size:22px}
+.gen b{font-size:15px;font-weight:800;line-height:1.1}.gen small{font-size:11px;color:var(--mut)}
+.gen .plus{position:absolute;top:6px;right:6px;font-size:10px;font-weight:800;background:#ff4fd8;color:#fff;border-radius:9px;padding:2px 5px}
+.mhP{display:flex;gap:3px;align-items:flex-end;height:34px;margin:8px 0 4px}.mhP i{flex:1;border-radius:4px 4px 2px 2px;min-height:4px}
+.mhP i.t{outline:2px solid #fff}.mhL{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+.mhC{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.mhC span{border-radius:12px;padding:5px 10px;font-weight:800;font-size:14px;color:#0b0614}
+.xbC .dh{display:flex;align-items:center;justify-content:space-between;gap:8px}.xbC .es{display:flex;align-items:center;gap:8px;font-weight:800}
+.xbC .es i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .pDat section{scroll-margin-top:12px}
 .dato .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .dato .dn{font-size:40px;font-weight:900;line-height:1}
@@ -512,7 +524,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-22-hoy';
+const VSUB = '2026-12-22-pcxb';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -529,7 +541,9 @@ let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 $('v-sueno').src = sSueno; $('v-sol').src = sSol; $('v-gym').src = '../gym/?v=' + VSUB;
 /* Gym (Mi gym) escribe tu peso y lo que comes en las mismas claves: aquí se vuelven a leer para no pisarlo */
 window.addEventListener('storage', e => {
-  if (!['salud-peso', 'salud-comida', 'salud-altura', 'salud-kcal-meta'].includes(e.key)) return;
+  if (e.key === 'salud-xbl') { xbAMotor(); return; }
+  if (!['salud-peso', 'salud-comida', 'salud-altura', 'salud-kcal-meta', 'salud-gym', 'salud-edad', 'salud-sexo', 'salud-agua', 'salud-xbox', 'salud-pc-uso', 'salud-pc-on'].includes(e.key)) return;
+  agua = get('salud-agua') || [];
   peso = get('salud-peso') || []; altura = get('salud-altura') || null; comida = get('salud-comida') || [];
   const escribe = document.activeElement && document.activeElement.tagName === 'INPUT';
   if (!escribe && tab !== 'gym' && tab !== 'sueno' && tab !== 'sol') draw(tab); else badges();
@@ -652,8 +666,8 @@ const PL = {
 const VUELTA = ['#4eb400', '#ff4fd8', '#b14cff', '#5ea2ff', '#ffd23f'];
 /* qué parte del día ya pasó para la meta: 7 am = 0, 9 pm = 1 */
 const avance = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h < 7 ? 0 : Math.min(1, Math.max(.1, (h - 7) / 14)); };
-function nivelPasos(p, k) {
-  const M = meta(), hoy = k === today(), f = hoy ? avance() : 1;
+function nivelPasos(p, k, M = /^\d{4}-/.test(k) ? metaDe(k) : meta()) {
+  const hoy = k === today(), f = hoy ? avance() : 1;
   if (p >= M) return 'meta';
   if (f === 0) return 'temprano';
   if (hoy && f < 1 && p >= M * f) return 'tiempo';
@@ -1023,7 +1037,7 @@ function caminatas(A, hasta) {
 const fm = (k, m) => ft(k0(k) + m * 60000);
 function pDia() {
   const k = pSel, B = $('pday'); if (!k) { B.innerHTML = ''; return; }
-  const M = meta(), D = diasPasos(), hoy = today(), p = pasosDe(k, D), dt = new Date(k0(k)), A = pasosMin(k), conMin = A.some(v => v > 0);
+  const M = metaDe(k), D = diasPasos(), hoy = today(), p = pasosDe(k, D), dt = new Date(k0(k)), A = pasosMin(k), conMin = A.some(v => v > 0);
   const nv = PL[nivelPasos(p, k === hoy ? k : 'x')], v = p > 0 ? veredicto(k, p, M) : null;
   const ant = addDay(k, -1), sig = addDay(k, 1), cd = q => { const d = new Date(k0(q)); return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
   let h = `<div class="pnav"><button data-d="${ant}">‹ ${cd(ant)}</button><button data-d="${sig}" ${sig > hoy ? 'disabled' : ''}>${cd(sig)} ›</button></div><div class="tdh"><h3>${k === hoy ? 'Hoy, ' : ''}${DIASL[dt.getDay()]} ${dt.getDate()} de ${MESES[dt.getMonth()]}</h3>${v ? `<span class="vch" style="background:${v.c};color:${['#a6d608', '#f2a900', '#ffd23f'].includes(v.c) ? '#1f1600' : '#fff'}">${v.t}</span>` : '<span class="vch" style="background:var(--line)">Sin datos</span>'}</div>`;
@@ -1149,7 +1163,7 @@ function medidor(p, M, nv, f) {
 }
 let medEnt = true;
 function heroCaminar() {
-  const M = meta(), hoy = today(), k = diaSel(), esHoy = k === hoy, A = pasosMin(k), p = pasosDe(k), nv = PL[nivelPasos(p, esHoy ? k : 'x')], f = esHoy ? avance() : 0;
+  const hoy = today(), k = diaSel(), M = metaDe(k), ex = pasosExtra(k), esHoy = k === hoy, A = pasosMin(k), p = pasosDe(k), nv = PL[nivelPasos(p, esHoy ? k : 'x', M)], f = esHoy ? avance() : 0;
   const conMin = A.some(v => v > 0), caminado = A.reduce((a, v) => a + (v >= 40 ? 1 : 0), 0), G = gastoDia(k), km = G.m / 1000, kc = G.kcal, aj = ajDe(k);
   const n = Math.floor(p / M), col = p < M ? nv.c : VUELTA[(p / M - n > .002 ? n : n - 1) % VUELTA.length];
   const fecha = new Date(k0(k)).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -1162,7 +1176,7 @@ function heroCaminar() {
   h += p >= M ? `<div class="falta neu"><small>Extra${vu}</small>+${num(p - M)}</div>`
     : esHoy ? `<div class="falta neu"><small>Faltan</small>${num(M - p)}</div>`
     : `<div class="falta neu"><small>Lograste</small>${Math.round(p / M * 100)}%</div>`;
-  h += `<p class="ajNota">${aj ? `Contó el iPhone ${num(Math.max(0, p - aj))} · tu ajuste <b>${aj > 0 ? '+' : '−'}${num(Math.abs(aj))}</b>` : ''}</p>`;
+  h += `<p class="ajNota">${aj ? `Contó el iPhone ${num(Math.max(0, p - aj))} · tu ajuste <b>${aj > 0 ? '+' : '−'}${num(Math.abs(aj))}</b>` : ''}${ex ? `${aj ? ' · ' : ''}🍽️ <b>+${num(ex)}</b> por comer de más` : ''}</p>`;
   h += `<div class="cStats"><div${kc == null ? ' data-go="peso" role="button"' : ''}>${ICO.kcal}<b>${kc == null ? '–' : num(kc)}</b><small>kcal</small></div><div>${ICO.km}<b>${fkm(km)}</b><small>km</small></div><div>${ICO.cam}<b>${conMin || esHoy ? hmin(caminado) : '–'}</b><small>caminando</small></div></div>`;
   h += `<div class="cBtns pill"><button class="chipB${editMeta ? ' on' : ''}" id="mBtn">🎯 Meta <b>${num(M)}</b></button><button class="chipB${editAj ? ' on' : ''}" id="ajBtn">${editAj ? '✓ <b>Listo</b>' : '± <b>Ajustar pasos</b>'}</button></div>`;
   return h;
@@ -1192,7 +1206,7 @@ function vivoCaminar() {
 }
 function vCaminar() {
   medEnt = true;
-  const M = meta(), k = today(), A = pasosMin(k), p = pasosDia(k), nk = nivelPasos(p, k), nv = PL[nk], hn = new Date().getHours();
+  const k = today(), M = metaDe(k), A = pasosMin(k), p = pasosDia(k), nk = nivelPasos(p, k, M), nv = PL[nk], hn = new Date().getHours();
   const porHora = Array.from({ length: 24 }, (_, h) => { let s = 0; for (let m = h * 60; m < h * 60 + 60; m++) s += A[m]; return [hLab(h), s, s >= 500 ? '#4eb400' : s >= 150 ? '#f2a900' : '#6b5a8e']; });
   const DD = diasPasos();
   const prevIn = $('mIn') ? $('mIn').value : '';
@@ -1542,11 +1556,16 @@ function sentadoDia(k) {
   const s0 = k0(k), now = Date.now(), fin = Math.min(now, s0 + 864e5), st = suenoSt(), A = pasosMin(k);
   const nom = {}; for (const v of st.ev || []) { const n = (st.app || {})[v]; if (n === 'PC' || n === 'Xbox') nom[v * 1000] = n; }
   const band = new Set(); for (const v of get('salud-pc-uso') || []) { nom[v * 1000] = 'PC'; band.add(v * 1000); }
+  for (const v of get('salud-xbox') || []) nom[v * 1000] = 'Xbox';   /* lo mide la app del iPhone cada 3 min */
+  /* PC prendida (Mi salud abierta en la bandeja de tu PC): también cuenta, aunque no estés tecleando */
+  const ON = (get('salud-pc-on') || []).filter(x => Array.isArray(x) && x[1] * 1000 >= s0 && x[0] * 1000 < fin);
+  for (const x of ON) nom[x[0] * 1000] = nom[x[0] * 1000] || 'PC';
   const ev = Object.keys(nom).map(Number).filter(t => t >= s0 - 10 * 60000 && t < fin).sort((a, b) => a - b);
   if (!ev.length && !hayPasos()) return null;
   const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000), lim = Math.min(1440, Math.ceil((fin - s0) / 60000));
   /* cada marca cubre los 10 min antes (y las de la bandeja, que llegan cada 5 min, también los 5 min después) */
   for (const t of ev) for (let m = Math.max(0, mi(t) - 10); m < Math.min(lim, mi(t) + (band.has(t) ? 5 : 1)); m++) M[m] = nom[t];
+  for (const x of ON) for (let m = Math.max(0, mi(x[0] * 1000)); m < Math.min(lim, mi(x[1] * 1000) + 1); m++) if (!M[m]) M[m] = 'PC';
   /* dónde estabas: lo dice Mi sol, con la ubicación del iPhone primero */
   let T = null; try { T = $('v-sol').contentWindow.miSolTramos(k); } catch (e) {}
   if (T) for (const x of T) if (x[2] !== 'casa') for (let m = Math.max(0, mi(x[0])); m < Math.min(lim, Math.ceil((x[1] - s0) / 60000)); m++) M[m] = 'fuera';
@@ -1560,8 +1579,8 @@ const nivelSent = (d, k) => { if (!d) return 0; const hrs = d.sent / 60, esc = k
 function evalSentado() { const d = sentadoDia(today()); if (!d) return null; return { v: hmin(d.sent), u: 'hoy', l: nivelSent(d, today()) }; }
 function vSentado() {
   const k = today(), d = sentadoDia(k);
-  if (!d) { $('v-sentado').innerHTML = hero('Tiempo sentado', '–', '', null, 'Cuenta cuando estás en tu casa (según la ubicación de tu iPhone) con la PC o el Xbox en uso.' + (ES_PC ? ' En unos minutos empieza a llegar el uso de esta PC.' : '')); return; }
-  const l = nivelSent(d, k), COL = { PC: '#5ea2ff', Xbox: '#2fbf71', fuera: '#b8a4ff', mueve: '#ff4fd8' };
+  if (!d) { $('v-sentado').innerHTML = hero('Tiempo sentado', '–', '', null, 'Cuenta en tu casa con la PC o el Xbox prendidos.') + xbCard(); ligaXb($('v-sentado')); return; }
+  const l = nivelSent(d, k), COL = { PC: '#22d3ee', Xbox: '#2fbf71', fuera: '#b8a4ff', mueve: '#ff4fd8' };
   let strip = '', W = 360, H = 64, x = m => 6 + m / 1440 * (W - 12), m0 = 0;
   for (let m = 1; m <= 1440; m++) if (m === 1440 || d.M[m] !== d.M[m0]) { if (d.M[m0]) strip += `<rect x="${x(m0).toFixed(1)}" y="8" width="${Math.max(.8, x(m) - x(m0)).toFixed(1)}" height="34" fill="${COL[d.M[m0]]}"/>`; m0 = m; }
   strip += [0, 6, 12, 18, 24].map(h => `<text x="${x(h * 60)}" y="${H - 6}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}">${hLab(h % 24)}</text>`).join('');
@@ -1570,9 +1589,43 @@ function vSentado() {
   h += `<div class="row2" style="margin-bottom:12px"><div class="stat"><b>${hmin(d.cnt.PC)}</b><small>En la PC</small></div><div class="stat"><b>${hmin(d.cnt.Xbox)}</b><small>En el Xbox</small></div><div class="stat"><b>${hmin(d.cnt.fuera)}</b><small>Fuera de casa</small></div><div class="stat"><b>${hmin(d.cnt.mueve)}</b><small>Moviéndote</small></div></div>`;
   h += tips(l, 'Estar mucho sentado afloja glúteos y abdomen, encorva la espalda y hace que se te hinchen las piernas. Párate derecho y estírate cada hora: se nota en tu postura.', 'Más de 8 horas sentado al día sube el riesgo del corazón y la diabetes, aunque hagas ejercicio. Pararte y caminar 3 a 5 minutos cada hora lo compensa en buena parte.');
   h += escala([[0, 'Menos de 6 h y sin rachas de más de 1 h', 'Sin riesgo'], [1, '6 a 8 h, o rachas de más de 1 h', 'Medio'], [2, 'Más de 8 h, o rachas de más de 2 h', 'Riesgo']], l);
-  h += '<p class="foot">Cuenta solo en tu casa (ubicación de tu iPhone) con la PC o el Xbox en uso. Durante el día se compara con lo que llevas despierto.</p>';
-  $('v-sentado').innerHTML = h;
+  h += xbCard();
+  h += '<p class="foot">Cuenta en tu casa (ubicación de tu iPhone) con la PC o el Xbox prendidos. Lo mismo cuenta en Sueño como despierto.</p>';
+  $('v-sentado').innerHTML = h; ligaXb($('v-sentado'));
 }
+
+/* ================= XBOX y PC: la app del iPhone pregunta a OpenXBL cada 3 min; la PC avisa sola ================= */
+function xbAMotor(borrar) {
+  const nat = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.miSalud; if (!nat) return;
+  const k = get('salud-xbl'); try { if (k || borrar) nat.postMessage({ motor: { xbl: k || '' } }); nat.postMessage({ motor: { xbHola: 1 } }); } catch (e) {}
+}
+window.__miSaludMotor = o => {
+  if (!o || !o.xbox) return;
+  const X = o.xbox; put('salud-xbox-st', { on: X.on, t: X.t, err: X.err || '', clave: !!X.clave, at: Date.now() });
+  if (Array.isArray(X.x) && X.x.length) { const cut = Date.now() / 1000 - 10 * 86400, U = [...new Set((get('salud-xbox') || []).concat(X.x))].filter(t => t > cut).sort((a, b) => a - b); put('salud-xbox', U); }
+  if (tab === 'sentado' || tab === 'panel') draw(tab); else badges();
+};
+function pcAhora() {
+  const t = Date.now() / 1000, on = (get('salud-pc-on') || []).at(-1), u = (get('salud-pc-uso') || []).at(-1);
+  const ult = Math.max(on ? on[1] : 0, u || 0); return { on: ult && t - ult < 400, ult: ult * 1000 };
+}
+function xbCard() {
+  const S = get('salud-xbox-st') || {}, k = get('salud-xbl'), x = (get('salud-xbox') || []).at(-1), P = pcAhora();
+  const ul = t => !t ? '' : DK(new Date(t)) === today() ? ft(t) : new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + ft(t);
+  const xe = !k ? ['#8a7f99', 'Sin conectar'] : S.err === 'app' ? ['#f2a900', 'Actualiza la app en AltStore'] : S.err === 'clave' ? ['#e0332e', 'Clave incorrecta'] : S.err === 'límite' ? ['#f2a900', 'En pausa unos minutos'] : !S.at ? ['#8a7f99', ES_IOS ? 'Revisando…' : 'Lo revisa tu iPhone'] : S.on ? ['#2fbf71', 'Prendido ahora'] : ['#8a7f99', 'Apagado'];
+  let h = `<div class="card xbC"><div class="dh"><span class="es">🎮 Xbox <i style="background:${xe[0]}"></i></span><small class="mut">${xe[1]}${x ? ' · ' + ul(x * 1000) : ''}</small></div>`;
+  h += `<div class="dh" style="margin-top:8px"><span class="es">🖥️ PC <i style="background:${P.on ? '#22d3ee' : '#8a7f99'}"></i></span><small class="mut">${P.on ? 'Prendida ahora' : P.ult ? 'Última vez ' + ul(P.ult) : 'Sin datos'}</small></div>`;
+  if (!k || S.err === 'clave' || XBED) h += `<p class="mut" style="margin-top:10px">Pega tu clave de xbl.io (API Key).</p><div class="form"><input id="xbIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Clave de OpenXBL"><button class="btn sec" id="xbOk">Guardar</button></div>`;
+  else h += `<div class="cBtns pill" style="margin-top:10px"><button class="chipB" id="xbEd">🔑 Cambiar clave</button></div>`;
+  return h + '</div>';
+}
+let XBED = false;
+function ligaXb(V) {
+  const ok = V.querySelector('#xbOk'), ed = V.querySelector('#xbEd');
+  if (ed) ed.onclick = () => { XBED = true; draw(tab); };
+  if (ok) ok.onclick = () => { const v = ($('xbIn').value || '').trim().replace(/[^A-Za-z0-9_\-]/g, ''); if (v.length < 20) { $('xbIn').value = ''; $('xbIn').placeholder = 'Esa clave no se ve completa'; return; } put('salud-xbl', v); localStorage.removeItem('salud-xbox-st'); XBED = false; xbAMotor(); draw(tab); };
+}
+setTimeout(xbAMotor, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) xbAMotor(); });
 
 /* ================= SUEÑO y SOL para el panel ================= */
 function evalSueno() {
@@ -1607,13 +1660,20 @@ const fotosG = () => get('salud-fotos') || {};   /* {hora: foto chica}: solo se 
 const comidaDia = k => { const s0 = k0(k), s1 = s0 + 864e5; return comida.filter(x => x[0] >= s0 && x[0] < s1); };
 const kcalDia = k => comidaDia(k).reduce((a, x) => a + x[1], 0);
 const diaComido = k => kcalDia(k) >= 800;   /* un día "anotado" en serio, para comparar */
+/* ===== todo conectado: tu peso, lo que comes, el gym y tus pasos se mueven juntos ===== */
+const gymDe = k => { const G = get('salud-gym'), d = G && G.dias && G.dias[k]; return { hecho: !!(d && d.e && d.e.done), cardio: !!(d && d.e && d.e.cardio) }; };
+const kcalGym = k => { const g = gymDe(k), w = cuerpo().w || 65; return Math.round((g.hecho ? 4.2 * w : 0) + (g.cardio ? 2 * w : 0)); };
+const kcalPaso = () => 0.00057 * (cuerpo().w || 65);
+/* si comes más que tu meta, te toca caminar lo que sobró */
+function pasosExtra(k = today()) { if (!/^\d{4}-/.test(k)) return 0; const M = metaKcal(k); if (!M) return 0; const sob = kcalDia(k) - M.m; return sob > 50 ? Math.min(8000, Math.round(sob / kcalPaso() / 100) * 100) : 0; }
+const metaDe = k => meta() + pasosExtra(k);
 function metaKcal(k = today()) {
-  const man = +get('salud-kcal-meta'), obj = get('salud-kcal-obj') || 'bajar', r = reposoDia(), c = cuerpo();
+  const man = +get('salud-kcal-meta'), obj = get('salud-kcal-obj') || 'bajar', r = reposoDia(), c = cuerpo(), gy = kcalGym(k);
   let act = 0; try { act = gastoDia(k).kcal || 0; } catch (e) {}
-  if (man >= 800 && man <= 6000) return { m: Math.round(man), man: true, obj, r, act };
+  if (man >= 800 && man <= 6000) return { m: Math.round(man), man: true, obj, r, act, gy };
   if (!r) return null;
-  const base = r * 1.2 + act, aj = obj === 'bajar' ? -400 : obj === 'subir' ? 300 : 0, piso = c.x === 'm' ? 1200 : 1500;
-  return { m: Math.round(Math.max(piso, base + aj) / 10) * 10, man: false, obj, r, act, base, aj, piso, topo: base + aj < piso };
+  const base = r * 1.2 + act + gy, aj = obj === 'bajar' ? -400 : obj === 'subir' ? 300 : 0, piso = c.x === 'm' ? 1200 : 1500;
+  return { m: Math.round(Math.max(piso, base + aj) / 10) * 10, man: false, obj, r, act, gy, base, aj, piso, topo: base + aj < piso };
 }
 function evalComida() {
   const k = today(); if (!comidaDia(k).length) return null;
@@ -1696,8 +1756,8 @@ const mlDia = k => { const s0 = k0(k), s1 = s0 + 864e5; return agua.reduce((a, x
 function maxSiente(k) { const v = horas(calor, 'apparent_temperature').filter(x => DK(new Date(x[0])) === k && new Date(x[0]).getHours() >= 9 && new Date(x[0]).getHours() <= 19).map(x => x[1]); return v.length ? Math.max(...v) : null; }
 function metaAgua(k = today()) {
   const c = cuerpo(), base = c.w ? c.w * 35 : 2000, tx = k === today() ? maxSiente(k) : null;
-  const cal = tx == null ? 0 : tx >= 32 ? 750 : tx >= 27 ? 500 : tx >= 24 ? 250 : 0, pa = Math.min(1000, pasosDe(k) * .05);
-  return { m: Math.round((base + cal + pa) / 50) * 50, base: Math.round(base / 50) * 50, cal, pa: Math.round(pa / 50) * 50, tx, sinPeso: !c.w };
+  const cal = tx == null ? 0 : tx >= 32 ? 750 : tx >= 27 ? 500 : tx >= 24 ? 250 : 0, pa = Math.min(1000, pasosDe(k) * .05), g = gymDe(k), gy = (g.hecho ? 500 : 0) + (g.cardio ? 250 : 0);
+  return { m: Math.round((base + cal + pa + gy) / 50) * 50, base: Math.round(base / 50) * 50, cal, pa: Math.round(pa / 50) * 50, gy, tx, sinPeso: !c.w };
 }
 const fL = ml => (ml / 1000).toFixed(ml % 1000 === 0 ? 0 : ml % 100 === 0 ? 1 : 2).replace(/\.?0+$/, '') || '0';
 function evalAgua() {
@@ -1718,7 +1778,7 @@ function aguaHTML() {
   h += `<details class="mas"><summary>Cómo sale tu meta y tus últimos 7 días</summary><div class="lst" style="margin-top:8px">
     <div><span>${M.sinPeso ? 'Base (pon tu peso para calcularla)' : 'Por tu peso (35 ml por kg)'}</span><b>${fL(M.base)} L</b></div>
     <div><span>Por el calor${M.tx != null ? ` (hoy se siente hasta ${Math.round(M.tx)}°)` : ''}</span><b>+${fL(M.cal)} L</b></div>
-    <div><span>Por lo que caminas hoy</span><b>+${fL(M.pa)} L</b></div></div><p class="mut" style="font-size:12px;margin-top:6px">El agua de frutas, sopas y bebidas también cuenta; los refrescos y el café, menos.</p>`;
+    <div><span>Por lo que caminas hoy</span><b>+${fL(M.pa)} L</b></div>${M.gy ? `<div><span>Por tu gym de hoy</span><b>+${fL(M.gy)} L</b></div>` : ''}</div><p class="mut" style="font-size:12px;margin-top:6px">El agua de frutas, sopas y bebidas también cuenta; los refrescos y el café, menos.</p>`;
   const D7 = Array.from({ length: 7 }, (_, i) => addDay(k, i - 6));
   if (D7.some(d => mlDia(d) > 0)) h += `<div style="margin-top:10px">${barras(D7.map(d => [LETRA[new Date(k0(d)).getDay()], mlDia(d) / 1000, '#5ea2ff']), { cada: 1, fmt: v => v.toFixed(1), meta: M.m / 1000, metaTxt: `meta de hoy ${fL(M.m)} L` })}</div>`;
   h += tips(e ? e.l : 0, 'Bien hidratado tu piel se ve más llena y con brillo, y retienes menos líquido: la cara y el abdomen se ven menos hinchados.', 'Con poca agua te da dolor de cabeza, cansancio y estreñimiento. Con calor o caminando mucho necesitas más.');
@@ -1974,13 +2034,14 @@ function vPanel() {
   guardaScore(sc);
   const d = new Date();
   let h = `<div class="hero"><h1>Mi salud</h1><p class="mut">${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()]} ${d.getDate()} de ${d.toLocaleDateString('es-MX', { month: 'long' })} · ${ft(Date.now())}</p></div>`;
-  h += `<div class="pTop"><div class="score"><div class="ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="var(--line)" stroke-width="16"/><circle cx="95" cy="95" r="80" fill="none" stroke="${LV[l].c}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - (sc ?? 0) / 100)}" style="filter:drop-shadow(0 0 8px ${LV[l].c})"/></svg><div><b>${sc ?? '–'}</b><small>de 100 hoy</small></div></div>${chip(l, sc == null ? 'Sin datos' : sc >= 80 ? 'Vas muy bien' : sc >= 60 ? 'Puedes mejorar' : 'Cuídate hoy')}</div>`;
-  h += `<div class="grid">${R.map(r => `<button class="tile" data-go="${r.id}" style="--c:${r.e ? (r.e.c || LV[r.e.l].c) : 'var(--line)'}"><i>${r.ic}</i><b>${r.e ? r.e.v : '–'}</b><small>${r.n}${r.e ? ' · ' + r.e.u : ''}</small><em>${r.e ? (r.e.n || LV[r.e.l].n) : 'Sin datos'}</em></button>`).join('')}</div></div>`;
+  h += generalHTML();
+  h += mejoresHorasHTML();
   /* tu peso y tu agua: datos generales que usan todas las pestañas */
   h += `<div class="pDat"><section id="pPeso"><h2>⚖️ Tu peso</h2>${pesoHTML()}</section><section id="pAgua"><h2>💧 Agua</h2>${aguaHTML()}</section></div>`;
+  h += `<h2>Tu día</h2><div class="pTop"><div class="score"><div class="ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="var(--line)" stroke-width="16"/><circle cx="95" cy="95" r="80" fill="none" stroke="${LV[l].c}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - (sc ?? 0) / 100)}" style="filter:drop-shadow(0 0 8px ${LV[l].c})"/></svg><div><b>${sc ?? '–'}</b><small>de 100 hoy</small></div></div>${chip(l, sc == null ? 'Sin datos' : sc >= 80 ? 'Vas muy bien' : sc >= 60 ? 'Puedes mejorar' : 'Cuídate hoy')}</div>`;
+  h += `<div class="grid">${R.map(r => `<button class="tile" data-go="${r.id}" style="--c:${r.e ? (r.e.c || LV[r.e.l].c) : 'var(--line)'}"><i>${r.ic}</i><b>${r.e ? r.e.v : '–'}</b><small>${r.n}${r.e ? ' · ' + r.e.u : ''}</small><em>${r.e ? (r.e.n || LV[r.e.l].n) : 'Sin datos'}</em></button>`).join('')}</div></div>`;
   const mal = con.filter(r => r.e.l).sort((a, b) => b.e.l * b.w - a.e.l * a.w).slice(0, 3);
   h += `<h2>Lo que más te conviene hoy</h2><div class="mejor">${mal.length ? mal.map(r => `<div style="--c:${LV[r.e.l].c}"><b>${r.ic} ${r.n}</b><p>${r.tip}</p></div>`).join('') : '<div style="--c:#4eb400"><p>Todo en verde. Sigue así.</p></div>'}</div>`;
-  h += `<div style="margin-top:14px">${mejorHoraHTML(true)}</div>`;
   h += alertasHTML();
   const llego = get('salud-llego');
   if (ES_PC || ES_IOS) { const otro = ES_PC ? 'tu iPhone' : 'tu PC', u = +(localStorage.getItem('salud-sync-otro') || 0);
@@ -1991,10 +2052,40 @@ function vPanel() {
   h += `<p class="foot">${llego ? 'Datos del iPhone: ' + ft(llego) + (DK(new Date(llego)) !== today() ? ' (de otro día)' : '') + ' · ' : ''}Toca cada cuadro para ver el detalle.</p>`;
   $('v-panel').innerHTML = h;
   $('v-panel').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  $('v-panel').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => irA(['panel', b.dataset.ir]));
   ligaPeso($('pPeso'), vPanel); ligaAgua($('pAgua'), vPanel);
   $('v-panel').querySelectorAll('details.mas').forEach((d, i) => { if (abiertos[i]) d.open = true; });
   ligaAlertas($('v-panel'));
   badges(R);
+}
+/* ===== lo general de hoy, hasta arriba: todo sale de los mismos datos ===== */
+function aro(q, c) {
+  const r = 25, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, q || 0));
+  return `<svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${r}" fill="none" stroke="${c}" stroke-opacity=".2" stroke-width="5"/>${f > .01 ? `<circle cx="29" cy="29" r="${r}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - f)).toFixed(1)}" transform="rotate(-90 29 29)" style="filter:drop-shadow(0 0 4px ${c})"/>` : ''}</svg>`;
+}
+function generalHTML() {
+  const k = today(), c = cuerpo(), ep = evalPeso(), M = metaKcal(k), kc = kcalDia(k), MP = metaDe(k), ex = pasosExtra(k), pa = pasosDe(k), ML = metaAgua(k), ml = mlDia(k), g = gymDe(k), mh = mejorHora();
+  const colK = !M ? '#8a7f99' : kc > M.m * 1.08 ? '#e0332e' : kc > M.m * .9 ? '#4eb400' : '#f2a900';
+  const it = [
+    [`data-ir="pPeso"`, ep ? LV[ep.l].c : '#8a7f99', ep ? 1 : 0, '⚖️', c.w ? `${(+c.w).toFixed(1)} kg` : '–', ep ? `IMC ${ep.v}` : 'Pon tu peso', ''],
+    [`data-ir="pAgua"`, '#5ea2ff', ml / ML.m, '💧', `${fL(ml)}/${fL(ML.m)} L`, 'agua', ''],
+    [`data-go="comida"`, colK, M ? kc / M.m : 0, '🔥', M ? `${num(kc)}/${num(M.m)}` : num(kc), 'kcal', ''],
+    [`data-go="caminar"`, PL[nivelPasos(pa, k, MP)].c, pa / MP, '👟', `${kc0(pa)}/${kc0(MP)}`, 'pasos', ex ? `+${kc0(ex)}` : ''],
+    [`data-go="caminar"`, mh ? COLH(mh.b.s) : '#8a7f99', mh ? mh.b.s / 100 : 0, '🚶', mh ? hLab(mh.b.h) : '–', mh ? 'caminar ' + mh.dia : 'cargando', ''],
+    [`data-go="gym"`, g.hecho ? '#4eb400' : '#b14cff', g.hecho ? 1 : g.cardio ? .5 : 0, '🏋️', g.hecho ? '✓ Hecho' : 'Pendiente', 'gym hoy', '']
+  ];
+  return `<div class="gen">${it.map(([a, col, q, ic, v, sub, plus]) => `<button ${a}>${plus ? `<span class="plus">${plus}</span>` : ''}<span class="ar">${aro(q, col)}<i>${ic}</i></span><b>${v}</b><small>${sub}</small></button>`).join('')}</div>`;
+}
+const kc0 = v => v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(v));
+/* las horas buenas para caminar de hoy, en barras de colores: tocas y te lleva a Caminar */
+function mejoresHorasHTML() {
+  const R = mejorHora(); if (!R) return `<div class="card"><h3>🚶 Horas para caminar</h3><p class="mut">Cargando el clima…</p></div>`;
+  const L = (R.dia === 'hoy' ? R.hoy : R.man).filter(y => y.h >= 6 && y.h <= 21); if (!L.length) return '';
+  const top = [...L].sort((a, b) => b.s - a.s).slice(0, 3).sort((a, b) => a.h - b.h);
+  return `<button class="card" data-go="caminar" style="display:block;width:100%;text-align:start;color:inherit;font:inherit"><h3>🚶 Horas para caminar ${R.dia}</h3>
+    <div class="mhC">${top.map(y => `<span style="background:${COLH(y.s)}">${y.t === R.b.t ? '⭐ ' : ''}${hLab(y.h)}</span>`).join('')}</div>
+    <div class="mhP">${L.map(y => `<i class="${y.t === R.b.t ? 't' : ''}" style="height:${Math.max(12, y.s)}%;background:${COLH(y.s)}"></i>`).join('')}</div>
+    <div class="mhL"><span>${hLab(L[0].h)}</span><span>${hLab(L.at(-1).h)}</span></div></button>`;
 }
 /* puntito de color en cada pestaña */
 function badges(R) {
@@ -2158,7 +2249,7 @@ setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000)
    Se conecta a 3 servidores a la vez (si uno falla, siguen los otros) y cada aparato deja una foto completa
    guardada, para ponerse al día en cuanto se vuelve a abrir. */
 const SY_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://public.cloud.shiftr.io'];
-const SY_UNION = /^(mi-sueno-v2|sol-fondo|sol-lugares|sol-expo|sol-estados|salud-pasos-dias|salud-pasos-vivo|salud-ruta-vivo|salud-pc-uso)$/;
+const SY_UNION = /^(mi-sueno-v2|sol-fondo|sol-lugares|sol-expo|sol-estados|salud-pasos-dias|salud-pasos-vivo|salud-ruta-vivo|salud-pc-uso|salud-xbox)$/;
 const SY_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego|sol-pos|sol-data|sol-geo|salud-fotos)/;
 const syOk = k => ES_SI.test(k) && !SY_NO.test(k);
 let SY = null, syAplicando = false, syPend = new Set(), syTimer = 0, syIds = new Set(), syUlt = {}, syUltEnvio = {}, syEstado = '', syRT = 0;
@@ -2369,7 +2460,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-cam14';
+const VER = '2026-12-22-pcxb';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

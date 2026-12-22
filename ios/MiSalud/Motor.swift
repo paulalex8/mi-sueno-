@@ -165,6 +165,23 @@ final class Motor {
         }
         pon(N, "http", unsafeBitCast(http, to: AnyObject.self))
 
+        /* como http, pero con encabezados (por ejemplo la clave de OpenXBL para saber si tu Xbox está prendido) */
+        let httpH: @convention(block) (String, String, String, String, JSValue) -> Void = { [weak self] metodo, url, encabezados, cuerpo, fn in
+            guard let u = URL(string: url), u.scheme == "https" else { fn.call(withArguments: [0, ""]); return }
+            var r = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: 30)
+            r.httpMethod = metodo.isEmpty ? "GET" : metodo
+            if let d = encabezados.data(using: .utf8), let h = (try? JSONSerialization.jsonObject(with: d)) as? [String: String] {
+                for (k, v) in h where k.count < 64 && v.count < 512 { r.setValue(v, forHTTPHeaderField: k) }
+            }
+            if !cuerpo.isEmpty { r.httpBody = cuerpo.data(using: .utf8) }
+            URLSession.shared.dataTask(with: r) { d, resp, _ in
+                let st = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                let tx = d.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                self?.cola.async { if self?.gen == g, fn.isObject { fn.call(withArguments: [st, tx]) } }
+            }.resume()
+        }
+        pon(N, "httpH", unsafeBitCast(httpH, to: AnyObject.self))
+
         let temporizador: @convention(block) (Double, Bool, JSValue) -> Int = { [weak self] ms, repetir, fn in
             guard let self = self else { return 0 }
             self.siguiente += 1

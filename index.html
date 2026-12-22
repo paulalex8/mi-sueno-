@@ -91,13 +91,14 @@ text{font:500 11.5px Oxanium,system-ui,sans-serif;fill:#8fadc2;text-anchor:middl
 .tr b span{position:relative;z-index:2;background:#4a8dff;padding:3px 5px;border-radius:6px}.tr b.q span,.tr b.no span{background:none}
 .tr b.q{background:none;border-radius:8px;border:2px dashed var(--zs);color:#b5d2ff}
 .tr b.no{background:var(--zo);color:#fff}
-.tr u{position:absolute;top:0;bottom:0;background:var(--zu);min-width:2px}
+.tr u{position:absolute;top:0;bottom:0;background:var(--zu);min-width:2px}.tr u.x{background:#2fbf71}.tr u.p{background:#22d3ee}
+.tr .sel{outline:3px solid #fff;outline-offset:-3px;z-index:2}
 .tr em{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.07) 5px 10px)}
 .tr s{position:absolute;top:0;bottom:0;width:2px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.75) 0 5px,transparent 5px 10px);z-index:1}
 .tr i{position:absolute;top:0;bottom:0;background:var(--zo)}
-.lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:var(--ink)}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:12px;height:12px;border-radius:4px;background:var(--zs)}.lg .u{background:var(--zu)}.lg .o{background:var(--zo)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:var(--ink)}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:12px;height:12px;border-radius:4px;background:var(--zs)}.lg .u{background:var(--zu)}.lg .o{background:var(--zo)}.lg .x{background:#2fbf71}.lg .p{background:#22d3ee}
 .bx{position:relative;height:20px;margin-top:6px;font-size:13px;color:var(--mute)}
-.tip{position:absolute;z-index:3;top:-12px;transform:translateX(-50%);background:#e6edf3;color:#06101f;font-weight:700;font-size:14px;padding:6px 10px;border-radius:10px;white-space:nowrap;pointer-events:none}
+.tip{position:absolute;z-index:3;top:-14px;transform:translateX(-50%);background:#e6edf3;color:#06101f;font-weight:700;font-size:14px;padding:6px 10px;border-radius:10px;white-space:nowrap;pointer-events:none}
 /* calendario */
 .mh{display:flex;align-items:center;gap:4px}
 .mh h2{font-size:23px;font-weight:500;flex:1;text-transform:capitalize}
@@ -424,7 +425,8 @@ const cargarSt = j => {
 try { cargarSt(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {}
 /* si tu otro aparato (iPhone o PC) cambia algo, aquí se ve al momento */
 let otroT = 0;
-window.addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; clearTimeout(otroT); otroT = setTimeout(() => { try { cargarSt(JSON.parse(localStorage.getItem(KEY))); render(); } catch (er) {} }, 250); });
+window.addEventListener('storage', e => { if (/^salud-(xbox|pc-uso|pc-on)$/.test(e.key || '')) { clearTimeout(otroT); otroT = setTimeout(() => { try { const now = Date.now(); if (st.loadedAt) remember(compute(now), now); save(); render(); } catch (er) {} }, 400); return; }
+  if (e.key !== KEY || !e.newValue) return; clearTimeout(otroT); otroT = setTimeout(() => { try { cargarSt(JSON.parse(localStorage.getItem(KEY))); render(); } catch (er) {} }, 250); });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 /* Ver esta app en el iPhone ya es usar el celular: cada visita se anota */
@@ -440,7 +442,27 @@ function visit() {
 
 /* ---------- cálculo ---------- */
 let ev = [], mine = new Set();
-const nameAt = t => st.app[Math.round(t / 1000)] || (mine.has(t) ? SELF : '');
+/* PC y Xbox: si estás en cualquiera de los dos no estás dormido.
+   salud-xbox lo mide la app del iPhone cada 3 min (OpenXBL); salud-pc-uso llega de tu PC (si no hay, cuenta la PC prendida). */
+let EXM = new Map();
+const leeL = k => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+function extras() {
+  EXM = new Map(); const out = [], cut = (Date.now() - KEEP) / 1000;
+  const mete = (s, nm) => { if (!Number.isFinite(s) || s < cut) return; const m = Math.round(s / 60); if (EXM.has(m)) return; EXM.set(m, nm); out.push(m * 60000); };
+  for (const s of leeL('salud-xbox')) mete(+s, 'Xbox');
+  const uso = leeL('salud-pc-uso');
+  if (uso.length) for (const s of uso) mete(+s, 'PC');
+  else for (const x of leeL('salud-pc-on')) if (Array.isArray(x)) for (let s = +x[0]; s <= +x[1]; s += 300) mete(s, 'PC');
+  return out;
+}
+const nameAt = t => st.app[Math.round(t / 1000)] || EXM.get(Math.round(t / 60000)) || (mine.has(t) ? SELF : '');
+const kindAt = t => { const n = nameAt(t); return n === 'Xbox' ? 'x' : n === 'PC' ? 'p' : ''; };
+/* tramos seguidos de uso, separados por tipo: celular, PC o Xbox */
+function runsOf(n) {
+  const R = []; let c = null;
+  for (const u of n.uses) { const k = kindAt(u); if (c && c.k === k && u - c.e <= (k ? 420000 : 240000)) c.e = u; else { if (c) R.push(c); c = { s: u, e: u, k }; } }
+  if (c) R.push(c); return R;
+}
 const keyOf = n => dk(new Date(n.end));
 // Abrir esta app desde su atajo anota Atajos y Safari: eso no cuenta como app usada
 const byOpening = (nm, t) => /^(safari|atajos|shortcuts)$/i.test(nm.trim()) && st.self.some(x => x[0] >= t - 5000 && x[0] - t < 60000);
@@ -471,7 +493,7 @@ function unpack(r) {
 }
 function compute(now) {
   const self = selfEvents(st.self); mine = new Set(self);
-  ev = [...new Set(st.ev.map(v => v * 1000).concat(self))].sort((a, b) => a - b);
+  ev = [...new Set(st.ev.map(v => v * 1000).concat(self, extras()))].sort((a, b) => a - b);
   return nights(ev, st.cfg, PHONE ? now + 1 : st.loadedAt || now, st.loadedAt, st.del);
 }
 const solid = n => !n.open && !n.partial && !n.cut && !n.prov;
@@ -503,7 +525,9 @@ function drawLive(now, ns) {
   H.innerHTML = hBig(n ? (up ? n.prov : n.total) : 0, up);
   $('lvSt').innerHTML = !w ? `${n ? '<b>Última noche.</b> ' : ''}La nueva empieza a ${las(W.next)}`
     : !PHONE ? 'Ábrela en tu iPhone para verlo en vivo'
-    : now + thr <= w.end ? `<b>En pausa.</b> Suéltalo y a ${las(now + thr)} ya cuenta` : '<b>En pausa.</b> Ya casi termina la noche';
+    : (() => { const z = ev.filter(t => t <= now + 1000).pop(), k = z != null && now - z < 600000 ? kindAt(z) : '';
+        if (k) return `<b>${k === 'x' ? '🎮 En el Xbox' : '🖥️ En la PC'}.</b> Despierto: no cuenta como sueño`;
+        return now + thr <= w.end ? `<b>En pausa.</b> Suéltalo y a ${las(now + thr)} ya cuenta` : '<b>En pausa.</b> Ya casi termina la noche'; })();
   $('lvBar').innerHTML = n ? bar(n) : '';
   $('lvDial').innerHTML = dial(n, w ? now : 0);
   const stale = !st.loadedAt || (PHONE && now - st.loadedAt > 900000);
@@ -528,9 +552,8 @@ function dial(n, now) {
     for (const b of n.blocks) if (!b.del) h += b.prov
       ? `<path d="${arc(x(b.s), x(b.e))}" stroke="#4a8dff" stroke-width="15" stroke-dasharray="3 5" opacity=".8"/>`
       : `<path d="${seg(x(b.s), x(b.e))}" stroke="${b.on ? 'url(#slp)' : '#9fb3d9'}" stroke-width="17"/>`;
-    let s = null, e = null; const put = () => { if (s != null) h += `<path d="${seg(x(s), Math.min(1, Math.max(x(e), x(s) + .0035)))}" stroke="#ffb547" stroke-width="17"/>`; };
-    for (const u of n.uses) { if (s != null && u - e <= 240000) e = u; else { put(); s = e = u; } }
-    put(); h += '</g>';
+    for (const r of runsOf(n)) h += `<path d="${seg(x(r.s), Math.min(1, Math.max(x(r.e), x(r.s) + .0035)))}" stroke="${r.k === 'x' ? '#2fbf71' : r.k === 'p' ? '#22d3ee' : '#ffb547'}" stroke-width="17"/>`;
+    h += '</g>';
     if (now > n.start && now < n.end) { const a = A0 + SW * x(now); h += `<path d="M${pt(a, R - 15)}L${pt(a, R + 15)}" stroke="#eaf0f5" stroke-width="2.6" stroke-linecap="round"/>`; }
     const d = new Date(n.start); let tk = '';
     for (let t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()).getTime(); t <= n.end; t += HOUR) if (t >= n.start) { const a = A0 + SW * x(t); tk += `M${pt(a, R - 13)}L${pt(a, R - (new Date(t).getHours() % 3 ? 16 : 20))}`; }
@@ -547,7 +570,7 @@ function offs(n) {
   for (const [p, q] of [...(n.lost || []), ...n.blocks.filter(b => b.prov && !b.del).map(b => [b.s, b.e])]) L = L.flatMap(([a, b]) => q <= a || p >= b ? [[a, b]] : [[a, p], [q, b]]);
   return L.filter(([a, b]) => b - a > 1000);
 }
-const KEY3 = '<div class="lg"><span><i></i>Dormido</span><span><i class="u"></i>Apps</span><span><i class="o"></i>Celular apagado</span></div>';
+const KEY3 = (x, p) => `<div class="lg"><span><i></i>Dormido</span><span><i class="u"></i>Apps</span>${x ? '<span><i class="x"></i>Xbox</span>' : ''}${p ? '<span><i class="p"></i>PC</span>' : ''}<span><i class="o"></i>Celular apagado</span></div>`;
 let barId = 0;
 function bar(n) {
   const sp = n.end - n.start, x = t => (t - n.start) / sp * 100, pc = v => v.toFixed(2) + '%';
@@ -559,10 +582,9 @@ function bar(n) {
     if (n.b < n.end) tr += `<em style="left:${pc(x(n.b))};right:0"></em>`;
   }
   for (const [p, q] of offs(n)) tr += `<i style="left:${pc(x(p))};width:${pc(x(q) - x(p))}"></i>`;
-  for (const b of n.blocks) if (!b.del) tr += `<b class="${b.prov ? 'q' : b.on ? '' : 'no'}" style="left:${pc(x(b.s))};width:${pc(x(b.e) - x(b.s))}">${x(b.e) - x(b.s) > (b.prov ? 19 : 14) ? `<span>${hTiny(b.e - b.s)}${b.prov ? ' ?' : ''}</span>` : ''}</b>`;
-  let s = null, e = null; const put = () => { if (s != null) tr += `<u style="left:${pc(Math.min(x(s), 99.4))};width:${pc(x(e) - x(s))}"></u>`; };
-  for (const u of n.uses) { if (s != null && u - e <= 240000) e = u; else { put(); s = e = u; } }
-  put();
+  n.blocks.forEach((b, i) => { if (!b.del) tr += `<b data-i="${i}" class="${b.prov ? 'q' : b.on ? '' : 'no'}" style="left:${pc(x(b.s))};width:${pc(x(b.e) - x(b.s))}">${x(b.e) - x(b.s) > (b.prov ? 19 : 14) ? `<span>${hTiny(b.e - b.s)}${b.prov ? ' ?' : ''}</span>` : ''}</b>`; });
+  const RU = runsOf(n); n._ru = RU;
+  RU.forEach((r, i) => { tr += `<u data-r="${i}" class="${r.k}" style="left:${pc(Math.min(x(r.s), 99.4))};width:${pc(x(r.e) - x(r.s))}"></u>`; });
   const d = new Date(n.start), mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
   if (mid > n.start && mid < n.end) tr += `<s style="left:${pc(x(mid))}"></s>`;
   const on = n.blocks.filter(b => b.on), L = on.length ? on : n.blocks.filter(b => b.prov && !b.del);
@@ -575,7 +597,7 @@ function bar(n) {
   const hl = t => { const h = new Date(t).getHours(), m = new Date(t).getMinutes(); return `${h % 12 || 12}${m ? ':' + pad(m) : ''} ${h < 12 ? 'am' : 'pm'}`; };
   let ax = `<span style="left:0">${hl(n.start)}</span><span style="right:0">${hl(n.end)}</span>`;
   for (let t = mid; t < n.end; t += 3 * HOUR) if (t - n.start >= 2.4 * HOUR && n.end - t >= 2.4 * HOUR) ax += `<span style="left:${pc(x(t))};transform:translateX(-50%)">${hl(t)}</span>`;
-  return `<div class="bar" data-b="${id}" role="img" aria-label="${L.length ? `${n.total ? 'Dormiste' : 'Por confirmar'} de ${ft(L[0].s)} a ${ft(L[L.length - 1].e)}` : 'Sin sueño'}"><div class="bt">${top}</div><div class="tr">${tr}</div><div class="bx">${ax}</div>${KEY3}</div>`;
+  return `<div class="bar" data-b="${id}" role="img" aria-label="${L.length ? `${n.total ? 'Dormiste' : 'Por confirmar'} de ${ft(L[0].s)} a ${ft(L[L.length - 1].e)}` : 'Sin sueño'}"><div class="bt">${top}</div><div class="tr">${tr}</div><div class="bx">${ax}</div>${KEY3(RU.some(r => r.k === 'x'), RU.some(r => r.k === 'p'))}</div>`;
 }
 let tipT = 0;
 function probe(e) {
@@ -589,9 +611,18 @@ function probe(e) {
   if (off) { o0 = off[0]; o1 = off[1]; for (const v of [...n.uses, ...n.blocks.flatMap(q => [q.s, q.e])]) { if (v <= t && v > o0) o0 = v; if (v > t && v < o1) o1 = v; } }
   const txt = n.open && t > n.b ? 'todavía no llega' : n.gap || t < n.a || t > n.b ? 'sin datos' : u != null ? nameAt(u) || 'usaste el celular' : b ? (b.del ? 'borrado' : b.prov ? 'por confirmar' : 'dormido') : off ? 'celular apagado' : 'sin datos';
   let tip = box.querySelector('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip); }
-  tip.textContent = off && txt === 'celular apagado' ? `Celular apagado, ${ft(o0)} a ${ft(o1)}` : `${ft(u != null ? u : t)} · ${txt}`;
+  tr.querySelectorAll('.sel').forEach(q => q.classList.remove('sel'));
+  const ri = u != null && n._ru ? n._ru.findIndex(q => u >= q.s && u <= q.e) : -1, ru = ri >= 0 ? n._ru[ri] : null;
+  let msg;
+  if (ru && ru.k) { msg = `${ru.k === 'x' ? '🎮 En el Xbox' : '🖥️ En la PC'} · ${ft(ru.s)}${ru.e - ru.s >= 60000 ? ' a ' + ft(ru.e) : ''}`; tr.querySelector(`u[data-r="${ri}"]`)?.classList.add('sel'); }
+  else if (u != null) msg = `📱 ${ft(u)} · ${txt}`;
+  else if (b && !b.del && !b.prov && b.on) { msg = `😴 Dormido ${ft(b.s)} a ${ft(b.e)} · ${hTiny(b.e - b.s)}`; tr.querySelector(`b[data-i="${n.blocks.indexOf(b)}"]`)?.classList.add('sel'); }
+  else if (b && b.prov) msg = `❔ ${ft(b.s)} a ${ft(b.e)} · por confirmar`;
+  else if (off && txt === 'celular apagado') msg = `🔌 Celular apagado, ${ft(o0)} a ${ft(o1)}`;
+  else msg = `${ft(t)} · ${txt}`;
+  tip.textContent = msg;
   const w = tip.offsetWidth / 2; tip.style.left = Math.min(r.width - w, Math.max(w, f * r.width)) + 'px';
-  clearTimeout(tipT); tipT = setTimeout(() => tip.remove(), 2400);
+  clearTimeout(tipT); tipT = setTimeout(() => { tip.remove(); tr.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); }, 3500);
 }
 document.addEventListener('pointerdown', probe);
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || e.target.closest && e.target.closest('.tr')) probe(e); });
