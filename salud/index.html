@@ -241,7 +241,8 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .pws b{font-size:15px;font-weight:900;color:#fff;line-height:1.05}
 .pws i{position:absolute;left:6px;right:6px;bottom:4px;height:3px;border-radius:2px;background:var(--v)}
 .pws.no{background:transparent;border-style:dashed;opacity:.5}
-.pwf{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:4px 2px 0;padding:6px 10px;border-radius:12px;background:#0004;font-size:12.5px;color:var(--mut);font-weight:700;font-variant-numeric:tabular-nums}
+.pwf{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:6px;margin:4px 2px 0;padding:7px 10px;border-radius:12px;background:#0004;font-size:11px;color:var(--mut);font-weight:700;font-variant-numeric:tabular-nums}
+.pwf>span{display:grid;gap:1px}.pwf>span b{font-size:15px}
 .pwf b{color:var(--ink);font-weight:900}
 .pwf em{margin-left:auto;font-style:normal;font-weight:900;color:var(--v)}
 .pwf .wb2{flex:1;max-width:70px;height:5px;border-radius:3px;background:#ffffff14;overflow:hidden}.pwf .wb2 i{display:block;height:100%;background:var(--v);border-radius:3px}
@@ -941,11 +942,14 @@ function calendario() {
     const wsum = ps.reduce((a, q) => a + q, 0), wav = ps.length ? wsum / ps.length : 0, wv = ps.length ? veredicto('x', wav, M) : null, wok = ps.filter(q => q >= M).length;
     if (fut || !wv) fila += '<span class="pws no"><b>–</b>prom.</span>';
     else fila += `<span class="pws" style="--v:${wv.c}" aria-label="Promedio de la semana: ${num(wav)} pasos, ${wv.t}"><b>${kc(wav)}</b>prom.<i></i></span>`;
-    if (wv) fila += `<div class="pwf" style="--v:${wv.c}"><span>🎯 <b>${wok}</b> de ${ps.length}</span><span>Σ <b>${num(wsum)}</b></span><span class="wb2"><i style="width:${Math.min(100, wav / M * 100).toFixed(0)}%"></i></span><em>${wv.t}</em></div>`;
+    if (wv) {
+      const cu = cuerpo(), kcs = wk.filter(k => k < hoy).map(k => { const q = pasosDe(k, D); if (!(q > 0) || !cu.w) return null; const est = .1 * q * zancada() * cu.w * 5 / 1000; if (k < addDay(hoy, -12)) return est; const g = gastoDia(k); return g.kcal == null || g.m < q * zancada() * .5 ? est : g.kcal; }).filter(x => x != null);
+      const ksum = kcs.reduce((a, x) => a + x, 0), kav = kcs.length ? ksum / kcs.length : null;
+      fila += `<div class="pwf" style="--v:${wv.c}"><span><b>${num(wav)}</b>👟 pasos/día</span><span><b>${kav == null ? '–' : num(kav)}</b>🔥 kcal/día</span><span><b>${kav == null ? '–' : num(ksum)}</b>Σ kcal semana</span><em>${wv.t}</em></div>`;
+    }
     g += `<div class="pwk${fut ? ' fut' : ''}" style="--w:${WCOL[w % WCOL.length]}">${fila}</div>`;
   }
   let h = `<h3>Calendario</h3><div class="tnav"><button data-nav="-1" aria-label="Mes anterior" ${mesAnt >= tope ? '' : 'disabled'}>‹</button><b>${MESES[m - 1]} ${y}</b><button data-nav="1" aria-label="Mes siguiente" ${mesSig <= mesHoy ? '' : 'disabled'}>›</button></div>`;
-  h += `<p class="tsub">${con ? `<b>${cnt[0]}</b> ${cnt[0] === 1 ? 'bueno' : 'buenos'} · <b>${cnt[1]}</b> ${cnt[1] === 1 ? 'regular' : 'regulares'} · <b>${cnt[2]}</b> ${cnt[2] === 1 ? 'malo' : 'malos'}` : 'Todavía sin días guardados este mes'}</p>`;
   h += `<div class="pcal">${g}</div>`;
   h += `<div class="leg" style="margin-top:12px"><span><i style="background:${VUELTA[1]}"></i>Excelente</span><span><i style="background:#4eb400"></i>Bueno</span><span><i style="background:#a6d608"></i>Regular</span><span><i style="background:#f2a900"></i>Malo</span><span><i style="background:#e0332e"></i>Muy malo</span></div>`;
   el.innerHTML = h;
@@ -2346,7 +2350,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-cam7';
+const VER = '2026-12-22-cam8';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
