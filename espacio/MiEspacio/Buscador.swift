@@ -59,9 +59,6 @@ final class Buscador: @unchecked Sendable {
             r.fotos[a.localIdentifier] = Foto(asset: a, bytes: u.bytes)
         }
 
-        #if targetEnvironment(simulator)
-        diagnostico(assets, hs)
-        #endif
         let rep = repetidas(assets, hs)
         r.grupos[.repetidas] = rep.map { g in Grupo(ids: g.map { assets[$0].localIdentifier }, mejor: assets[g[0]].localIdentifier) }
         var fuera = Set<Int>()
@@ -242,20 +239,21 @@ final class Buscador: @unchecked Sendable {
         let cerca = idx.indices.filter { k in (k > 0 && t(k) - t(k - 1) <= 60) || (k + 1 < idx.count && t(k + 1) - t(k) <= 60) }
         let rev = Rasgos.revision
         let faltan = cerca.map { assets[idx[$0]] }.filter { memoria[$0.localIdentifier]?.rasgos == nil || memoria[$0.localIdentifier]?.revision != rev }
-        enParalelo(faltan.count) { i in
+        let vision = Rasgos.sirve
+        if vision { enParalelo(faltan.count) { i in
             guard let img = Self.imagen(faltan[i], 512), let r = Rasgos.sacar(img) else { return }
             self.candado.lock()
             self.memoria[faltan[i].localIdentifier]?.rasgos = r
             self.memoria[faltan[i].localIdentifier]?.revision = rev
             self.candado.unlock()
-        }
+        } }
         func parecen(_ i: Int, _ j: Int) -> Bool {
-            if let a = memoria[assets[i].localIdentifier]?.rasgos, let b = memoria[assets[j].localIdentifier]?.rasgos {
+            if vision, let a = memoria[assets[i].localIdentifier]?.rasgos, let b = memoria[assets[j].localIdentifier]?.rasgos {
                 return Comparar.parecido(a, b) >= Self.corte(rev)
             }
             var c = 0
             for q in 0..<4 { c += (hs[i].h[q] ^ hs[j].h[q]).nonzeroBitCount }
-            return c <= 64 && Comparar.distancia(hs[i].rejilla, hs[j].rejilla).media <= 18
+            return c <= 90 && Comparar.distancia(hs[i].rejilla, hs[j].rejilla).media <= 20
         }
         var r: [[Int]] = [], g: [Int] = []
         for k in cerca {
@@ -274,25 +272,6 @@ final class Buscador: @unchecked Sendable {
     }
 
     static func corte(_ rev: Int) -> Float { rev >= 2 ? 0.80 : 0.90 }
-
-    #if targetEnvironment(simulator)
-    /// Solo en pruebas: cómo ve Vision cada par de fotos en este sistema
-    private func diagnostico(_ assets: [PHAsset], _ hs: [Huella]) {
-        guard ProcessInfo.processInfo.environment["ESPACIO_VOLCAR"] != nil else { return }
-        let idx = assets.indices.filter { assets[$0].mediaType == .image }
-        var t = ""
-        for (r, c) in [(1, true), (2, true), (2, false)] {
-            let v = idx.map { i in Self.imagen(assets[i], 512).flatMap { Rasgos.sacar($0, revision: r, cpu: c) } }
-            t += "== revisión \(r) cpu \(c): \(v.compactMap { $0 }.count) de \(idx.count), largo \(v.compactMap { $0 }.first?.count ?? 0)\n"
-            if let d = v.compactMap({ $0 }).first { t += "   " + d.prefix(24).map { String(Int8(bitPattern: $0)) }.joined(separator: " ") + "\n" }
-            var l: [(Float, String)] = []
-            for i in idx.indices { for j in 0..<i { if let a = v[i], let b = v[j] { l.append((Comparar.parecido(a, b), hs[idx[j]].nombre + " ~ " + hs[idx[i]].nombre)) } } }
-            for x in l.sorted(by: { $0.0 > $1.0 }).prefix(24) { t += String(format: "%.3f ", x.0) + x.1 + "\n" }
-            if let x = l.map(\.0).min() { t += "mínimo \(x)\n" }
-        }
-        try? t.write(toFile: "/tmp/espacio/rasgos.txt", atomically: true, encoding: .utf8)
-    }
-    #endif
 
     // MARK: Otras
 

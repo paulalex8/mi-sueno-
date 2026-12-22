@@ -10,6 +10,7 @@ func img(_ f: String) -> CGImage {
     return CGImageSourceCreateThumbnailAtIndex(s, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 512] as CFDictionary)!
 }
 for r in [1, 2] {
+    if let a = Rasgos.sacar(Rasgos.dibujo(true)!, revision: r), let b = Rasgos.sacar(Rasgos.dibujo(false)!, revision: r) { print("dibujos opuestos, revisión \(r):", Comparar.parecido(a, b)) }
     var v: [String: Data] = [:]
     for f in fs { v[f] = Rasgos.sacar(img(f), revision: r) }
     print("== revisión \(r): \(v.count) de \(fs.count), largo \(v.values.first?.count ?? 0)")
@@ -17,6 +18,7 @@ for r in [1, 2] {
     for i in fs.indices { for j in 0..<i { if let a = v[fs[i]], let b = v[fs[j]] { l.append((Comparar.parecido(a, b), fs[j] + " ~ " + fs[i])) } } }
     for x in l.sorted(by: { $0.0 > $1.0 }).prefix(28) { print(String(format: "%.3f", x.0), x.1) }
 }
+print("sirve:", Rasgos.sirve)
 for f in fs {
     var u = Huella(modificada: 0, bytes: 0, nombre: f)
     Comparar.medir(img(f), en: &u)
