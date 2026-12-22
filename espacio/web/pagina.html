@@ -75,6 +75,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .fuerte h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:16px}.fuerte h3 span{flex:1}.fuerte h3 b{font-size:24px;color:var(--verde)}
 .topes{display:flex;gap:6px;background:var(--placa2);border-radius:16px;padding:5px;margin-bottom:14px}
 .topes button{flex:1;text-align:center;padding:11px 0;border-radius:12px;font-size:14px;color:var(--gris);font-weight:600}.topes button b{font-size:17px}.topes .on{background:var(--azul);color:#fff}
+.topes.vid{margin-top:-6px}.topes.vid button{display:flex;gap:7px;align-items:center;justify-content:center;font-size:13.5px}.topes.vid .on{background:#ffb021;color:#241600}
 .vs{display:flex;gap:3px;height:14px;border-radius:9px;overflow:hidden}.vs i{background:var(--verde);min-width:8px}.vs u{background:var(--rosa)}
 .vsn{display:flex;justify-content:space-between;margin:9px 0 14px;font-size:14px;color:var(--gris);font-weight:600}.vsn span{display:flex;gap:5px;align-items:center}.vsn b{color:#fff}.vsn svg{color:var(--verde);width:15px;height:15px;fill:currentColor}
 .pil{display:inline-flex;gap:9px;align-items:center;padding:10px 18px;border-radius:99px;font-weight:650;background:#70e3ff1f;color:var(--cian)}.pil.ok{background:#3df5a61f;color:var(--verde)}
@@ -97,6 +98,9 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .hoyo.fin .hfin{opacity:1;transform:none}.hoyo.fin .marca{opacity:0}.hoyo.fin .portal{scale:0;opacity:0}
 .hfin .ok{width:110px;height:110px;border-radius:50%;background:var(--verde);color:var(--fondo);display:grid;place-items:center;font-size:52px;box-shadow:0 0 70px #3df5a6aa;margin-bottom:20px}.hfin .ok svg{stroke-width:3}
 .hfin b{font-size:58px;line-height:1}.hfin span{margin-top:10px;color:#c9d6f0;font-weight:650;font-size:16px}
+.ex{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;text-align:left}.ex+.ex{border-top:1px solid #ffffff12}.ex:active{opacity:.6}
+.ex .ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:17px;flex:none}.ex>span:nth-child(2){flex:1;font-weight:700;font-size:15.5px}.ex small{display:block;font-weight:500;color:var(--gris);font-size:13px;margin-top:1px}
+.ex b{padding:9px 14px;border-radius:99px;background:#1f9eff26;color:#6cc0ff;font-size:14px;white-space:nowrap}.ex.ya{opacity:.5}.ex.ya b{background:#3df5a626;color:var(--verde)}
 .siempre{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--placa)}
 .siempre span{flex:1;font-weight:700;font-size:15.5px}.siempre small{display:block;font-weight:500;color:var(--gris);font-size:13px;margin-top:2px}.siempre svg.i{color:var(--ambar);font-size:20px}
 .siempre u{width:52px;height:32px;border-radius:99px;background:#33456b;position:relative;transition:background .25s;flex:none}.siempre u:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.2,.85,.2,1)}
@@ -188,6 +192,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
   <div id="fuerte"></div>
   <div id="parte"></div>
   <div id="apps"></div>
+  <div id="extra"></div>
   <div class="estado" id="estado"></div>
   <div id="algunas"></div>
   <div id="recupera"></div>
@@ -214,11 +219,12 @@ const CLASES = [
   { id: 'repetidas', nombre: 'Repetidas', icono: 'copias', color: '#ff407f', grupos: d => d.repetidas, solas: true },
   { id: 'parecidas', nombre: 'Parecidas', icono: 'capas', color: '#ad73ff', grupos: d => d.parecidas },
   { id: 'capturas', nombre: 'Capturas', icono: 'cel', color: '#70e3ff', alta: true, fotos: f => !f.video && f.marcas & 4 },
-  { id: 'videos', nombre: 'Videos pesados', icono: 'video', color: '#ffb021', peso: true, fotos: f => f.video && !grabacion(f) && f.bytes >= (E.prueba ? 5e4 : VIDEO_PESADO) },
+  { id: 'videos', nombre: 'Tus videos', icono: 'video', color: '#ffb021', peso: true, fotos: f => f.video && !grabacion(f) },
   { id: 'grabaciones', nombre: 'Grabaciones', icono: 'rec', color: '#ff407f', peso: true, fotos: f => f.video && grabacion(f) },
   { id: 'apps', nombre: 'WhatsApp y más', icono: 'chat', color: '#3df5a6', fotos: f => f.deApp && !f.fav },
   { id: 'borrosas', nombre: 'Borrosas', icono: 'gota', color: '#8fa3c4', fotos: f => !f.video && !f.fav && !(f.marcas & 4) && f.nitidez >= 0 && (f.nitidez < 5 || (f.media < 14 && f.claro < 40)) }
 ];
+const pesado = f => f.bytes >= (E.prueba ? 5e4 : VIDEO_PESADO);
 const grabacion = f => /^(RPReplay|ScreenRecording)/.test(f.nombre);
 
 /* ====== Íconos ====== */
@@ -230,6 +236,7 @@ const I = {
   brillo: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16v5M16.5 18.5h5"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   estrella: '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>', corazon: '<path d="M12 20s-8-5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z"/>', reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   grande: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', foto: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>', ojo: '<path d="M3 3l18 18M10 6.2A9.6 9.6 0 0 1 12 6c6 0 9.500 6 9.500 6a15 15 0 0 1-3 3.500M6.500 8A14 14 0 0 0 2.500 12s3.500 6 9.500 6c1.300 0 2.500-.3 3.500-.7"/>',
+  nube: '<path d="M7 18.5a4.500 4.500 0 0 1-.6-8.960 6 6 0 0 1 11.500 1.200A4 4 0 0 1 17.500 18.500z"/>', mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9s.5-6 3.500-9z"/>',
   rayo: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
   candado: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', ver: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
   apps: '<rect x="3" y="3" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="3" width="7.500" height="7.500" rx="2"/><rect x="3" y="13.500" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="13.500" width="7.500" height="7.500" rx="2"/>', chip: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
@@ -396,8 +403,9 @@ function pintaApps() {
 }
 /* Borrar una app: iOS no deja que otra app lo haga, pero tu PC sí. Siempre se confirma, una por una */
 let quitando = null;
+const avisoApp = n => /whats|wa business|telegram|signal/i.test(n) ? 'Se van tus chats si no tienes copia de seguridad.<br>' : /tiktok|instagram|facebook|youtube|spotify|netflix|twitter|snapchat|pinterest|capcut|disney/i.test(n) ? 'Tu cuenta sigue: la puedes volver a bajar limpia. Se pierden borradores y descargas.<br>' : '';
 function confirmaApp(a) {
-  hoja(`<div class="ok" style="background:var(--rosa);box-shadow:0 0 28px #ff407f88;color:#fff">${ic('basura')}</div><b class="num" style="font-size:27px">¿Borrar ${esc(a[0])}?</b><p>Se va con todos sus datos (${tam(a[1] + a[2])}).<br><b style="color:#ff9dbb">No se pueden recuperar.</b></p><button class="azul" id="qs" style="background:var(--rosa)" aria-label="Sí, borrar ${esc(a[0])}">${ic('basura')}Sí, borrar</button><button class="mini" id="qn">Mejor no</button>`);
+  hoja(`<div class="ok" style="background:var(--rosa);box-shadow:0 0 28px #ff407f88;color:#fff">${ic('basura')}</div><b class="num" style="font-size:27px">¿Borrar ${esc(a[0])}?</b><p>Se va con todos sus datos (${tam(a[1] + a[2])}).<br>${avisoApp(a[0])}<b style="color:#ff9dbb">No se pueden recuperar.</b></p><button class="azul" id="qs" style="background:var(--rosa)" aria-label="Sí, borrar ${esc(a[0])}">${ic('basura')}Sí, borrar</button><button class="mini" id="qn">Mejor no</button>`);
   $('qn').onclick = () => hoja();
   $('qs').onclick = async () => {
     hoja(); vibra('fuerte'); quitando = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t: Math.round(ahora()), bid: a[3], n: a[0], b: a[1] + a[2] }; latido();
@@ -420,36 +428,71 @@ async function miraQuitado() {
 const latido = () => { if (E.base >= 2 && !document.hidden) pide('apunta', { n: 'vivo.txt', v: String(Math.round(ahora())) }).catch(() => 0); };
 setInterval(latido, 25000); setInterval(() => { if (!document.hidden) miraQuitado(); }, 2500);
 
+/* ====== El resto del iPhone: lo que iOS solo te deja hacer a ti. Aquí va cada cosa con sus pasos y el botón que te lleva ====== */
+let HECHO = {};
+const EXTRA = [
+  { id: 'ia', nombre: 'IA de Apple', nota: 'Vive dentro de iOS', icono: 'brillo', color: '#ad73ff', gb: 'hasta 12 GB', si: () => !E.ios || parseInt(E.ios) >= 26, va: 'siri', boton: 'Abrir Ajustes',
+    pasos: [['chat', 'Siri'], ['mundo', 'Idioma'], ['ok', 'Español (Chile)'], ['otra', 'Reinicia el iPhone']], p: 'Siri normal sigue en español; se apaga la de IA. Truco no oficial: tarda de minutos a horas en bajar.' },
+  { id: 'sinusar', nombre: 'Apps que no usas', nota: 'Se quitan solas, tus datos se quedan', icono: 'apps', color: '#4cc9f0', gb: 'Activar', si: () => true, va: 'almacen', boton: 'Abrir Ajustes',
+    pasos: [['ajustes', 'General'], ['pc', 'Espacio en iPhone'], ['apps', 'Desinstalar apps sin usar'], ['ok', 'Activar']], p: 'Se guardan sus documentos. Al tocarla se vuelve a bajar.' },
+  { id: 'wa', nombre: 'WhatsApp Business', nota: 'Videos y fotos de los chats', icono: 'chat', color: '#3df5a6', gb: 'Limpiar', si: () => true, va: 'wab', boton: 'Abrir WhatsApp',
+    pasos: [['ajustes', 'Ajustes'], ['pc', 'Almacenamiento y datos'], ['grande', 'Más de 5 MB'], ['basura', 'Eliminar']], p: 'Entra a “Administrar almacenamiento”. Los mensajes se quedan.' },
+  { id: 'nube', nombre: 'iCloud Drive', nota: 'Los archivos siguen en la nube', icono: 'nube', color: '#70e3ff', gb: 'Quitar', si: () => E.base >= 4, boton: 'Elegir iCloud Drive',
+    pasos: [['nube', 'iCloud Drive'], ['ok', 'Abrir']], p: 'Solo quita la copia de este iPhone. Al abrir un archivo se vuelve a bajar.' }
+];
+const hecho = x => HECHO[x.id] && ahora() - HECHO[x.id] < 30 * 86400;
+function listoExtra(x) { HECHO[x.id] = Math.round(ahora()); pide('guardar', { k: 'hecho', v: JSON.stringify(HECHO) }).catch(() => 0); pintaExtra(); }
+function pintaExtra() {
+  const e = $('extra'); if (!D) { e.innerHTML = ''; return; }
+  const l = EXTRA.filter(x => x.si()).sort((a, b) => !!hecho(a) - !!hecho(b));
+  e.innerHTML = `<div class="parte" style="animation:none"><h3><svg class="i" style="color:var(--cian)" viewBox="0 0 24 24">${I.cel}</svg><span>Resto del iPhone</span></h3>` + l.map(x => `<button class="ex${hecho(x) ? ' ya' : ''}" data-x="${x.id}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span>${x.nombre}<small>${x.nota}</small></span><b class="num">${hecho(x) ? ic('ok') : x.gb}</b></button>`).join('') + '</div>';
+  e.querySelectorAll('[data-x]').forEach(b => { b.onclick = () => abreExtra(EXTRA.find(x => x.id === b.dataset.x)); });
+}
+function abreExtra(x) {
+  vibra(); hoja(`<div class="ok" style="background:${x.color};box-shadow:0 0 28px ${x.color}88">${ic(x.icono)}</div><b class="num" style="font-size:27px">${x.nombre}</b><p>${x.p}</p><div class="pasos">${x.pasos.map(q => `<div>${ic(q[0])}${q[1]}</div>`).join(ic('der'))}</div><button class="azul" id="xa">${ic('abrir')}${x.boton}</button>${x.id === 'nube' ? '' : `<button class="mini" id="xl">${ic('ok')}Ya lo hice</button>`}`);
+  if ($('xl')) $('xl').onclick = () => { hoja(); vibra('exito'); listoExtra(x); };
+  $('xa').onclick = async () => {
+    if (x.id !== 'nube') { for (const a of E.base >= 4 ? [x.va, 'ajustes'] : x.id === 'wa' ? ['whatsapp'] : ['almacen', 'ajustes']) if (await pide('abrir', { a }).catch(() => false)) return; return; }
+    hoja(); chapa(ic('nube') + 'Elige iCloud Drive'); const r = await pide('icloud').catch(q => ({ ok: false, e: String(q) })); if (!r || r.cancelado) return;
+    E = await pide('estado'); if (r.n) { vibra('exito'); listoExtra(x); pintar(); chapa(`${ic('ok')}+${tam(r.b)}`); }
+    else { vibra('aviso'); hoja(`<p style="color:#fff;font-weight:650">${r.nube ? 'iOS no dejó quitar las copias' : 'Ahí no había copias de iCloud'}</p><p>No se borró nada.${r.e ? `<br><small>${esc(r.e)}</small>` : ''}</p><button class="azul" onclick="hoja()">OK</button>`); }
+  };
+}
+
 /* ====== Recorte fuerte: dejar solo unas cuantas ====== */
-let TOPE = 500, quedan = null, viendoQuedan = false;
+let TOPE = 500, VIDEOS = true, quedan = null, viendoQuedan = false;
 const FUERA = new Set(), DENTRO = new Set();      /* las que tú cambias a mano en "Ver las que se quedan" (por id) */
 /* Se quedan: tus favoritas siempre; luego las mejores, repartidas por días para no quedarte con 20 del mismo momento.
-   Los videos pesados se van; de los ligeros caben hasta 1 de cada 10 lugares */
+   Los videos también se van (menos tus favoritos). Si eliges "Solo pesados", de los ligeros caben hasta 1 de cada 10 lugares */
+let tope_ = 500;
 function eligeQuedan() {
   const malas = new Set(); for (const id of ['repetidas', 'parecidas']) for (const i of sobran(clase(id))) malas.add(i);
   const alb = new Set(); for (const [t, l] of D.albumes) if (!APPS.some(a => t.toLowerCase().includes(a)) && t.toLowerCase() !== 'x') for (const i of l) alb.add(i);
   const q = new Set(), fot = [], vid = [], hoy = ahora();
   F.forEach((f, i) => {
     if (f.ido) return; if (f.fav || DENTRO.has(f.id)) { q.add(i); return; } if (FUERA.has(f.id)) return;
-    if (f.video) { if (!grabacion(f) && f.bytes < (E.prueba ? 5e4 : VIDEO_PESADO)) vid.push(i); return; }
+    if (f.video) { if (!VIDEOS && !grabacion(f) && !pesado(f)) vid.push(i); return; }
     let p = Math.min(3, Math.max(0, f.nitidez) / 10) + (f.ed ? 4 : 0) + (alb.has(i) ? 3 : 0) + 2 * Math.exp(-(hoy - f.t) / (365 * 86400));
     if (malas.has(i)) p -= 30; if (f.marcas & 4) p -= 12; if (f.deApp) p -= 6; if (f.nitidez >= 0 && f.nitidez < 5) p -= 10; fot.push([p, i]);
   });
   fot.sort((a, b) => b[0] - a[0]); const dia = new Map(); for (const x of fot) { const d = Math.floor(F[x[1]].t / 86400), n = dia.get(d) || 0; dia.set(d, n + 1); x[0] -= n * 1.5; } fot.sort((a, b) => b[0] - a[0]);
-  vid.sort((a, b) => F[b].t - F[a].t); for (const i of vid.slice(0, Math.max(0, Math.min(Math.round(TOPE / 10), TOPE - q.size)))) q.add(i);
-  for (const x of fot) { if (q.size >= TOPE) break; q.add(x[1]); }
+  vid.sort((a, b) => F[b].t - F[a].t); for (const i of vid.slice(0, Math.max(0, Math.min(Math.round(tope_ / 10), tope_ - q.size)))) q.add(i);
+  for (const x of fot) { if (q.size >= tope_) break; q.add(x[1]); }
   return q;
 }
 const seVan = () => { const l = []; F.forEach((f, i) => { if (!f.ido && !f.fav && !quedan.has(i)) l.push(i); }); return l.sort((a, b) => F[b].bytes - F[a].bytes); };
 function pintaFuerte() {
   const e = $('fuerte'), n = D ? F.reduce((t, f) => t + !f.ido, 0) : 0; if (n <= 300) { e.innerHTML = ''; quedan = null; return; }
-  quedan = eligeQuedan(); const van = seVan(); if (!van.length) { e.innerHTML = ''; return; } const b = pesa(van) * escala(), nv = van.filter(i => F[i].video).length;
+  const ops = [300, 500, 1000].filter(x => x < n); tope_ = ops.includes(TOPE) ? TOPE : ops[ops.length - 1];      /* si ya tienes 500, lo que sigue es 300 */
+  quedan = eligeQuedan(); const van = seVan(); if (!van.length) { e.innerHTML = ''; return; } const hv = F.some(f => f.video && !f.ido && !f.fav), b = pesa(van) * escala(), nv = van.filter(i => F[i].video).length;
   e.innerHTML = `<div class="fuerte"><h3>${ic('brillo')}<span>Recorte fuerte</span><b class="num">+${tam(b)}</b></h3>
-    <div class="topes">${[300, 500, 1000].filter(x => x < n).map(x => `<button data-t="${x}" class="${x === TOPE ? 'on' : ''}" aria-label="Dejar ${x}">Dejar <b class="num">${x.toLocaleString('es-MX')}</b></button>`).join('')}</div>
+    <div class="topes">${ops.map(x => `<button data-t="${x}" class="${x === tope_ ? 'on' : ''}" aria-label="Dejar ${x}">Dejar <b class="num">${x.toLocaleString('es-MX')}</b></button>`).join('')}</div>
+    ${hv ? `<div class="topes vid">${[[1, 'Todos los videos'], [0, 'Solo pesados']].map(x => `<button data-v="${x[0]}" class="${!!x[0] === VIDEOS ? 'on' : ''}" aria-label="Quitar ${x[1].toLowerCase()}">${ic(x[0] ? 'video' : 'grande')}${x[1]}</button>`).join('')}</div>` : ''}
     <div class="vs"><i style="flex:${quedan.size}"></i><u style="flex:${van.length}"></u></div>
     <div class="vsn"><span>${ic('estrella')}Se quedan <b class="num">${quedan.size.toLocaleString('es-MX')}</b></span><span>Se van <b class="num">${van.length.toLocaleString('es-MX')}</b>${nv ? ` <small>(${nv.toLocaleString('es-MX')} videos)</small>` : ''}</span></div>
-    <button class="borrar" id="fg" aria-label="Recortar a ${TOPE}"${borrando || buscando ? ' disabled' : ''}>${ic('basura')}<span>Recortar</span><span class="num" style="flex:none">${tam(b)}</span></button><button class="mini" id="fq">${ic('ver')}Ver las que se quedan</button></div>`;
+    <button class="borrar" id="fg" aria-label="Recortar a ${tope_}"${borrando || buscando ? ' disabled' : ''}>${ic('basura')}<span>Recortar</span><span class="num" style="flex:none">${tam(b)}</span></button><button class="mini" id="fq">${ic('ver')}Ver las que se quedan</button></div>`;
   e.querySelectorAll('[data-t]').forEach(x => { x.onclick = () => { TOPE = +x.dataset.t; vibra(); pide('guardar', { k: 'tope', v: String(TOPE) }).catch(() => 0); pintaFuerte(); }; });
+  e.querySelectorAll('[data-v]').forEach(x => { x.onclick = () => { VIDEOS = x.dataset.v === '1'; vibra(); pide('guardar', { k: 'videos', v: VIDEOS ? '1' : '0' }).catch(() => 0); pintaFuerte(); }; });
   $('fg').onclick = () => borra(seVan(), CLASES.map(c => c.id)); $('fq').onclick = verQuedan;
 }
 function verQuedan() {
@@ -480,7 +523,7 @@ function pintaRecupera() {
     let mas = '';
     if (on && x.c) {
       const viejas = x.c.grupos ? [] : filtrosDe(x.c).slice(1).map(f => [f[0], f[2].filter(i => !F[i].fav)]).filter(f => f[1].length);
-      mas = viejas.map((f, i) => `<button class="bo" data-b="${x.id}" data-f="${i}">${ic('basura')}Solo ${f[0].replace('+', 'de más de ')} · ${tam(pesa(f[1]) * p.k)}</button>`).join('') + `<button data-r="${x.id}" aria-label="Ver ${x.nombre}">${ic('ver')}Ver ${x.n.toLocaleString('es-MX')}</button>`;
+      mas = viejas.map((f, i) => `<button class="bo" data-b="${x.id}" data-f="${i}">${ic('basura')}Solo ${f[0].replace('+', 'de más de ').replace('Pesados', 'los pesados')} · ${tam(pesa(f[1]) * p.k)}</button>`).join('') + `<button data-r="${x.id}" aria-label="Ver ${x.nombre}">${ic('ver')}Ver ${x.n.toLocaleString('es-MX')}</button>`;
       x.viejas = viejas;
     }
     return `<div class="fila${on ? ' on' : ''}"><div class="cuerpo"><button data-s="${x.id}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span><span class="n"><span>${x.nombre}</span></span><span class="riel"><u style="width:${Math.max(2, x.b / max * 100)}%;background:${x.color}"></u></span></span></button>${x.c ? `<button class="ya" data-b="${x.id}" aria-label="Borrar ${x.nombre}"${borrando ? ' disabled' : ''}>${ic('basura')}<span class="num">${tam(x.b)}</span></button>` : `<button class="ya az" id="rf" aria-label="Abrir Fotos">${ic('abrir')}<span class="num">${tam(x.b)}</span></button>`}</div>${mas ? `<div class="mas">${mas}</div>` : ''}</div>`;
@@ -509,7 +552,7 @@ function pintar() {
   if (E.permiso === 'falta' || E.permiso === 'no') return pintaPermiso();
   const el = D ? eliminado() : 0;      /* si de golpe hay mucho más libre, es que ya vaciaste Eliminado */
   if (el > 1e8) { if (!elimBase || el > elimBase.b * 1.05) { elimBase = { b: el, libre: E.libre }; guardaElim(); } else if (E.libre - elimBase.libre > elimBase.b * .6) vaciado(); }
-  pintaBarra(); pintaFalta(); pintaSiempre(); pintaFuerte(); pintaParte(); pintaApps(); pintaRecupera();
+  pintaBarra(); pintaFalta(); pintaSiempre(); pintaFuerte(); pintaParte(); pintaApps(); pintaExtra(); pintaRecupera();
   $('algunas').innerHTML = E.permiso === 'algunas' ? `<button class="aviso" id="ba">${ic('ojo')}<span>Solo veo algunas fotos</span>${ic('ajustes')}</button>` : '';
   if ($('ba')) $('ba').onclick = () => pide('abrir', { a: 'ajustes' });
   if (donde) pintaDetalle(); else if (!viendoQuedan) pie();
@@ -528,6 +571,7 @@ function filtrosDe(c) {
   const l = C[c.id].flat();
   if (c.grupos) return [['Dejar solo la mejor', 'estrella', sobran(c).filter(i => !F[i].fav)]];
   const ya = Date.now() / 1e3, r = [['Todas', 'ok', l]], mes = l.filter(i => F[i].t < ya - 30 * 86400), ano = l.filter(i => F[i].t < ya - 365 * 86400);
+  const gr = c.peso ? l.filter(i => pesado(F[i])) : []; if (gr.length && gr.length < l.length) r.push(['Pesados', 'grande', gr]);
   if (mes.length && mes.length < l.length) r.push(['+1 mes', 'reloj', mes]);
   if (ano.length && ano.length < mes.length) r.push(['+1 año', 'reloj', ano]);
   return r;
@@ -709,7 +753,7 @@ window.__e = (q, d) => {
 (async () => {
   E = await pide('estado');
   try { const j = JSON.parse(await pide('leer', { k: 'elim' }) || 'null'); if (j) { ELIM = j.l || []; vacio = j.vacio || 0; elimBase = j.base || null; } } catch (e) {}
-  try { const t = +(await pide('leer', { k: 'tope' })); if (t) TOPE = t; SIEMPRE = (await pide('leer', { k: 'siempre' })) !== '0'; if (E.base >= 3) PEND = JSON.parse(await pide('archivo', { n: 'pendiente.json' }) || '[]') || []; } catch (e) {}
+  try { const t = +(await pide('leer', { k: 'tope' })); if (t) TOPE = t; SIEMPRE = (await pide('leer', { k: 'siempre' })) !== '0'; VIDEOS = (await pide('leer', { k: 'videos' })) !== '0'; HECHO = JSON.parse(await pide('leer', { k: 'hecho' }) || '{}') || {}; if (E.base >= 3) PEND = JSON.parse(await pide('archivo', { n: 'pendiente.json' }) || '[]') || []; } catch (e) {}
   pintar(); await pide('lista'); latido(); leePC();
   if (E.permiso === 'todo' || E.permiso === 'algunas') buscar();
 })();

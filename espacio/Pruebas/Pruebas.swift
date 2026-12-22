@@ -58,7 +58,7 @@ final class Pruebas: XCTestCase {
         acerca(hay(app, "Prueba Uno"), app); hay(app, "Prueba Uno").tap(); sleep(1); foto("1c-apps"); hay(app, "Prueba Uno").tap(); sleep(1)
         app.swipeUp(); sleep(2); foto("1b-inicio-abajo"); app.swipeDown(); sleep(1)
 
-        for c in ["Repetidas", "Parecidas", "Capturas", "Videos pesados", "Borrosas"] {
+        for c in ["Repetidas", "Parecidas", "Capturas", "Tus videos", "Borrosas"] {
             let t = app.webViews.buttons[c].firstMatch
             if !t.exists { continue }
             acerca(t, app); t.tap(); sleep(1)
@@ -70,7 +70,7 @@ final class Pruebas: XCTestCase {
             if c == "Parecidas" {
                 hay(app, "Ver grande").tap(); sleep(3); foto("3-visor"); app.webViews.buttons["Cerrar"].firstMatch.tap(); sleep(1)
             }
-            if c == "Videos pesados" { hay(app, "Ver grande").tap(); sleep(4); foto("3-video"); app.terminate(); app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/otra.json"; app.launch(); XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "vuelve a abrir"); sleep(2); continue }
+            if c == "Tus videos" { hay(app, "Ver grande").tap(); sleep(4); foto("3-video"); app.terminate(); app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/otra.json"; app.launch(); XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "vuelve a abrir"); sleep(2); continue }
             app.webViews.buttons["Atrás"].firstMatch.tap(); sleep(1)
             acerca(t, app); t.tap(); sleep(1)      // quitarla de lo elegido
             app.swipeDown(); sleep(1)
@@ -87,6 +87,14 @@ final class Pruebas: XCTestCase {
         app.terminate(); app.launch()
         XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "segunda búsqueda")
         sleep(3); foto("6-despues")
+
+        // lo del resto del iPhone solo se mira: depende de cada versión de iOS
+        let x = app.webViews.buttons["iCloud Drive"].firstMatch
+        if x.exists {
+            acerca(x, app); foto("6b-resto"); x.tap(); sleep(2); foto("6c-icloud")
+            let el = hay(app, "Elegir iCloud Drive")
+            if el.exists { el.tap(); sleep(5); foto("6d-selector"); for t in ["Cancel", "Cancelar", "Close", "Cerrar"] { let c = app.buttons[t].firstMatch; if c.exists && c.isHittable { c.tap(); break } }; sleep(2); foto("6e-regreso") }
+        }
     }
 
     func test2SeActualizaSola() throws {

@@ -18,3 +18,6 @@ La página no tiene internet: solo recibe miniaturas dentro del iPhone. No agreg
 
 ## Cuánto pesa cada app
 iOS no deja que una app vea a las demás. La PC lo mide por Wi-Fi (`Documentos\\AltServer\\medidor.py`, dentro del puente) y deja `Documents/pc.json` dentro de la app; la página lo lee con el mensaje `archivo` (base 2). Con base 1 la pantalla junta "Apps y sistema". Nada de eso pasa por internet ni por GitHub.
+
+## Resto del iPhone
+`EXTRA` en la página: lo que iOS solo deja hacer a la persona (IA de Apple, apps sin usar, chats de WhatsApp) con sus pasos y el botón que lleva ahí. iCloud Drive sí lo hace la app (base 4, mensaje `icloud`): quita la copia local de lo que ya está completo en la nube, sin borrar nada.

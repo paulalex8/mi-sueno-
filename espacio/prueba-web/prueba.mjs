@@ -16,7 +16,7 @@ async function recorre(BASE, PER) {
     for (let i = 0; i < N; i++) { const v = i % 40 === 0, cap = i % 5 === 1; fotos.push(['ID' + i + '/L0/001', v ? 1 : 0, cap ? 4 : 0, v ? 3e7 + i * 5e4 : 1.8e6 + (i % 97) * 2e4, cap ? 1179 : 3024, cap ? 2556 : 4032, Math.round(t0 - i * 9e4), v ? 12.3 : 0, i % 50 === 7 ? 1 : 0, 0, i % 60 === 3 ? 2.1 : 14, 120, 220, 40, v && i % 80 === 0 ? 'RPReplay_Final' + i : 'IMG_' + i + '.HEIC']); }
     const rep = []; for (let k = 0; k < 60; k++) rep.push([k * 10 + 2, k * 10 + 4, ...(k % 3 ? [] : [k * 10 + 5])]);
     const par = []; for (let k = 0; k < 40; k++) par.push([1000 + k * 10 + 2, 1000 + k * 10 + 4, 1000 + k * 10 + 5]);
-    let permiso = PER, libre = 1.2e9; window.__f = {}; window.__libre = v => { libre = v; };
+    let permiso = PER, libre = 1.2e9; window.__f = BASE >= 3 ? { siempre: '0' } : {}; window.__libre = v => { libre = v; };
     window.__pc = { v: 1, t: Date.now() / 1e3 - 700, sistema: 8.97e9, dcim: 0, apps: ['TikTok', 'Instagram', 'WhatsApp', 'YouTube', 'Spotify', 'Uber <Eats>', 'Mercado Libre', 'Facebook', 'Netflix', 'Gmail', 'Maps', 'Telegram'].map((n, i) => [n, 1.2e9 / (1 + i * .5), 4e8 / (1 + i), n === 'Instagram' ? null : 'com.x.' + i]) }; window.__log = [];
     window.webkit = { messageHandlers: { e: { postMessage: async m => {
       window.__log.push(m.q);
@@ -27,6 +27,7 @@ async function recorre(BASE, PER) {
       if (m.q === 'apunta') { window.__f[m.n] = m.v; return true; }
       if (m.q === 'leer') return window.__f[m.k] || null;
       if (m.q === 'guardar') { window.__f[m.k] = m.v; return true; }
+      if (m.q === 'icloud') return window.__nube;
       if (m.q === 'abrir') { window.__ab = m.a; return true; }
       if (m.q === 'borrar') { window.__borradas = m.ids; if (window.__cancela) return { ok: false, cancelado: true }; if (window.__falla) return { ok: false, error: 'PHPhotosErrorDomain 3305' }; await new Promise(r => setTimeout(r, 500)); return { ok: true, n: m.ids.length, rutas: BASE >= 3 ? m.ids.map(i => [i, ['DCIM/100APPLE/' + i.split('/')[0] + '.HEIC']]) : undefined }; }
       return true;
@@ -77,11 +78,24 @@ async function recorre(BASE, PER) {
   ok('repartidas en el tiempo', new Set(fz.q.map(x => Math.floor(x.t / 86400 / 30))).size > 20, new Set(fz.q.map(x => Math.floor(x.t / 86400 / 30))).size);
   await p.click('#fq'); await p.waitForTimeout(400); await foto('11-quedan'); ok('se pueden ver las que se quedan', (await p.$$('#lista .f')).length === fz.q.length && (await p.innerText('#titulo')).startsWith('Se quedan')); const qt = await val(() => { const d = [...document.querySelectorAll('#lista .f')].findIndex(x => !x.innerText.includes('♥')); const i = [...quedan].sort((a, b) => F[b].t - F[a].t)[d]; return [d, F[i].id]; }); await p.click(`#lista .f >> nth=${qt[0]}`); await p.click('#atras'); await p.waitForTimeout(300); ok('y sacar una a mano', await val(id => !([...quedan].some(i => F[i].id === id)), qt[1])); ok('vuelve al inicio', (await p.innerText('#titulo')) !== '' && !(await val(() => viendoQuedan)));
   await val(() => { window.__falla = true; }); await p.click('#fg'); await fin(); await p.waitForTimeout(400); await foto('12-lleno'); ok('si iOS no puede con todas, ofrece las más pesadas', /50 más pesadas/.test(await p.innerText('#hoja'))); await val(() => { window.__falla = false; }); await p.click('#pocas'); await fin(); q = await val(() => __borradas); ok('y borra esas 50', q.length === 50); await p.click('#fg'); await fin(); q = await val(() => __borradas); const quedaron = await val(() => F.filter(f => !f.ido).length); ok('recorta de un jalón', quedaron <= 300 && !q.some(i => fav2.includes(i)), quedaron); ok('ya no estorba al terminar', !(await p.innerText('#fuerte'))); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200); await foto('13-listo');
+  // todos los videos y el resto del iPhone
+  await val(() => { hoja(); F.forEach((f, i) => { if (f.video && i % 80 === 40) { f.ido = false; f.bytes = i % 3 ? 4e6 : 4e7; } }); TOPE = 500; VIDEOS = true; pintar(); });
+  let w = await val(() => { const v = F.filter(f => f.video && !f.ido && !f.fav).length, a = [...quedan].filter(i => F[i].video && !F[i].fav).length; VIDEOS = false; pintaFuerte(); const q = [...quedan].filter(i => F[i].video && !F[i].fav); VIDEOS = true; pintaFuerte(); return { v, a, b: q.length, peso: q.some(i => F[i].bytes >= 25e6) }; });
+  ok('el recorte se lleva todos los videos, o solo los pesados si eliges eso', w.v > 5 && w.a === 0 && w.b > 0 && !w.peso, w);
+  await p.click('[data-v="0"]'); ok('y se acuerda', (await val(() => __f.videos)) === '0'); await p.click('[data-v="1"]');
+  await val(() => { F.forEach(f => { f.ido = true; }); let k = 0; F.forEach(f => { if (!f.video && k < 500) { f.ido = false; k++; } }); pintar(); }); ok('con 500 ya ofrece bajar a 300', (await val(() => tope_)) === 300 && (await val(() => quedan.size)) <= 300);
+  const ex = limpio(await p.innerText('#extra')); ok('sale el resto del iPhone', /IA de Apple/.test(ex) && /WhatsApp Business/.test(ex) && /iCloud Drive/.test(ex) === BASE >= 4, ex);
+  await (await p.$('#extra')).scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await foto('13-resto'); await p.click('[data-x=ia]'); await p.waitForTimeout(500); await foto('14-ia'); await p.click('#xa'); ok('te lleva a Ajustes', (await val(() => __ab)) === (BASE >= 4 ? 'siri' : 'almacen')); await p.click('#xl'); await p.waitForTimeout(400); ok('queda palomeado', !!(await p.$('.ex.ya[data-x=ia]')) && /"ia":/.test(await val(() => __f.hecho)));
+  if (BASE >= 4) {
+    await p.click('[data-x=nube]'); await p.waitForTimeout(400); await foto('15-nube'); await val(() => { __nube = { ok: false, cancelado: true }; }); await p.click('#xa'); await p.waitForTimeout(300); ok('cancelar no marca nada', !(await p.$('.ex.ya[data-x=nube]')));
+    await p.click('[data-x=nube]'); await p.waitForTimeout(400); await val(() => { __nube = { ok: false, n: 0, b: 0, nube: 0, e: '' }; }); await p.click('#xa'); await p.waitForTimeout(400); ok('sin copias lo dice', /no había copias/.test(await p.innerText('#hoja'))); await val(() => hoja()); await p.waitForTimeout(400);
+    await p.click('[data-x=nube]'); await p.waitForTimeout(400); await val(() => { __nube = { ok: true, n: 12, b: 2.1e9, nube: 12, e: '' }; }); await p.click('#xa'); await p.waitForTimeout(400); ok('dice cuánto quitó', /\+2\.1 GB/.test(await p.innerText('#chapa')) && !!(await p.$('.ex.ya[data-x=nube]')));
+  }
   ok('sin errores', !errs.length, errs); await c.close();
 }
 /* Borrar para siempre: base 3 y una PC de mentiras que vacía la papelera */
 async function siempre() {
-  const BASE = 3, PER = 'todo', c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message));
+  const BASE = 4, PER = 'todo', c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(({ imgs, BASE, PER }) => {
     const N = 3000, fotos = []; const t0 = Date.now() / 1e3;
     for (let i = 0; i < N; i++) { const v = i % 40 === 0, cap = i % 5 === 1; fotos.push(['ID' + i + '/L0/001', v ? 1 : 0, cap ? 4 : 0, v ? 3e7 + i * 5e4 : 1.8e6 + (i % 97) * 2e4, cap ? 1179 : 3024, cap ? 2556 : 4032, Math.round(t0 - i * 9e4), v ? 12.3 : 0, i % 50 === 7 ? 1 : 0, 0, i % 60 === 3 ? 2.1 : 14, 120, 220, 40, v && i % 80 === 0 ? 'RPReplay_Final' + i : 'IMG_' + i + '.HEIC']); }
@@ -98,6 +112,7 @@ async function siempre() {
       if (m.q === 'apunta') { window.__f[m.n] = m.v; return true; }
       if (m.q === 'leer') return window.__f[m.k] || null;
       if (m.q === 'guardar') { window.__f[m.k] = m.v; return true; }
+      if (m.q === 'icloud') return window.__nube;
       if (m.q === 'abrir') { window.__ab = m.a; return true; }
       if (m.q === 'borrar') { window.__borradas = m.ids; if (window.__cancela) return { ok: false, cancelado: true }; if (window.__falla) return { ok: false, error: 'PHPhotosErrorDomain 3305' }; await new Promise(r => setTimeout(r, 500)); return { ok: true, n: m.ids.length, rutas: BASE >= 3 ? m.ids.map(i => [i, ['DCIM/100APPLE/' + i.split('/')[0] + '.HEIC']]) : undefined }; }
       return true;
@@ -114,6 +129,6 @@ async function siempre() {
   await val(() => { const i = F.findIndex(f => PEND.some(x => x[0] === f.id)); window.__rec = F[i].id; F[i].ido = false; }); await pc(true); await val(() => purga()); a = await val(() => ({ pend: PEND.length, si: __quitadas.some(r => r.includes(__rec.split('/')[0] + '.')) })); ok('si recuperaste una foto, esa no se toca', a.pend === 0 && !a.si, a);
   await p.click('#bs'); ok('se puede apagar', (await p.getAttribute('#bs', 'aria-checked')) === 'false' && (await val(() => __f.siempre)) === '0'); ok('sin errores (para siempre)', !errs.length, errs); await c.close();
 }
-await recorre(2, 'falta'); await recorre(1, 'todo'); await siempre();
+await recorre(4, 'falta'); await recorre(2, 'todo'); await recorre(1, 'todo'); await siempre();
  await nav.close();
 console.log(mal ? 'FALLÓ ' + mal : 'TODO BIEN'); process.exit(mal ? 1 : 0);

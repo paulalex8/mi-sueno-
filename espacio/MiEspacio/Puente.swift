@@ -1,6 +1,7 @@
 import AVKit
 import Photos
 import UIKit
+import UniformTypeIdentifiers
 import UserNotifications
 import WebKit
 
@@ -8,12 +9,13 @@ import WebKit
 @MainActor
 final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     static let shared = Puente()
-    nonisolated static let base = 3
+    nonisolated static let base = 4
     nonisolated static let fondo = UIColor(red: 0.016, green: 0.035, blue: 0.078, alpha: 1)
 
     private var web: WKWebView?
     private let buscador = Buscador()
     private let vigia = Vigia()
+    private let carpetas = Carpetas()
     private var enCurso: Task<String, Never>?
     private var ultimo: String?
     private var ultimaCfg = ""
@@ -130,11 +132,12 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             // solo estos sitios: la página no puede abrir enlaces que ella invente
             let sitios = ["fotos": ["photos-navigation://album?name=recently-deleted", "photos-redirect://"], "ajustes": [UIApplication.openSettingsURLString], "archivos": ["shareddocuments://"],
                           "almacen": ["App-prefs:General&path=STORAGE_MGMT", "App-prefs:root=General&path=STORAGE_MGMT", "App-prefs:"],
-                          "whatsapp": ["whatsapp://"], "telegram": ["tg://"], "altstore": ["altstore://"]]
+                          "siri": ["App-prefs:SIRI", "App-prefs:root=SIRI", "App-prefs:"], "wab": ["whatsapp-smb://", "whatsapp://"], "whatsapp": ["whatsapp://"], "telegram": ["tg://"], "altstore": ["altstore://"]]
             for s in sitios[d["a"] as? String ?? ""] ?? [] {
                 if let u = URL(string: s), await UIApplication.shared.open(u) { return (true, nil) }
             }
             return (false, nil)
+        case "icloud": return (await icloud(), nil)
         case "vibrar":
             switch d["t"] as? String {
             case "exito": UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -281,6 +284,13 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         vc.present(p, animated: true) { p.player?.play() }
     }
 
+    /// iCloud Drive: quita la copia que ocupa el iPhone. El archivo sigue en la nube y se baja solo al abrirlo
+    private func icloud() async -> [String: Any] {
+        guard let u = await carpetas.elegir() else { return ["ok": false, "cancelado": true] }
+        let r = await Task.detached(priority: .userInitiated) { Carpetas.quitarCopias(u) }.value
+        return ["ok": r.n > 0, "n": r.n, "b": r.b, "nube": r.nube, "e": r.e]
+    }
+
     /// Recordatorio en el iPhone, por ejemplo "toca limpiar" cada mes
     private func recordar(_ d: [String: Any]) async -> Bool {
         let n = UNUserNotificationCenter.current()
@@ -301,6 +311,45 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         var v = w?.rootViewController
         while let p = v?.presentedViewController { v = p }
         return v
+    }
+}
+
+/// El selector de Archivos: tú eliges la carpeta, la app solo ve esa
+@MainActor
+final class Carpetas: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
+    private var sigue: CheckedContinuation<URL?, Never>?
+
+    func elegir() async -> URL? {
+        guard sigue == nil, let vc = Puente.arriba() else { return nil }
+        return await withCheckedContinuation { c in
+            sigue = c
+            let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
+            p.delegate = self
+            p.presentationController?.delegate = self      // cerrarlo arrastrando también es cancelar
+            vc.present(p, animated: true)
+        }
+    }
+
+    private func fin(_ u: URL?) { let s = sigue; sigue = nil; s?.resume(returning: u) }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { fin(urls.first) }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { fin(nil) }
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { fin(nil) }
+
+    /// Solo toca archivos que ya están completos en iCloud; nunca borra nada
+    nonisolated static func quitarCopias(_ u: URL) -> (n: Int, b: Int, nube: Int, e: String) {
+        let si = u.startAccessingSecurityScopedResource()
+        defer { if si { u.stopAccessingSecurityScopedResource() } }
+        let k: Set<URLResourceKey> = [.isRegularFileKey, .isUbiquitousItemKey, .totalFileAllocatedSizeKey, .ubiquitousItemDownloadingStatusKey, .ubiquitousItemIsUploadedKey]
+        let fm = FileManager.default
+        var n = 0, b = 0, nube = 0, e = ""
+        guard let l = fm.enumerator(at: u, includingPropertiesForKeys: Array(k)) else { return (0, 0, 0, "") }
+        while let f = l.nextObject() as? URL {
+            guard let v = try? f.resourceValues(forKeys: k), v.isRegularFile == true, v.isUbiquitousItem == true, v.ubiquitousItemIsUploaded == true,
+                  v.ubiquitousItemDownloadingStatus == .current, let t = v.totalFileAllocatedSize, t > 0 else { continue }
+            nube += 1
+            do { try fm.evictUbiquitousItem(at: f); n += 1; b += t } catch let x { e = x.localizedDescription }
+        }
+        return (n, b, nube, e)
     }
 }
 
