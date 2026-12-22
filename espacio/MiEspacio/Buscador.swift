@@ -25,7 +25,7 @@ struct Hallazgos {
 }
 
 /// Lee la fototeca dentro del iPhone y la reparte en montones. No borra nada.
-final class Buscador {
+final class Buscador: @unchecked Sendable {
     enum Paso { case leyendo(Int, Int), comparando }
 
     private var memoria: [String: Huella] = [:]

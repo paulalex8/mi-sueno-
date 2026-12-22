@@ -57,8 +57,8 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-log
-          ( grep -E "error:|warning: |BUILD|codigo=|Xcode |iPhone" /tmp/espacio/compilacion.log | sort -u | head -150; echo ----; tail -40 /tmp/espacio/compilacion.log ) > compilacion.txt 2>/dev/null || true
-          ( grep -E "error:|TEST|Assert|failed|passed" /tmp/espacio/prueba.log | head -80; echo ----; tail -60 /tmp/espacio/prueba.log ) > prueba.txt 2>/dev/null || true
+          grep -E "swift:[0-9]+:[0-9]+: (error|warning)|^error|BUILD|codigo=|^Xcode |^\(\(" /tmp/espacio/compilacion.log | cut -c1-400 | sort -u | head -80 > compilacion.txt 2>/dev/null || true
+          ( grep -E "swift:[0-9]+:[0-9]*:? ?error|TEST |XCTAssert|failed|passed|error:" /tmp/espacio/prueba.log | cut -c1-400 | sort -u | head -60; echo ----; grep -E "^    t =" /tmp/espacio/prueba.log | cut -c1-200 | tail -50 ) > prueba.txt 2>/dev/null || true
           cp /tmp/espacio/*.json /tmp/espacio/calibrar.txt . 2>/dev/null || true
           for f in /tmp/espacio/*.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg "$f" --out "$(basename "${f%.png}").jpg" >/dev/null; done
           echo "${{ github.run_number }} ${{ job.status }} ${{ github.sha }}" > estado.txt

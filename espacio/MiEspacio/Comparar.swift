@@ -88,8 +88,8 @@ enum Comparar {
     static func distancia(_ a: Data, _ b: Data) -> (media: Double, maxima: Int) {
         guard a.count == b.count, !a.isEmpty else { return (255, 255) }
         var s = 0, mx = 0
-        a.withUnsafeBytes { p in
-            b.withUnsafeBytes { q in
+        a.withUnsafeBytes { (p: UnsafeRawBufferPointer) -> Void in
+            b.withUnsafeBytes { (q: UnsafeRawBufferPointer) -> Void in
                 for i in 0..<p.count { let d = abs(Int(p[i]) - Int(q[i])); s += d; if d > mx { mx = d } }
             }
         }
@@ -107,8 +107,8 @@ enum Comparar {
     static func parecido(_ a: Data, _ b: Data) -> Float {
         guard a.count == b.count, !a.isEmpty else { return 0 }
         var ab = 0, aa = 0, bb = 0
-        a.withUnsafeBytes { p in
-            b.withUnsafeBytes { q in
+        a.withUnsafeBytes { (p: UnsafeRawBufferPointer) -> Void in
+            b.withUnsafeBytes { (q: UnsafeRawBufferPointer) -> Void in
                 for i in 0..<p.count {
                     let x = Int(Int8(bitPattern: p[i])), y = Int(Int8(bitPattern: q[i]))
                     ab += x * y; aa += x * x; bb += y * y
