@@ -1,0 +1,4 @@
+((26, 2), 'iPhone 16', '06AAB959-2B6C-4DF0-98E2-359877513300')
+** BUILD SUCCEEDED **
+codigo=0
+Xcode 16.4
