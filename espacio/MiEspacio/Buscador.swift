@@ -2,42 +2,32 @@ import ObjectiveC
 import Photos
 import UIKit
 
-enum Clase: String, CaseIterable, Identifiable {
-    case repetidas, parecidas, capturas, videos, grabaciones, apps, borrosas
-    var id: String { rawValue }
-    var porGrupos: Bool { self == .repetidas || self == .parecidas }
+/// Ajustes que manda la página: así se puede afinar la búsqueda sin reinstalar
+struct Cfg {
+    var bits = 20, media = 2.0, maxima = 14, maximaCaptura = 8, segundos = 60.0, parecido = 0.80
+    init(_ d: [String: Any]) {
+        func n(_ k: String) -> Double? { (d[k] as? NSNumber)?.doubleValue }
+        if let v = n("bits") { bits = Int(min(40, max(0, v))) }
+        if let v = n("media") { media = min(4, max(0, v)) }
+        if let v = n("maxima") { maxima = Int(min(30, max(0, v))) }
+        if let v = n("maximaCaptura") { maximaCaptura = Int(min(16, max(0, v))) }
+        if let v = n("segundos") { segundos = min(86400, max(0, v)) }
+        if let v = n("parecido") { parecido = min(1, max(0.5, v)) }
+    }
 }
 
-struct Grupo: Identifiable, Equatable {
-    var ids: [String]
-    var mejor: String?
-    var id: String { ids.first ?? "" }
-}
-
-struct Foto {
-    let asset: PHAsset
-    let bytes: Int64
-}
-
-struct Hallazgos {
-    var fotos: [String: Foto] = [:]
-    var grupos: [Clase: [Grupo]] = [:]
-}
-
-/// Lee la fototeca dentro del iPhone y la reparte en montones. No borra nada.
+/// Lee la fototeca dentro del iPhone y le entrega a la página los datos de cada foto y los grupos. No borra nada.
 final class Buscador: @unchecked Sendable {
     enum Paso { case leyendo(Int, Int), comparando }
 
     private var memoria: [String: Huella] = [:]
+    private var cfg = Cfg([:])
     private let candado = NSLock()
     private static let archivo = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("huellas-1.plist")
-    #if targetEnvironment(simulator)
-    static let videoPesado: Int64 = 50_000
-    #else
-    static let videoPesado: Int64 = 25_000_000
-    #endif
 
-    func buscar(_ avisar: @escaping (Paso) -> Void) -> Hallazgos {
+    /// JSON: {fotos:[[id,video,marcas,bytes,ancho,alto,fecha,duración,favorita,editada,nitidez,media,claro,contraste,nombre]…], repetidas:[[i…]], parecidas:[[i…]], albumes:[[título,[i…]]]}
+    func buscar(_ c: Cfg, _ avisar: @escaping (Paso) -> Void) -> String {
+        cfg = c
         if memoria.isEmpty, let d = try? Data(contentsOf: Self.archivo),
            let m = try? PropertyListDecoder().decode([String: Huella].self, from: d) { memoria = m }
 
@@ -51,39 +41,24 @@ final class Buscador: @unchecked Sendable {
         leer(assets, avisar)
         avisar(.comparando)
 
-        var r = Hallazgos()
-        var hs: [Huella] = []
-        for a in assets {
-            let u = memoria[a.localIdentifier] ?? Huella(modificada: 0, bytes: 0, nombre: "")
-            hs.append(u)
-            r.fotos[a.localIdentifier] = Foto(asset: a, bytes: u.bytes)
-        }
-
+        let hs = assets.map { memoria[$0.localIdentifier] ?? Huella(modificada: 0, bytes: 0, nombre: "") }
         let rep = repetidas(assets, hs)
-        r.grupos[.repetidas] = rep.map { g in Grupo(ids: g.map { assets[$0].localIdentifier }, mejor: assets[g[0]].localIdentifier) }
         var fuera = Set<Int>()
         for g in rep { fuera.formUnion(g.dropFirst()) }
-
         let par = parecidas(assets, hs, fuera)
-        r.grupos[.parecidas] = par.map { g in Grupo(ids: g.map { assets[$0].localIdentifier }, mejor: assets[g[0]].localIdentifier) }
 
-        func lista(_ i: [Int]) -> [Grupo] { i.isEmpty ? [] : [Grupo(ids: i.map { assets[$0].localIdentifier }, mejor: nil)] }
-        let todos = Array(assets.indices)
-        r.grupos[.capturas] = lista(todos.filter { assets[$0].mediaSubtypes.contains(.photoScreenshot) })
-        let grab = todos.filter { assets[$0].mediaType == .video && (hs[$0].nombre.hasPrefix("RPReplay") || hs[$0].nombre.hasPrefix("ScreenRecording")) }
-        r.grupos[.grabaciones] = lista(grab.sorted { hs[$0].bytes > hs[$1].bytes })
-        let deGrab = Set(grab)
-        r.grupos[.videos] = lista(todos.filter { assets[$0].mediaType == .video && hs[$0].bytes >= Self.videoPesado && !deGrab.contains($0) }
-            .sorted { hs[$0].bytes > hs[$1].bytes })
-        r.grupos[.borrosas] = lista(todos.filter {
-            let u = hs[$0], a = assets[$0]
-            guard a.mediaType == .image, u.hayImagen, !a.isFavorite, !a.mediaSubtypes.contains(.photoScreenshot) else { return false }
-            return u.nitidez < 5 || (u.media < 14 && u.claro < 40)
-        })
-        let deApps = idsDeApps()
-        r.grupos[.apps] = lista(todos.filter { deApps.contains(assets[$0].localIdentifier) })
+        var fotos: [[Any]] = []
+        fotos.reserveCapacity(assets.count)
+        for (a, u) in zip(assets, hs) {
+            func r(_ x: Float) -> Double { (Double(x) * 10).rounded() / 10 }
+            fotos.append([a.localIdentifier, a.mediaType == .video ? 1 : 0, a.mediaSubtypes.rawValue, u.bytes, a.pixelWidth, a.pixelHeight,
+                          Int((a.creationDate ?? .distantPast).timeIntervalSince1970), (a.duration * 10).rounded() / 10, a.isFavorite ? 1 : 0, a.hasAdjustments ? 1 : 0,
+                          u.hayImagen ? r(u.nitidez) : -1, r(u.media), r(u.claro), r(u.contraste), u.nombre])
+        }
+        let j: [String: Any] = ["fotos": fotos, "repetidas": rep, "parecidas": par, "albumes": albumes(assets)]
         guardar(vivas: Set(assets.map(\.localIdentifier)))
-        return r
+        guard let d = try? JSONSerialization.data(withJSONObject: j), let s = String(data: d, encoding: .utf8) else { return "null" }
+        return s
     }
 
     // MARK: Leer
@@ -171,6 +146,7 @@ final class Buscador: @unchecked Sendable {
         var lider: [Int] = []
         var monton: [[Int]] = []
         var finas: [Int: [UInt8]] = [:]
+        let tope = cfg.bits
 
         func fina(_ i: Int) -> [UInt8]? {
             if let f = finas[i] { return f }
@@ -189,7 +165,7 @@ final class Buscador: @unchecked Sendable {
             if min(u.contraste, v.contraste) < 4 { return gemelas }      // lisas o negras: solo si son el mismo archivo
             let captura = a.mediaSubtypes.contains(.photoScreenshot) || b.mediaSubtypes.contains(.photoScreenshot)
             let d = Comparar.distancia(u.rejilla, v.rejilla)
-            guard d.media <= 2, d.maxima <= (captura ? 8 : 14) else { return false }
+            guard d.media <= cfg.media, d.maxima <= (captura ? cfg.maximaCaptura : cfg.maxima) else { return false }
             if gemelas && d.media < 0.3 { return true }
             guard let x = fina(i), let y = fina(j) else { return false }
             return Comparar.mismas(x, y, captura: captura)
@@ -202,7 +178,7 @@ final class Buscador: @unchecked Sendable {
                 for q in lider.indices {
                     let l = lider[q] * 4
                     let c = (a0 ^ p[l]).nonzeroBitCount + (a1 ^ p[l + 1]).nonzeroBitCount
-                    if c > 20 || c + (a2 ^ p[l + 2]).nonzeroBitCount + (a3 ^ p[l + 3]).nonzeroBitCount > 20 { continue }
+                    if c > tope || c + (a2 ^ p[l + 2]).nonzeroBitCount + (a3 ^ p[l + 3]).nonzeroBitCount > tope { continue }
                     if iguales(idx[k], idx[lider[q]]) { monton[q].append(idx[k]); puesto = true; break }
                 }
                 if !puesto { lider.append(k); monton.append([idx[k]]) }
@@ -236,7 +212,7 @@ final class Buscador: @unchecked Sendable {
         }
         guard idx.count > 1 else { return [] }
         func t(_ k: Int) -> Double { (assets[idx[k]].creationDate ?? .distantPast).timeIntervalSince1970 }
-        let cerca = idx.indices.filter { k in (k > 0 && t(k) - t(k - 1) <= 60) || (k + 1 < idx.count && t(k + 1) - t(k) <= 60) }
+        let cerca = idx.indices.filter { k in (k > 0 && t(k) - t(k - 1) <= cfg.segundos) || (k + 1 < idx.count && t(k + 1) - t(k) <= cfg.segundos) }
         let rev = Rasgos.revision
         let faltan = cerca.map { assets[idx[$0]] }.filter { memoria[$0.localIdentifier]?.rasgos == nil || memoria[$0.localIdentifier]?.revision != rev }
         let vision = Rasgos.sirve
@@ -249,7 +225,7 @@ final class Buscador: @unchecked Sendable {
         } }
         func parecen(_ i: Int, _ j: Int) -> Bool {
             if vision, let a = memoria[assets[i].localIdentifier]?.rasgos, let b = memoria[assets[j].localIdentifier]?.rasgos {
-                return Comparar.parecido(a, b) >= Self.corte(rev)
+                return Comparar.parecido(a, b) >= corte(rev)
             }
             var c = 0
             for q in 0..<4 { c += (hs[i].h[q] ^ hs[j].h[q]).nonzeroBitCount }
@@ -257,7 +233,7 @@ final class Buscador: @unchecked Sendable {
         }
         var r: [[Int]] = [], g: [Int] = []
         for k in cerca {
-            if let u = g.last, t(k) - t(idx.firstIndexOrdenado(u)) <= 60, parecen(idx[k], u) || parecen(idx[k], g[0]) { g.append(idx[k]) } else {
+            if let u = g.last, t(k) - t(idx.firstIndexOrdenado(u)) <= cfg.segundos, parecen(idx[k], u) || parecen(idx[k], g[0]) { g.append(idx[k]) } else {
                 if g.count > 1 { r.append(g) }
                 g = [idx[k]]
             }
@@ -271,16 +247,20 @@ final class Buscador: @unchecked Sendable {
         }.sorted { suma(hs, $0) > suma(hs, $1) }
     }
 
-    static func corte(_ rev: Int) -> Float { rev >= 2 ? 0.80 : 0.90 }
+    private func corte(_ rev: Int) -> Float { Float(rev >= 2 ? cfg.parecido : min(1, cfg.parecido + 0.1)) }
 
     // MARK: Otras
 
-    private func idsDeApps() -> Set<String> {
-        let apps = ["whatsapp", "telegram", "instagram", "facebook", "messenger", "tiktok", "twitter", "snapchat", "pinterest", "reddit"]
-        var r = Set<String>()
-        PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil).enumerateObjects { c, _, _ in
-            guard let t = c.localizedTitle?.lowercased(), t == "x" || apps.contains(where: { t.contains($0) }) else { return }
-            PHAsset.fetchAssets(in: c, options: nil).enumerateObjects { a, _, _ in if !a.isFavorite { r.insert(a.localIdentifier) } }
+    /// Tus álbumes y qué fotos trae cada uno: con esto la página sabe cuáles llegaron por WhatsApp y otras apps
+    private func albumes(_ assets: [PHAsset]) -> [[Any]] {
+        var donde: [String: Int] = [:]
+        for (i, a) in assets.enumerated() { donde[a.localIdentifier] = i }
+        var r: [[Any]] = []
+        PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil).enumerateObjects { c, _, alto in
+            var l: [Int] = []
+            PHAsset.fetchAssets(in: c, options: nil).enumerateObjects { a, _, _ in if let i = donde[a.localIdentifier] { l.append(i) } }
+            if !l.isEmpty { r.append([c.localizedTitle ?? "", l]) }
+            if r.count >= 80 { alto.pointee = true }
         }
         return r
     }

@@ -1,0 +1,17 @@
+# Mi espacio
+
+App de iPhone que encuentra fotos repetidas y basura. Tiene dos partes:
+
+- **web/pagina.html**: todo lo que se ve y cómo se clasifica. Se actualiza sola en el iPhone, sin reinstalar, sin cable y con la PC apagada.
+- **MiEspacio/**: la base instalada con AltStore (leer la fototeca, comparar, borrar con permiso, miniaturas, recordatorios). Casi nunca cambia.
+
+## Cambiar algo
+1. Edita `web/pagina.html` (colores, textos, categorías en `CLASES`, qué tan estricta es la búsqueda en `BUSQUEDA`).
+2. Sube el cambio a la rama `espacio`. GitHub la prueba en un iPhone simulado y, si pasa, la publica en la rama `espacio-app`.
+3. La app la baja sola al abrirse (o en unos minutos si está abierta) y la cambia cuando no estés a media selección.
+
+Si una versión no arranca en 12 segundos, la app regresa sola a la anterior.
+
+Solo si la página necesita algo nuevo del iPhone (otro permiso, otra función en `Puente.swift`) hay que subir `Puente.base` y `<meta name="base">`; esa versión sí pide actualizar en AltStore.
+
+La página no tiene internet: solo recibe miniaturas dentro del iPhone. No agregar recursos externos.

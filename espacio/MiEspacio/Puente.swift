@@ -1,0 +1,287 @@
+import AVKit
+import Photos
+import UIKit
+import UserNotifications
+import WebKit
+
+/// Lo que la página le puede pedir al iPhone. Si un día la página necesita algo que aquí no está, se sube `base` y ahí sí hay que instalar de nuevo.
+@MainActor
+final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
+    static let shared = Puente()
+    nonisolated static let base = 1
+    nonisolated static let fondo = UIColor(red: 0.016, green: 0.035, blue: 0.078, alpha: 1)
+
+    private var web: WKWebView?
+    private let buscador = Buscador()
+    private let vigia = Vigia()
+    private var enCurso: Task<String, Never>?
+    private var ultimo: String?
+    private var ultimaCfg = ""
+    private var arranco = false
+    private var pendiente = false
+    private var intento = 0
+    private var reloj: Timer?
+
+    func crear() -> WKWebView {
+        if let w = web { return w }
+        let c = WKWebViewConfiguration()
+        c.setURLSchemeHandler(Esquema(), forURLScheme: "espacio")
+        c.allowsInlineMediaPlayback = true
+        let u = WKUserContentController()
+        u.addScriptMessageHandler(self, contentWorld: .page, name: "e")
+        u.addUserScript(WKUserScript(source: "try{delete window.RTCPeerConnection;delete window.webkitRTCPeerConnection}catch(e){}", injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        c.userContentController = u
+        let w = WKWebView(frame: .zero, configuration: c)
+        w.isOpaque = false
+        w.backgroundColor = Self.fondo
+        w.scrollView.backgroundColor = Self.fondo
+        w.scrollView.contentInsetAdjustmentBehavior = .never
+        w.scrollView.showsVerticalScrollIndicator = false
+        w.allowsBackForwardNavigationGestures = false
+        w.navigationDelegate = self
+        w.uiDelegate = self
+        #if targetEnvironment(simulator)
+        if #available(iOS 16.4, *) { w.isInspectable = true }
+        #endif
+        web = w
+        NotificationCenter.default.addObserver(self, selector: #selector(activa), name: UIApplication.didBecomeActiveNotification, object: nil)
+        reloj = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in Task { @MainActor in self?.actualizar(cada: 300) } }
+        // Candado: la página no puede mandar nada a internet, ni aunque una versión futura lo intentara
+        let reglas = #"[{"trigger":{"url-filter":"^http"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ws"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ftp"},"action":{"type":"block"}}]"#
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "sin-internet", encodedContentRuleList: reglas) { [weak self] l, _ in
+            Task { @MainActor in
+                if let l { u.add(l) }
+                self?.cargar()
+            }
+        }
+        return w
+    }
+
+    // MARK: Página
+
+    private func cargar() {
+        guard let w = web, let u = URL(string: "espacio://app/?v=\(Pagina.shared.version)") else { return }
+        arranco = false
+        pendiente = false
+        intento += 1
+        let este = intento
+        w.load(URLRequest(url: u))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
+            guard let self, este == self.intento, !self.arranco, UIApplication.shared.applicationState == .active else { return }
+            if Pagina.shared.fallo() { self.cargar() }
+        }
+    }
+
+    private func actualizar(cada seg: TimeInterval) {
+        guard UIApplication.shared.applicationState == .active else { return }
+        if pendiente { return ponerNueva() }
+        Pagina.shared.revisar(cada: seg) { [weak self] hay in
+            if hay { self?.pendiente = true; self?.ponerNueva() }
+        }
+    }
+
+    /// Cambia a la versión nueva sola, salvo que estés a media selección: entonces espera
+    private func ponerNueva() {
+        guard let w = web else { return }
+        w.evaluateJavaScript("!!(window.__ocupada&&window.__ocupada())") { [weak self] r, _ in
+            if (r as? Bool) != true { self?.cargar() }
+        }
+    }
+
+    @objc private func activa() {
+        actualizar(cada: 60)
+        avisar("volver", ["cambio": vigia.cambio])
+    }
+
+    private func avisar(_ que: String, _ d: [String: Any]) {
+        guard arranco, let j = try? JSONSerialization.data(withJSONObject: d), let s = String(data: j, encoding: .utf8) else { return }
+        web?.evaluateJavaScript("window.__e&&window.__e('\(que)',\(s))", completionHandler: nil)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        navigationAction.request.url?.scheme == "espacio" ? .allow : .cancel
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { cargar() }
+
+    // MARK: Lo que pide la página
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == "espacio",
+              let d = message.body as? [String: Any], let q = d["q"] as? String else { return (nil, "no") }
+        let ids = d["ids"] as? [String] ?? []
+        switch q {
+        case "lista": arranco = true; return (true, nil)
+        case "estado": return (estado(), nil)
+        case "permiso":
+            _ = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+            return (estado(), nil)
+        case "buscar": return (await buscar(d["cfg"] as? [String: Any] ?? [:], forzar: d["forzar"] as? Bool ?? false), nil)
+        case "borrar": return (await borrar(ids), nil)
+        case "favorito":
+            let si = d["si"] as? Bool ?? true
+            return (await cambiar { for a in Self.assets(ids) { PHAssetChangeRequest(for: a).isFavorite = si } }, nil)
+        case "album": return (await album(ids, d["nombre"] as? String ?? "Mi espacio"), nil)
+        case "ver": await ver(ids.first ?? ""); return (true, nil)
+        case "abrir":
+            let sitios = ["fotos": "photos-redirect://", "ajustes": UIApplication.openSettingsURLString]
+            guard let s = sitios[d["a"] as? String ?? ""], let u = URL(string: s) else { return (false, nil) }
+            return (await UIApplication.shared.open(u), nil)
+        case "vibrar":
+            switch d["t"] as? String {
+            case "exito": UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case "aviso": UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            case "fuerte": UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            default: UISelectionFeedbackGenerator().selectionChanged()
+            }
+            return (true, nil)
+        case "guardar":
+            guard let k = d["k"] as? String, k.count < 60 else { return (false, nil) }
+            UserDefaults.standard.set(d["v"] as? String, forKey: "p." + k)
+            return (true, nil)
+        case "leer": return (UserDefaults.standard.string(forKey: "p." + (d["k"] as? String ?? "")) ?? NSNull(), nil)
+        case "recordar": return (await recordar(d), nil)
+        case "actualizar": Pagina.shared.revisar(cada: 0) { [weak self] hay in if hay { self?.cargar() } }; return (true, nil)
+        default: return (nil, "no conozco " + q)
+        }
+    }
+
+    private func estado() -> [String: Any] {
+        let p: String
+        switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
+        case .authorized: p = "todo"
+        case .limited: p = "algunas"
+        case .notDetermined: p = "falta"
+        default: p = "no"
+        }
+        let u = URL(fileURLWithPath: NSHomeDirectory())
+        let v = try? u.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        var libre = v?.volumeAvailableCapacityForImportantUsage ?? 0
+        if libre == 0 { libre = Int64(v?.volumeAvailableCapacity ?? 0) }
+        var prueba = false
+        #if targetEnvironment(simulator)
+        prueba = true
+        #endif
+        return ["permiso": p, "total": v?.volumeTotalCapacity ?? 0, "libre": libre, "base": Self.base, "version": Pagina.shared.version, "ios": UIDevice.current.systemVersion, "prueba": prueba]
+    }
+
+    private func buscar(_ cfg: [String: Any], forzar: Bool) async -> String {
+        if let t = enCurso { return await t.value }
+        let firma = (try? JSONSerialization.data(withJSONObject: cfg, options: .sortedKeys)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        if !forzar, !vigia.cambio, firma == ultimaCfg, let u = ultimo { return u }
+        guard [.authorized, .limited].contains(PHPhotoLibrary.authorizationStatus(for: .readWrite)) else { return "null" }
+        vigia.empezar()
+        UIApplication.shared.isIdleTimerDisabled = true
+        let fondo = UIApplication.shared.beginBackgroundTask()
+        let b = buscador
+        let t = Task<String, Never> {
+            await withCheckedContinuation { c in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let r = b.buscar(Cfg(cfg)) { p in
+                        Task { @MainActor in
+                            switch p {
+                            case let .leyendo(a, t): self.avisar("avance", ["a": a, "t": t])
+                            case .comparando: self.avisar("avance", ["a": -1, "t": -1])
+                            }
+                        }
+                    }
+                    c.resume(returning: r)
+                }
+            }
+        }
+        enCurso = t
+        let r = await t.value
+        enCurso = nil
+        ultimo = r
+        ultimaCfg = firma
+        #if targetEnvironment(simulator)
+        if let r1 = ProcessInfo.processInfo.environment["ESPACIO_VOLCAR"] { try? r.write(toFile: r1, atomically: true, encoding: .utf8) }
+        #endif
+        UIApplication.shared.isIdleTimerDisabled = false
+        UIApplication.shared.endBackgroundTask(fondo)
+        return r
+    }
+
+    private static func assets(_ ids: [String]) -> [PHAsset] {
+        var r: [PHAsset] = []
+        PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil).enumerateObjects { a, _, _ in r.append(a) }
+        return r
+    }
+
+    private func cambiar(_ f: @escaping () -> Void) async -> [String: Any] {
+        do { try await PHPhotoLibrary.shared().performChanges(f); return ["ok": true] } catch {
+            let no = (error as NSError).code == PHPhotosError.Code.userCancelled.rawValue
+            return no ? ["ok": false, "cancelado": true] : ["ok": false, "error": error.localizedDescription]
+        }
+    }
+
+    /// iOS siempre pregunta antes de borrar, y lo borrado se queda 30 días en "Eliminado"
+    private func borrar(_ ids: [String]) async -> [String: Any] {
+        let a = Self.assets(ids)
+        guard !a.isEmpty else { return ["ok": false, "error": "Ya no están"] }
+        var r = await cambiar { PHAssetChangeRequest.deleteAssets(a as NSArray) }
+        r["n"] = a.count
+        return r
+    }
+
+    private func album(_ ids: [String], _ nombre: String) async -> [String: Any] {
+        let o = PHFetchOptions()
+        o.predicate = NSPredicate(format: "localizedTitle = %@", nombre)
+        let ya = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: o).firstObject
+        let a = Self.assets(ids) as NSArray
+        return await cambiar {
+            let r = ya.flatMap { PHAssetCollectionChangeRequest(for: $0) } ?? PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: nombre)
+            r.addAssets(a)
+        }
+    }
+
+    private func ver(_ id: String) async {
+        guard let a = Self.assets([id]).first, a.mediaType == .video else { return }
+        let o = PHVideoRequestOptions()
+        o.isNetworkAccessAllowed = true
+        let item: AVPlayerItem? = await withCheckedContinuation { c in
+            PHImageManager.default().requestPlayerItem(forVideo: a, options: o) { i, _ in c.resume(returning: i) }
+        }
+        guard let item, let vc = Self.arriba() else { return }
+        let p = AVPlayerViewController()
+        p.player = AVPlayer(playerItem: item)
+        vc.present(p, animated: true) { p.player?.play() }
+    }
+
+    /// Recordatorio en el iPhone, por ejemplo "toca limpiar" cada mes
+    private func recordar(_ d: [String: Any]) async -> Bool {
+        let n = UNUserNotificationCenter.current()
+        let id = "p." + (d["id"] as? String ?? "aviso")
+        n.removePendingNotificationRequests(withIdentifiers: [id])
+        guard let seg = d["seg"] as? Double, seg >= 60 else { return true }
+        guard (try? await n.requestAuthorization(options: [.alert, .sound])) == true else { return false }
+        let c = UNMutableNotificationContent()
+        c.title = d["titulo"] as? String ?? "Mi espacio"
+        c.body = d["texto"] as? String ?? ""
+        c.sound = .default
+        let t = UNTimeIntervalNotificationTrigger(timeInterval: seg, repeats: d["repetir"] as? Bool ?? false)
+        return (try? await n.add(UNNotificationRequest(identifier: id, content: c, trigger: t))) != nil
+    }
+
+    static func arriba() -> UIViewController? {
+        let w = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }.first { $0.isKeyWindow }
+        var v = w?.rootViewController
+        while let p = v?.presentedViewController { v = p }
+        return v
+    }
+}
+
+/// Se entera de si agregaste o quitaste fotos mientras tanto
+final class Vigia: NSObject, PHPhotoLibraryChangeObserver, @unchecked Sendable {
+    private let c = NSLock()
+    private var hay = false
+    private var puesto = false
+    var cambio: Bool { c.lock(); defer { c.unlock() }; return hay }
+
+    func empezar() {
+        c.lock(); hay = false; let ya = puesto; puesto = true; c.unlock()
+        if !ya { PHPhotoLibrary.shared().register(self) }
+    }
+
+    func photoLibraryDidChange(_ changeInstance: PHChange) { c.lock(); hay = true; c.unlock() }
+}

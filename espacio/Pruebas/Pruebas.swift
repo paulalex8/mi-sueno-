@@ -1,21 +1,22 @@
 import XCTest
 
-/// Recorre la app como lo harías tú: permiso, búsqueda, revisar y borrar
+/// Recorre la app como lo harías tú: permiso, búsqueda, revisar, borrar y actualizarse sola
 final class Pruebas: XCTestCase {
     let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    override func setUp() { continueAfterFailure = false }
 
     func foto(_ n: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/espacio/\(n).png")) }
+    func hay(_ app: XCUIApplication, _ t: String) -> XCUIElement { app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", t)).firstMatch }
 
-    /// Toca el botón del aviso del sistema que contenga alguno de esos textos
     @discardableResult func aviso(_ t: [String], _ app: XCUIApplication, espera: TimeInterval = 25) -> Bool {
         let fin = Date(timeIntervalSinceNow: espera)
         while Date() < fin {
             for q in [sb, app] {
                 for x in t {
-                    let b = q.alerts.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", x)).firstMatch
-                    if b.exists { b.tap(); return true }
-                    let s = q.sheets.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", x)).firstMatch
-                    if s.exists { s.tap(); return true }
+                    for c in [q.alerts.buttons, q.sheets.buttons] {
+                        let b = c.matching(NSPredicate(format: "label CONTAINS[c] %@", x)).firstMatch
+                        if b.exists { b.tap(); return true }
+                    }
                 }
             }
             usleep(400_000)
@@ -23,45 +24,63 @@ final class Pruebas: XCTestCase {
         return false
     }
 
-    func testRecorrido() throws {
+    func test1Recorrido() throws {
         let app = XCUIApplication()
-        app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/ahora.json"
+        app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/antes.json"
         app.launch()
-        let e = app.buttons["empezar"]
-        if e.waitForExistence(timeout: 15) {
-            foto("0-permiso")
-            e.tap()
-            XCTAssertTrue(aviso(["Full Access", "acceso total"], app), "aviso de fotos")
-        }
-        XCTAssertTrue(app.descendants(matching: .any)["listo"].waitForExistence(timeout: 180), "terminó de buscar")
-        sleep(3)
-        foto("1-inicio")
-        try? FileManager.default.copyItem(atPath: "/tmp/espacio/ahora.json", toPath: "/tmp/espacio/antes.json")
-        app.swipeUp(); sleep(1); foto("1b-inicio-abajo"); app.swipeDown(); sleep(1)
+        let e = hay(app, "Empezar")
+        XCTAssertTrue(e.waitForExistence(timeout: 40), "pantalla de permiso")
+        sleep(1); foto("0-permiso")
+        e.tap()
+        XCTAssertTrue(aviso(["Full Access", "acceso total"], app), "aviso de fotos")
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 180), "terminó de buscar")
+        sleep(4); foto("1-inicio")
+        app.swipeUp(); sleep(2); foto("1b-inicio-abajo"); app.swipeDown(); sleep(1)
 
-        for c in ["repetidas", "parecidas", "capturas", "videos", "grabaciones", "borrosas"] {
-            let t = app.buttons["t-" + c]
+        for c in ["Repetidas", "Parecidas", "Capturas", "Videos pesados", "Borrosas"] {
+            let t = app.webViews.buttons[c].firstMatch
             if !t.exists { continue }
             for _ in 0..<3 where !t.isHittable { app.swipeUp(); sleep(1) }
-            t.tap(); sleep(2)
-            if c == "capturas", app.buttons["f-Todas"].exists { app.buttons["f-Todas"].tap(); sleep(1) }
-            foto("2-" + c)
-            if c == "parecidas", app.buttons["Ver grande"].firstMatch.exists {
-                app.buttons["Ver grande"].firstMatch.tap(); sleep(2); foto("3-visor"); app.buttons["Cerrar"].tap(); sleep(1)
+            t.tap(); sleep(3)
+            if c == "Capturas" { hay(app, "Todas").tap(); sleep(1) }
+            foto("2-" + c.prefix(6))
+            if c == "Parecidas" {
+                app.webViews.buttons["Ver grande"].firstMatch.tap(); sleep(3); foto("3-visor"); app.webViews.buttons["Cerrar"].firstMatch.tap(); sleep(1)
             }
-            app.navigationBars.buttons.firstMatch.tap(); sleep(1)
+            if c == "Videos pesados" { app.webViews.buttons["Ver grande"].firstMatch.tap(); sleep(4); foto("3-video"); app.terminate(); app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/otra.json"; app.launch(); XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "vuelve a abrir"); sleep(2); continue }
+            app.webViews.buttons["Atrás"].firstMatch.tap(); sleep(1)
             app.swipeDown(); sleep(1)
         }
 
-        let b = app.buttons["borrar"].firstMatch
+        app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/ahora.json"
+        let b = hay(app, "Borrar")
         XCTAssertTrue(b.waitForExistence(timeout: 5), "botón de borrar")
         b.tap(); sleep(2); foto("4-confirmar")
         XCTAssertTrue(aviso(["Delete", "Eliminar"], app), "confirmación del sistema")
-        XCTAssertTrue(app.staticTexts["liberado"].waitForExistence(timeout: 20), "aviso de liberado")
+        XCTAssertTrue(hay(app, "Abrir Fotos").waitForExistence(timeout: 20), "aviso de liberado")
         sleep(1); foto("5-listo")
-        app.swipeDown(velocity: .fast); sleep(1)
         app.terminate(); app.launch()
-        XCTAssertTrue(app.descendants(matching: .any)["listo"].waitForExistence(timeout: 60), "segunda búsqueda")
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "segunda búsqueda")
         sleep(3); foto("6-despues")
+    }
+
+    func test2SeActualizaSola() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nueva/"
+        app.launch()
+        XCTAssertTrue(app.webViews.staticTexts["Mi espacio dos"].waitForExistence(timeout: 90), "se cambió sola a la versión nueva")
+        sleep(2); foto("7-actualizada")
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.webViews.staticTexts["Mi espacio dos"].waitForExistence(timeout: 30), "la recuerda al volver a abrir")
+
+        // una versión descompuesta: la app debe regresar sola a la buena
+        app.terminate()
+        app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/mala/"
+        app.launch()
+        XCTAssertTrue(app.webViews.staticTexts["VERSION MALA"].waitForExistence(timeout: 60), "llegó la mala")
+        XCTAssertTrue(app.webViews.staticTexts["Mi espacio dos"].waitForExistence(timeout: 60), "regresó a la buena")
+        foto("8-regreso")
+        app.terminate(); app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nada/"; app.launch()
+        XCTAssertTrue(app.webViews.staticTexts["Mi espacio dos"].waitForExistence(timeout: 30), "sin internet también abre")
     }
 }

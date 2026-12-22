@@ -14,13 +14,26 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Compilar (sin firma; AltStore la firma con tu Apple ID)
+      - name: Preparar la página y ver si cambió la base
+        id: que
+        env:
+          REPO: ${{ github.repository }}
+          N: ${{ github.run_number }}
         run: |
           mkdir -p /tmp/espacio
+          python3 espacio/ficha.py espacio/web/pagina.html $N espacio/MiEspacio pagina.html
+          BASE=$(git ls-tree -r HEAD espacio/MiEspacio espacio/project.yml | shasum -a 256 | cut -c1-40)
+          echo "$BASE" > /tmp/espacio/nativa.txt
+          ANTES=$(curl -sf "https://raw.githubusercontent.com/$REPO/espacio-app/nativa.txt?n=$N" || true)
+          if [ "$BASE" = "$ANTES" ]; then echo "base=igual" >> $GITHUB_OUTPUT; else echo "base=nueva" >> $GITHUB_OUTPUT; fi
           brew install xcodegen >/dev/null 2>&1 || true
-          cd espacio
-          xcodegen generate > /tmp/espacio/compilacion.log 2>&1
+          cd espacio && xcodegen generate > /tmp/espacio/compilacion.log 2>&1
           xcodebuild -version >> /tmp/espacio/compilacion.log
+          echo "((base antes=$ANTES ahora=$BASE" >> /tmp/espacio/compilacion.log
+      - name: Compilar la base (sin firma; AltStore la firma con tu Apple ID)
+        if: steps.que.outputs.base == 'nueva'
+        run: |
+          cd espacio
           set +e
           xcodebuild -project MiEspacio.xcodeproj -target MiEspacio -configuration Release -sdk iphoneos \
             SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
@@ -30,15 +43,15 @@ jobs:
           test -d build/Release-iphoneos/MiEspacio.app
           mkdir -p Payload && cp -R build/Release-iphoneos/MiEspacio.app Payload/
           zip -qry ../MiEspacio.ipa Payload
-      - name: Calibrar parecidas
-        continue-on-error: true
-        run: |
-          cd espacio
-          swiftc -O MiEspacio/Comparar.swift MiEspacio/Rasgos.swift calibrar/main.swift -o /tmp/calibrar > /tmp/espacio/calibrar.txt 2>&1
-          /tmp/calibrar muestras >> /tmp/espacio/calibrar.txt 2>&1
       - name: Probar en un iPhone simulado
         run: |
           cd espacio
+          # versiones de prueba para ver que se actualiza sola y que regresa si una sale mala
+          mkdir -p /tmp/servidor /tmp/servidor/nada
+          sed 's/Mi espacio/Mi espacio dos/g' web/pagina.html > /tmp/dos.html
+          echo '<!DOCTYPE html><meta name="base" content="1"><body style="color:#fff"><p>VERSION MALA</p><script>throw new Error("mala")</script>' > /tmp/mala.html
+          python3 ficha.py /tmp/dos.html 900001 /tmp/servidor/nueva; python3 ficha.py /tmp/mala.html 900002 /tmp/servidor/mala
+          (cd /tmp/servidor && nohup python3 -m http.server 8899 --bind 127.0.0.1 > /tmp/espacio/servidor.log 2>&1 &)
           ID=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']; l=[]
@@ -59,25 +72,35 @@ jobs:
           mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-log
           grep -E "swift:[0-9]+:[0-9]+: (error|warning)|^error|BUILD|codigo=|^Xcode |^\(\(" /tmp/espacio/compilacion.log | cut -c1-400 | sort -u | head -80 > compilacion.txt 2>/dev/null || true
           ( grep -E "swift:[0-9]+:[0-9]*:? ?error|TEST |XCTAssert|failed|passed|error:" /tmp/espacio/prueba.log | cut -c1-400 | sort -u | head -60; echo ----; grep -E "^    t =" /tmp/espacio/prueba.log | cut -c1-200 | tail -50 ) > prueba.txt 2>/dev/null || true
-          cp /tmp/espacio/*.json /tmp/espacio/calibrar.txt . 2>/dev/null || true
+          cp /tmp/espacio/*.json /tmp/espacio/servidor.log . 2>/dev/null || true
           for f in /tmp/espacio/*.png; do [ -f "$f" ] && sips -Z 1100 -s format jpeg "$f" --out "$(basename "${f%.png}").jpg" >/dev/null; done
           echo "${{ github.run_number }} ${{ job.status }} ${{ github.sha }}" > estado.txt
           git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "bitácora ${{ github.run_number }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-log
-      - name: Publicar para AltStore
+      - name: Publicar
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           N: ${{ github.run_number }}
+          BASE: ${{ steps.que.outputs.base }}
         run: |
-          mkdir -p pub && cp MiEspacio.ipa pub/ && cp espacio/MiEspacio/Assets.xcassets/AppIcon.appiconset/icon-1024.png pub/icono.png && cd pub
-          python3 - <<'PY'
+          mkdir -p pub
+          python3 espacio/ficha.py espacio/web/pagina.html $N pub
+          cp /tmp/espacio/nativa.txt pub/
+          cp espacio/MiEspacio/Assets.xcassets/AppIcon.appiconset/icon-1024.png pub/icono.png
+          if [ "$BASE" = "igual" ]; then
+            git fetch -q --depth 1 origin espacio-app
+            git show FETCH_HEAD:MiEspacio.ipa > pub/MiEspacio.ipa
+            git show FETCH_HEAD:altstore.json > pub/altstore.json
+          else
+            cp MiEspacio.ipa pub/
+            (cd pub && python3 - <<'PY'
           import json, os, datetime
           n = os.environ['N']; b = "https://raw.githubusercontent.com/" + os.environ['REPO'] + "/espacio-app/"
           src = {"name": "Mi espacio", "identifier": "com.paulalex8.fuente.espacio", "subtitle": "Limpia tu iPhone", "iconURL": b + "icono.png", "tintColor": "1f9eff",
                  "apps": [{"name": "Mi espacio", "bundleIdentifier": "com.paulalex8.miespacio", "developerName": "Paul", "subtitle": "Fuera fotos repetidas y basura",
-                           "localizedDescription": "Encuentra fotos repetidas, parecidas, borrosas, capturas y videos pesados. Todo se revisa dentro del iPhone.",
+                           "localizedDescription": "Encuentra fotos repetidas, parecidas, borrosas, capturas y videos pesados. Todo se revisa dentro del iPhone. Los cambios llegan solos, sin reinstalar.",
                            "iconURL": b + "icono.png", "tintColor": "1f9eff",
                            "versions": [{"version": "1." + n, "buildVersion": n, "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                          "downloadURL": b + "MiEspacio.ipa", "size": os.path.getsize('MiEspacio.ipa'), "minOSVersion": "16.0", "localizedDescription": "Versión " + n}],
@@ -85,5 +108,7 @@ jobs:
                  "news": []}
           json.dump(src, open('altstore.json', 'w'), ensure_ascii=False, indent=1)
           PY
-          git init -q -b espacio-app && git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "Mi espacio ${N}"
+            )
+          fi
+          cd pub && git init -q -b espacio-app && git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "Mi espacio ${N}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-app
