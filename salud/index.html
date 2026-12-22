@@ -845,7 +845,7 @@ function dibujaSemana() {
   if (!svg.dataset.on) {
     svg.dataset.on = 1; let sx = 0, sy = 0, lock = null, rect = null;
     const at = cx => { const rc = rect || svg.getBoundingClientRect(), q = (cx - rc.left) / rc.width * SG.W; let b = 0; SG.xs.forEach((v, i) => { if (Math.abs(v - q) < Math.abs(SG.xs[b] - q)) b = i; }); return SG.L[b]; };
-    const elige = cx => { const k = at(cx); if (k && k !== diaSel()) eligeDia(k); };
+    const elige = cx => { const k = at(cx); if (k && k !== diaSel()) eligeDia(k, true); };
     svg.addEventListener('touchstart', e => { const t = e.touches[0]; rect = svg.getBoundingClientRect(); sx = t.clientX; sy = t.clientY; lock = null; }, { passive: true });
     svg.addEventListener('touchmove', e => { const t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy); if (lock == null && (dx > 6 || dy > 6)) lock = dx >= dy * .8 ? 'x' : 'y'; if (lock === 'x') { if (e.cancelable) e.preventDefault(); elige(t.clientX); } }, { passive: false });
     svg.addEventListener('touchend', () => { lock = null; rect = null; });
@@ -857,11 +857,11 @@ function ligaSemana() {
   el.onclick = e => { if (e.target.closest('#infBtn')) { abreInforme(ultimaSemana()); return; } const b = e.target.closest('[data-w]'); if (!b || b.disabled) return; const hoy = today(); let f = addDay(finSem(), +b.dataset.w); if (f >= hoy) f = hoy; semFin = f === hoy ? null : f; const L0 = addDay(f, -6); if (diaSel() < L0 || diaSel() > f) selDia = f === hoy ? null : f; refrescaCaminar(); };
 }
 /* elegir un día: el círculo de arriba, la gráfica y el ajuste pasan a ese día */
-function eligeDia(k) {
+function eligeDia(k, raf) {
   const hoy = today(); if (k > hoy) k = hoy;
   selDia = k === hoy ? null : k;
   const f = finSem(); if (k > f || k < addDay(f, -6)) { const z = addDay(k, 3); semFin = z >= hoy ? null : z; }
-  errAj = ''; if (!eligeRaf) eligeRaf = requestAnimationFrame(() => { eligeRaf = 0; refrescaCaminar(); });
+  errAj = ''; if (!raf) { refrescaCaminar(); return; } if (!eligeRaf) eligeRaf = requestAnimationFrame(() => { eligeRaf = 0; refrescaCaminar(); });
 }
 let eligeRaf = 0;
 /* vuelve a dibujar solo lo de arriba (círculo, semana y ajuste), sin armar toda la pestaña */
@@ -2358,7 +2358,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-cam5';
+const VER = '2026-12-22-cam6';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
