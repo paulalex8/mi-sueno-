@@ -235,9 +235,9 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .pd small{font-size:10.5px;height:13px;line-height:13px;font-weight:800;white-space:nowrap}
 .pd.hoy .pr{outline:2px solid var(--ink);outline-offset:2px;border-radius:50%}
 .pd.hoy{position:relative}.pd.hoy::before{content:'HOY';position:absolute;top:-15px;font-size:9px;font-weight:900;letter-spacing:.06em;color:#120a22;background:#f6f1ff;border-radius:999px;padding:1px 6px;z-index:1}
-.pwk.cur{position:relative;margin-top:14px;border-width:2.5px;box-shadow:0 0 0 3px color-mix(in srgb,var(--w) 25%,transparent),0 0 22px color-mix(in srgb,var(--w) 35%,transparent)}
-.pwk.cur::before{content:'📍 Esta semana';position:absolute;top:-12px;left:12px;font-size:11px;font-weight:900;color:#120a22;background:var(--w);border-radius:999px;padding:2px 10px}
-.pwk.cur .pd.hoy::before{top:-13px}
+.pwk.cur{position:relative;border-width:2.5px;box-shadow:0 0 0 3px color-mix(in srgb,var(--w) 25%,transparent),0 0 22px color-mix(in srgb,var(--w) 35%,transparent)}
+.pwcur{grid-column:1/-1;justify-self:start;margin:0 0 12px 2px;font-size:11px;font-weight:900;color:#120a22;background:var(--w);border-radius:999px;padding:2px 10px}
+.pwk.cur .pd.hoy::before{top:-12px}
 .pwh .h.hoy{color:#120a22;background:#f6f1ff;border-radius:999px}
 .pwd{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 2px 0}
 .pwd>div{display:grid;justify-items:center;gap:2px;padding:7px 4px;border-radius:12px;background:color-mix(in srgb,var(--d) 16%,#0004);border:1.5px solid color-mix(in srgb,var(--d) 55%,transparent);font-size:10.5px;font-weight:800;color:var(--mut);text-align:center}
@@ -980,7 +980,7 @@ function calendario() {
       }
       fila += `<div class="pwbar" aria-label="Llevas ${num(tot)} de ${num(7 * M)} pasos de la semana"><i style="width:${Math.min(100, tot / (7 * M) * 100).toFixed(1)}%"></i></div><div class="pwd">${c1}${c2}${c3}</div>`;
     }
-    g += `<div class="pwk${fut ? ' fut' : ''}${i0 >= 0 ? ' cur' : ''}" style="--w:${WCOL[w % WCOL.length]}">${fila}</div>`;
+    g += `<div class="pwk${fut ? ' fut' : ''}${i0 >= 0 ? ' cur' : ''}" style="--w:${WCOL[w % WCOL.length]}">${i0 >= 0 ? '<span class="pwcur">📍 Esta semana</span>' : ''}${fila}</div>`;
   }
   let h = `<h3>Calendario</h3><div class="tnav"><button data-nav="-1" aria-label="Mes anterior" ${mesAnt >= tope ? '' : 'disabled'}>‹</button><b>${MESES[m - 1]} ${y}</b><button data-nav="1" aria-label="Mes siguiente" ${mesSig <= mesHoy ? '' : 'disabled'}>›</button></div>`;
   h += `<div class="pcal">${g}</div>`;
@@ -2361,7 +2361,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-cam11';
+const VER = '2026-12-22-cam12';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
