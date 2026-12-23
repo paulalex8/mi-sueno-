@@ -10,7 +10,7 @@ jobs:
   pagina:
     runs-on: ubuntu-24.04
     concurrency: { group: espacio-pagina, cancel-in-progress: true }
-    timeout-minutes: 12
+    timeout-minutes: 20
     outputs:
       base: ${{ steps.que.outputs.base }}
     steps:
@@ -27,7 +27,9 @@ jobs:
       - name: Probar la pantalla
         run: |
           cd espacio/prueba-web && npm init -y >/dev/null && npm i --no-fund --no-audit playwright-core@1.56 >/dev/null
-          npx playwright-core install --with-deps webkit > /tmp/instala.log 2>&1 || { tail -20 /tmp/instala.log | tee /tmp/web.txt; exit 1; }
+          # a veces la descarga se queda colgada: hasta tres intentos
+          for v in 1 2 3; do timeout 200 npx playwright-core install --with-deps webkit > /tmp/instala.log 2>&1 && break; tail -5 /tmp/instala.log | tee -a /tmp/web.txt; [ $v = 3 ] && exit 1; done
+          ( while sleep 4; do echo "$(date +%T) $(ps -eo rss,comm --sort=-rss | sed -n 2,3p | tr '\n' ' ') libre=$(free -m | awk '/Mem/{print $7}')"; done > /tmp/memoria.txt ) &
           set -o pipefail
           node prueba.mjs webkit /tmp/web 2>&1 | tee /tmp/web.txt
       - name: Bitácora
@@ -37,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-web && cp /tmp/web.txt /tmp/web/*.png . 2>/dev/null || true
+          mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-web && cp /tmp/web.txt /tmp/web/*.png . 2>/dev/null || true; cp /tmp/memoria.txt . 2>/dev/null; sudo dmesg 2>/dev/null | tail -15 > nucleo.txt || true
           echo "${{ github.run_number }} ${{ job.status }} ${{ github.sha }}" > estado.txt
           git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "pantalla ${{ github.run_number }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-web
