@@ -19,7 +19,7 @@ final class Pruebas: XCTestCase {
     /// Que quede en medio de la pantalla: ni debajo de la barra fija ni del botón de borrar
     func acerca(_ t: XCUIElement, _ app: XCUIApplication) {
         guard t.waitForExistence(timeout: 40) else { return }      // las Macs de prueba a veces van muy lentas
-        for _ in 0..<8 {
+        for _ in 0..<12 {
             let y = t.frame.midY / app.frame.height
             if y > 0.76 { app.swipeUp(velocity: .slow) } else if y < 0.26 { app.swipeDown(velocity: .slow) } else { return }
             sleep(1)
