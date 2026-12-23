@@ -84,10 +84,11 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .hoyo canvas{position:absolute;inset:0;width:100%;height:100%}
 .escena{position:absolute;inset:0;perspective:900px;perspective-origin:50% 38%;transform-style:preserve-3d}
 .cartas{position:absolute;left:50%;top:44%;transform-style:preserve-3d}
-.carta{position:absolute;width:104px;height:132px;margin:-66px 0 0 -52px;border-radius:12px;border:4px solid #fff;background:linear-gradient(135deg,#46bfff,#ad73ff);background-size:cover;background-position:center;box-shadow:0 14px 34px #000a;will-change:transform,opacity;backface-visibility:visible}
+.carta{position:absolute;width:104px;height:132px;margin:-66px 0 0 -52px;border-radius:12px;border:4px solid #fff;background:linear-gradient(135deg,#46bfff,#ad73ff);box-shadow:0 10px 22px #0009;will-change:transform,opacity;backface-visibility:visible}
+.carta canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px}
 .carta:after{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(120deg,#fff6 0,#fff0 38%,#0003 100%)}
 .portal{position:absolute;left:50%;top:80%;width:300px;height:300px;margin:-150px 0 0 -150px;transform:rotateX(72deg);transform-style:preserve-3d;transition:scale .5s cubic-bezier(.3,1.6,.4,1),opacity .4s}
-.portal i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff407f,#ad73ff,#1f9eff,#70e3ff,#ff407f 82%,#fff);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%,#000 92%,#0000 100%);mask:radial-gradient(closest-side,#0000 70%,#000 74%,#000 92%,#0000 100%);animation:gira 1.5s linear infinite;filter:drop-shadow(0 0 18px #ff407f)}
+.portal i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff407f,#ad73ff,#1f9eff,#70e3ff,#ff407f 82%,#fff);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%,#000 92%,#0000 100%);mask:radial-gradient(closest-side,#0000 70%,#000 74%,#000 92%,#0000 100%);animation:gira 1.5s linear infinite}
 .portal i:nth-child(2){inset:34px;animation-duration:1.05s;animation-direction:reverse;transform:translateZ(-34px)}
 .portal i:nth-child(3){inset:66px;animation-duration:.72s}
 .portal b{position:absolute;inset:62px;border-radius:50%;background:radial-gradient(#000 38%,#1a0633 70%,#ff407f55 100%);box-shadow:0 0 70px 22px #ad73ff88}
@@ -687,11 +688,15 @@ const hoyo = {
     this.vivo = true; this.fase = 'gira'; this.va = 0; this.meta = l.length; this.gb = pesa(l) * escala(); this.listo = null; this.chis = [];
     const paso = Math.max(1, Math.floor(l.length / 36)); this.fotos = l.filter((_, i) => i % paso === 0).slice(0, 36).map(i => { const im = new Image(); im.src = url(F[i], 200); return im; });
     const C = $('cartas'); C.textContent = ''; const n = Math.min(quieto ? 5 : 22, Math.max(4, l.length));
-    this.cartas = Array.from({ length: n }, (_, k) => { const d = document.createElement('div'); d.className = 'carta'; C.append(d); const c = { d, k, a: k / n * Math.PI * 2 * 2, y: (k / n - .5) * 250, p: -1, z: Math.random() * 6, f: k }; this.viste(c); return c; });
+    this.cartas = Array.from({ length: n }, (_, k) => { const d = document.createElement('div'), v = document.createElement('canvas'); d.className = 'carta'; v.width = 156; v.height = 198; d.append(v); C.append(d); const c = { d, v, k, a: k / n * Math.PI * 2 * 2, y: (k / n - .5) * 250, p: -1, z: Math.random() * 6, f: k }; this.viste(c); return c; });
     const h = $('hoyo'), cv = $('chispas'), q = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * q; cv.height = innerHeight * q; this.cx = cv.getContext('2d'); this.cx.setTransform(q, 0, 0, q, 0, 0);
     h.className = 'hoyo on'; requestAnimationFrame(() => h.classList.add('ve')); $('hfin').innerHTML = ''; this.pon('Confirma para borrar'); this.t0 = this.ult = performance.now(); requestAnimationFrame(t => this.cuadro(t));
   },
-  viste(c) { const im = this.fotos[c.f % Math.max(1, this.fotos.length)]; if (im) c.d.style.backgroundImage = `url("${im.src}")`; },
+  viste(c) {
+    const im = this.fotos[c.f % Math.max(1, this.fotos.length)]; if (!im || c.im === im) return; c.im = im;
+    const dibuja = () => { if (c.im !== im || !im.naturalWidth) return; const v = c.v, k = Math.max(v.width / im.naturalWidth, v.height / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; try { v.getContext('2d').drawImage(im, (v.width - w) / 2, (v.height - h) / 2, w, h); } catch (e) {} };
+    if (im.complete) dibuja(); else im.addEventListener('load', dibuja, { once: true });
+  },
   pon(t) { $('hgb').textContent = tam(this.gb * (this.meta ? this.va / this.meta : 0)); $('hn').textContent = t || Math.round(this.va).toLocaleString('es-MX') + ' de ' + this.meta.toLocaleString('es-MX'); $('hbar').style.width = (this.meta ? this.va / this.meta * 100 : 0) + '%'; },
   traga() { this.fase = 'traga'; this.t1 = performance.now(); this.dura = Math.min(7000, 2600 + this.meta * 1.2); this.cartas.forEach((c, i) => { c.p = -i * .11; }); return new Promise(r => { this.listo = r; }); },
   /* con la PC vaciando la papelera, el contador es el de verdad */
@@ -724,7 +729,7 @@ const hoyo = {
   },
   chispa(x, y) { if (quieto) return; if (Math.random() < .5) vibra(); for (let i = 0; i < 12; i++) { const a = -Math.PI * Math.random(), v = 120 + Math.random() * 260; this.chis.push({ k: 1, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: ['#ff407f', '#fff', '#70e3ff', '#ad73ff'][i % 4], w: 2 + Math.random() * 2 }); } },
   async cierra(txt) { this.fase = 'fin'; this.pon(); $('hfin').innerHTML = `<div class="ok">${ic('ok')}</div><b class="num">+${tam(this.gb)}</b><span>${txt}</span>`; $('hoyo').classList.add('fin'); vibra('exito'); for (let i = 0; i < 5; i++) this.chispa(innerWidth / 2, innerHeight * .46); await new Promise(r => setTimeout(r, 1900)); this.quita(); },
-  quita() { $('hoyo').classList.remove('ve'); this.rea = undefined; setTimeout(() => { this.vivo = false; $('hoyo').className = 'hoyo'; $('cartas').textContent = ''; this.cartas = []; this.fotos = []; }, 360); }
+  quita() { $('hoyo').classList.remove('ve'); this.rea = undefined; setTimeout(() => { this.vivo = false; $('hoyo').className = 'hoyo'; for (const c of this.cartas) { c.im = null; c.v.width = c.v.height = 0; } const cv = $('chispas'); cv.width = cv.height = 0; $('cartas').textContent = ''; this.cartas = []; this.fotos = []; this.chis = []; }, 360); }
 };
 
 /* ====== Para siempre: iOS no deja que una app se salte la papelera, pero tu PC sí puede vaciar lo que acabas de borrar ====== */
