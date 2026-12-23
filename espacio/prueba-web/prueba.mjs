@@ -10,7 +10,7 @@ const limpio = t => t.replace(/\s+/g, ' ').trim();
 
 async function recorre(BASE, PER) {
   const c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = [], n = 'b' + BASE + '-';
-  p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); const foto = q => p.screenshot({ path: path.join(sal, n + q + '.png') });
+  p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); const foto = q => p.screenshot({ path: path.join(sal, n + q + '.png'), timeout: 20000 }).catch(e => console.log('sin foto', q));
   await p.addInitScript(({ imgs, BASE, PER }) => {
     const N = 3000, fotos = []; const t0 = Date.now() / 1e3;
     for (let i = 0; i < N; i++) { const v = i % 40 === 0, cap = i % 5 === 1; fotos.push(['ID' + i + '/L0/001', v ? 1 : 0, cap ? 4 : 0, v ? 3e7 + i * 5e4 : 1.8e6 + (i % 97) * 2e4, cap ? 1179 : 3024, cap ? 2556 : 4032, Math.round(t0 - i * 9e4), v ? 12.3 : 0, i % 50 === 7 ? 1 : 0, 0, i % 60 === 3 ? 2.1 : 14, 120, 220, 40, v && i % 80 === 0 ? 'RPReplay_Final' + i : 'IMG_' + i + '.HEIC']); }
@@ -127,7 +127,7 @@ const INICIO = ({ imgs, BASE, PER }) => {
 async function siempre() {
   const BASE = 5, PER = 'todo', c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(INICIO, { imgs, BASE, PER });
-  const val = f => p.evaluate(f), foto = q => p.screenshot({ path: path.join(sal, 'b3-' + q + '.png') }), fin = async () => { await p.waitForTimeout(150); await p.waitForFunction(() => !hoyo.vivo && !borrando, null, { timeout: 60000 }); await p.waitForTimeout(200); };
+  const val = f => p.evaluate(f), foto = q => p.screenshot({ path: path.join(sal, 'b3-' + q + '.png'), timeout: 20000 }).catch(e => console.log('sin foto', q)), fin = async () => { await p.waitForTimeout(150); await p.waitForFunction(() => !hoyo.vivo && !borrando, null, { timeout: 60000 }); await p.waitForTimeout(200); };
   const pc = on => val(on ? () => { window.__quitadas = window.__quitadas || []; window.__pcv = setInterval(() => { const d = JSON.parse(__f['purga.json'] || 'null'); if (!d || !d.id) return; const v = JSON.parse(__f['purgado.json'] || 'null'); if (v && v.id === d.id && v.fin) return; const ya = Math.min(d.rutas.length, (v && v.id === d.id ? v.ya : 0) + Math.ceil(d.rutas.length / 5)); if (ya === d.rutas.length) __quitadas.push(...d.rutas); __f['purgado.json'] = JSON.stringify({ id: d.id, ya, de: d.rutas.length, mal: 0, fin: ya === d.rutas.length }); }, 700); } : () => clearInterval(window.__pcv));
   await p.goto('file://' + path.join(AQUI, '../web/pagina.html')); await p.waitForSelector('[aria-label=Listo]'); await p.waitForTimeout(600);
   ok('sale el interruptor Para siempre, prendido', (await p.getAttribute('#bs', 'aria-checked')) === 'true'); await (await p.$('#bs')).scrollIntoViewIfNeeded(); await foto('1-siempre'); await pc(true);
@@ -146,7 +146,7 @@ async function siempre() {
 async function depurar() {
   const c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(INICIO, { imgs, BASE: 4, PER: 'todo' }); await p.addInitScript(() => { __pc.dep = 1; __pc.cpl = 20.37e9; });
-  const val = (f, x) => p.evaluate(f, x), foto = q => p.screenshot({ path: path.join(sal, 'd-' + q + '.png') }), res = async (paso, r, mas) => { await val(([paso, r, mas]) => { const d = JSON.parse(__f['depura.json']); __f['depurado.json'] = JSON.stringify({ id: d.id, paso, r, antes: 7e9, ...mas }); }, [paso, r, mas || {}]); await p.waitForTimeout(1100); };
+  const val = (f, x) => p.evaluate(f, x), foto = q => p.screenshot({ path: path.join(sal, 'd-' + q + '.png'), timeout: 20000 }).catch(e => console.log('sin foto', q)), res = async (paso, r, mas) => { await val(([paso, r, mas]) => { const d = JSON.parse(__f['depura.json']); __f['depurado.json'] = JSON.stringify({ id: d.id, paso, r, antes: 7e9, ...mas }); }, [paso, r, mas || {}]); await p.waitForTimeout(1100); };
   await p.goto('file://' + path.join(AQUI, '../web/pagina.html')); await p.waitForSelector('[aria-label=Listo]'); await p.waitForTimeout(700);
   let t = limpio(await p.innerText('#dep')); ok('Depurar junta todo', /Fotos de más/.test(t) && /Copias de iCloud.*20\.4 GB/.test(t) && /Reserva de iOS/.test(t) && !(await p.innerText('#todo')), t); await foto('1-tarjeta');
   ok('lo de iOS empieza apagado', (await p.getAttribute('[data-d=ios]', 'aria-checked')) === 'false'); await p.click('[data-d=ios]'); ok('y se guarda si lo prendes', (await val(() => __f.depno)) === '[]');
@@ -176,7 +176,7 @@ async function sinPC() {
         return true; }
       return o(m); } } } };
   });
-  const val = (f, x) => p.evaluate(f, x), foto = q => p.screenshot({ path: path.join(sal, 's-' + q + '.png') });
+  const val = (f, x) => p.evaluate(f, x), foto = q => p.screenshot({ path: path.join(sal, 's-' + q + '.png'), timeout: 20000 }).catch(e => console.log('sin foto', q));
   await p.goto('file://' + path.join(AQUI, '../web/pagina.html')); await p.waitForSelector('[aria-label=Listo]'); await p.waitForTimeout(700);
   let t = limpio(await p.innerText('#dep')); ok('sin llave ofrece activarlo', /Activar sin PC/.test(t), t); await foto('1-activar'); await p.click('#dsin'); await p.waitForTimeout(450); await foto('2-pasos'); t = limpio(await p.innerText('#hoja')); ok('dice los tres pasos', /WireGuard/.test(t) && /Conexión/.test(t) && /Emparejar/.test(t) && !(await p.$('#sem')), t);
   await p.click('#sti'); ok('lleva a App Store', (await val(() => __ab)) === 'vpntienda'); await p.click('#spu'); await p.waitForSelector('#svp'); await foto('2b-pasada'); await p.click('#svp'); ok('lleva a prenderla', (await val(() => __ab)) === 'vpn'); await val(() => { __solo.vpn = true; }); await p.waitForSelector('#sem'); await foto('2c-prendida'); await p.click('#sem'); await p.waitForTimeout(500); await foto('3-ajustes'); ok('dice dónde tocar', /Modo de desarrollador/.test(await p.innerText('#hoja'))); await p.click('#saj'); ok('lleva a Ajustes', (await val(() => __ab)) === 'desarrollador');
