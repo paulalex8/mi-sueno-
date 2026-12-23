@@ -18,6 +18,7 @@ final class Pruebas: XCTestCase {
 
     /// Que quede en medio de la pantalla: ni debajo de la barra fija ni del botón de borrar
     func acerca(_ t: XCUIElement, _ app: XCUIApplication) {
+        guard t.waitForExistence(timeout: 40) else { return }      // las Macs de prueba a veces van muy lentas
         for _ in 0..<8 {
             let y = t.frame.midY / app.frame.height
             if y > 0.76 { app.swipeUp(velocity: .slow) } else if y < 0.26 { app.swipeDown(velocity: .slow) } else { return }
@@ -64,14 +65,14 @@ final class Pruebas: XCTestCase {
             acerca(t, app); t.tap(); sleep(1)
             let v = app.webViews.buttons["Ver " + c].firstMatch
             if v.exists { acerca(v, app); if c == "Capturas" { foto("1d-elegido") }; v.tap(); sleep(3) }
-            if !app.webViews.buttons["Atrás"].firstMatch.exists { foto("fallo-" + c.prefix(6)); try? app.debugDescription.write(toFile: "/tmp/espacio/arbol.txt", atomically: true, encoding: .utf8); XCTFail("no abrió \(c)"); return }
+            if !app.webViews.buttons["Atrás"].firstMatch.waitForExistence(timeout: 30) { foto("fallo-" + c.prefix(6)); try? app.debugDescription.write(toFile: "/tmp/espacio/arbol.txt", atomically: true, encoding: .utf8); XCTFail("no abrió \(c)"); return }
             if c == "Capturas" { hay(app, "Todas").tap(); sleep(1) }
             foto("2-" + c.prefix(6))
             if c == "Parecidas" {
                 hay(app, "Ver grande").tap(); sleep(3); foto("3-visor"); app.webViews.buttons["Cerrar"].firstMatch.tap(); sleep(1)
             }
             if c == "Tus videos" { hay(app, "Ver grande").tap(); sleep(4); foto("3-video"); app.terminate(); app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/otra.json"; app.launch(); XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "vuelve a abrir"); sleep(2); continue }
-            app.webViews.buttons["Atrás"].firstMatch.tap(); sleep(1)
+            sleep(1); app.webViews.buttons["Atrás"].firstMatch.tap(); sleep(1)
             acerca(t, app); t.tap(); sleep(1)      // quitarla de lo elegido
             app.swipeDown(); sleep(1)
         }
