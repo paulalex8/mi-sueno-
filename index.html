@@ -520,7 +520,7 @@ function drawLive(now, ns) {
   $('lvTag').textContent = w ? 'En vivo' : 'En espera';
   const up = !!n && !n.total && n.prov > 0, H = $('lvHrs');
   /* Mi salud lee de aquí lo mismo que se ve en pantalla */
-  try { if (n) localStorage.setItem('salud-sueno', JSON.stringify({ k: keyOf(n), t: up ? n.prov : n.total, vivo: !!w, at: Date.now() })); } catch (e) {}
+  try { if (n) localStorage.setItem('salud-sueno', JSON.stringify({ k: keyOf(n), t: up ? n.prov : n.total, vivo: !!w, at: Date.now(), b: (n.blocks || []).filter(x => x.on && !x.del).map(x => [x.s, x.e]) })); } catch (e) {}
   H.className = 'hrs' + (up ? ' maybe' : '');
   H.innerHTML = hBig(n ? (up ? n.prov : n.total) : 0, up);
   $('lvSt').innerHTML = !w ? `${n ? '<b>Última noche.</b> ' : ''}La nueva empieza a ${las(W.next)}`
