@@ -32,10 +32,32 @@ enum Encogedor {
         let p = Buscador.peso(a)
         let base = ((p.nombre.isEmpty ? "IMG" : p.nombre) as NSString).deletingPathExtension
         let u = carpeta.appendingPathComponent(UUID().uuidString).appendingPathExtension(video ? "mp4" : "heic")
-        let bien = video ? await hacerVideo(a, u, c) : await hacerFoto(a, u, c)
+        anota("empieza \(p.nombre) \(p.bytes)")
+        // si algo se atora, esa foto o video se queda como está y se sigue con la que sigue
+        let bien = await conLimite(video ? 60 + a.duration * 8 : 60) { video ? await hacerVideo(a, u, c) : await hacerFoto(a, u, c) } ?? false
         let ahora = ((try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize).map(Int64.init) ?? 0
-        guard bien, ahora > 0, Double(ahora) < Double(p.bytes) * c.ahorro else { try? FileManager.default.removeItem(at: u); return nil }
+        guard bien, ahora > 0, Double(ahora) < Double(p.bytes) * c.ahorro else { anota("no \(bien) \(ahora)"); try? FileManager.default.removeItem(at: u); return nil }
+        anota("lista \(ahora)")
         return Nueva(a: a, u: u, nombre: base + (video ? ".mp4" : ".heic"), antes: p.bytes, ahora: ahora)
+    }
+
+    /// nil si se pasó del tiempo
+    private static func conLimite(_ seg: Double, _ f: @escaping @Sendable () async -> Bool) async -> Bool? {
+        let ya = Bandera(), c = NSLock()
+        return await withCheckedContinuation { (k: CheckedContinuation<Bool?, Never>) in
+            @Sendable func fin(_ r: Bool?) { c.lock(); let va = !ya.v; ya.v = true; c.unlock(); if va { k.resume(returning: r) } }
+            Task.detached(priority: .userInitiated) { fin(await f()) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + seg) { fin(nil) }
+        }
+    }
+
+    /// Solo en el simulador: qué paso va, para saber dónde se atora si se atora
+    static func anota(_ t: String) {
+        #if targetEnvironment(simulator)
+        let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("ligera-pasos.json")
+        let q = ((try? String(contentsOf: u, encoding: .utf8)) ?? "") + "\(Int(Date().timeIntervalSince1970)) \(t)\n"
+        try? q.write(to: u, atomically: true, encoding: .utf8)
+        #endif
     }
 
     // MARK: Fotos
@@ -85,7 +107,12 @@ enum Encogedor {
         guard let av, let dur = try? await av.load(.duration).seconds, dur > 0 else { return false }
         for codec in [AVVideoCodecType.hevc, .h264] {
             try? FileManager.default.removeItem(at: u)
-            guard (try? await escribirVideo(av, u, c, codec)) == true else { continue }
+            let par = Par()
+            anota("video \(codec.rawValue)")
+            let r = await conLimite(25 + dur * 3) { (try? await escribirVideo(av, u, c, codec, par)) == true }
+            anota("video \(codec.rawValue) -> \(r.map(String.init) ?? "se atoró") lee \(par.lee?.status.rawValue ?? -1) pone \(par.pone?.status.rawValue ?? -1) \(par.pone?.error?.localizedDescription ?? "")")
+            if r == nil { par.lee?.cancelReading() }
+            guard r == true else { continue }
             // que abra, que dure lo mismo y que no haya perdido el sonido
             let n = AVURLAsset(url: u)
             guard let d2 = try? await n.load(.duration).seconds, abs(d2 - dur) < max(0.5, dur * 0.02),
@@ -98,7 +125,7 @@ enum Encogedor {
         return false
     }
 
-    private static func escribirVideo(_ av: AVAsset, _ u: URL, _ c: Ajuste, _ codec: AVVideoCodecType) async throws -> Bool {
+    private static func escribirVideo(_ av: AVAsset, _ u: URL, _ c: Ajuste, _ codec: AVVideoCodecType, _ par: Par) async throws -> Bool {
         let vs = try await av.loadTracks(withMediaType: .video), ss = try await av.loadTracks(withMediaType: .audio)
         guard let vt = vs.first else { return false }
         // la composición lo pone derecho y pasa el HDR a color normal
@@ -114,6 +141,7 @@ enum Encogedor {
         let bits = max(800_000, Double(w * h) / 2_073_600 * c.mbps * 1e6 * (codec == .h264 ? 1.5 : 1))
 
         let lee = try AVAssetReader(asset: av), pone = try AVAssetWriter(outputURL: u, fileType: .mp4)
+        par.lee = lee; par.pone = pone
         let vo = AVAssetReaderVideoCompositionOutput(videoTracks: vs, videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange])
         vo.videoComposition = k
         vo.alwaysCopiesSampleData = false
@@ -158,4 +186,5 @@ enum Encogedor {
     }
 }
 
+private final class Par: @unchecked Sendable { var lee: AVAssetReader?; var pone: AVAssetWriter? }
 private final class Bandera: @unchecked Sendable { var v = false }

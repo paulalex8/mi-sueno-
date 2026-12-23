@@ -111,7 +111,7 @@ final class Pruebas: XCTestCase {
         acerca(t, app); foto("9a-todo"); t.tap(); sleep(2); foto("9b-confirma")
         app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/pos-optimizar.json"
         hay(app, "Sí, optimizar").tap(); sleep(1); foto("9c-ligeras")
-        XCTAssertTrue(aviso(["Delete", "Eliminar"], app, espera: 240), "un solo permiso, cuando ya están hechas")
+        XCTAssertTrue(aviso(["Delete", "Eliminar"], app, espera: 420), "un solo permiso, cuando ya están hechas")
         for k in 0..<3 { usleep(900_000); foto("9d-animacion\(k)") }
         XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 120), "vuelve a buscar")
         app.terminate(); app.launch()
