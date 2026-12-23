@@ -1,0 +1,5 @@
+bien: sin la clave no entra
+estado {"frente":true,"luz":false,"acerca":1,"hayLuz":false}
+bien: 18.4 cuadros por segundo, 17 KB cada uno
+bien: solo una a la vez
+bien: se cerró

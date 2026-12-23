@@ -1,0 +1,12 @@
+((26, 2), 'iPhone 16', '2A482E56-F856-411A-885D-0FA55B73DC3E')
+** BUILD SUCCEEDED **
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Camara.swift:214:20: warning: reference to captured var 'ya' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Camara.swift:215:105: warning: mutation of captured var 'ya' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Camara.swift:215:41: warning: mutation of captured var 'ya' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Emparejador.swift:80:10: warning: main actor-isolated instance method 'netServiceDidPublish' cannot be used to satisfy nonisolated requirement from protocol 'NetServiceDelegate'; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Emparejador.swift:81:10: warning: main actor-isolated instance method 'netService(_:didNotPublish:)' cannot be used to satisfy nonisolated requirement from protocol 'NetServiceDelegate'; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Encoger.swift:1:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Encoger.swift:174:42: warning: capture of 'entra' with non-sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Encoger.swift:175:44: warning: capture of 'salida' with non-sendable type 'AVAssetReaderOutput' in a '@Sendable' closure
+codigo=0
+Xcode 16.4

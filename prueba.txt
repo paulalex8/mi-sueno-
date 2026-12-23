@@ -1,0 +1,68 @@
+                switch s { case .ready: ya = true; k.resume(returning: true); case .failed, .cancelled: ya = true; k.resume(returning: false); default: break }
+** TEST FAILED **
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/Pruebas/Pruebas.swift:109: error: -[Pruebas.Pruebas test1zOptimizar] : Failed to terminate com.paulalex8.miespacio:64848: Failed to terminate com.paulalex8.miespacio:0
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/Pruebas/Pruebas.swift:133: error: -[Pruebas.Pruebas test1zzSinPC] : Failed to launch <XCUIApplicationImpl: 0x600000c878d0 com.paulalex8.miespacio at /private/tmp/dd/Build/Products/Debug-iphonesimulator/MiEspacio.app> via Xcode: Timed out while launching application via Xcode.
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/Pruebas/Pruebas.swift:36: error: -[Pruebas.Pruebas test1zOptimizar] : Failed to get matching snapshots: Timed out while evaluating UI query.
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/Pruebas/Pruebas.swift:87: error: -[Pruebas.Pruebas test1Recorrido] : XCTAssertTrue failed - confirmación del sistema
+Ignoring --strip-bitcode because --sign was not passed
+Test Case '-[Pruebas.Pruebas test1Recorrido]' failed (453.530 seconds).
+Test Case '-[Pruebas.Pruebas test1Recorrido]' passed (343.679 seconds).
+Test Case '-[Pruebas.Pruebas test1zOptimizar]' failed (184.776 seconds).
+Test Case '-[Pruebas.Pruebas test1zOptimizar]' failed (78.864 seconds).
+Test Case '-[Pruebas.Pruebas test1zzSinPC]' failed (77.664 seconds).
+Test Case '-[Pruebas.Pruebas test1zzSinPC]' passed (65.801 seconds).
+Test Case '-[Pruebas.Pruebas test2SeActualizaSola]' passed (88.669 seconds).
+Test Suite 'All tests' failed at 2026-12-23 21:29:38.902.
+Test Suite 'Pruebas.xctest' failed at 2026-12-23 21:29:38.898.
+Test Suite 'Pruebas' failed at 2026-12-23 21:29:38.893.
+----
+    t =    52.14s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    52.14s                             Checking existence of `Any (First Match)`
+    t =    52.45s                             Capturing element debug description
+    t =    53.18s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    53.18s                             Checking existence of `Any (First Match)`
+    t =    53.27s                             Capturing element debug description
+    t =    54.18s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    54.18s                             Checking existence of `Any (First Match)`
+    t =    54.29s                             Capturing element debug description
+    t =    55.13s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    55.13s                             Checking existence of `Any (First Match)`
+    t =    55.31s                             Capturing element debug description
+    t =    56.13s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    56.13s                             Checking existence of `Any (First Match)`
+    t =    56.30s                             Capturing element debug description
+    t =    57.13s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    57.13s                             Checking existence of `Any (First Match)`
+    t =    57.22s                             Capturing element debug description
+    t =    58.14s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    58.14s                             Checking existence of `Any (First Match)`
+    t =    58.29s                             Capturing element debug description
+    t =    59.13s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    59.13s                             Checking existence of `Any (First Match)`
+    t =    59.24s                             Capturing element debug description
+    t =    60.14s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    60.15s                             Checking existence of `Any (First Match)`
+    t =    60.29s                             Capturing element debug description
+    t =    61.18s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    61.18s                             Checking existence of `Any (First Match)`
+    t =    61.30s                             Capturing element debug description
+    t =    62.13s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    62.13s                             Checking existence of `Any (First Match)`
+    t =    62.25s                             Capturing element debug description
+    t =    63.18s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    63.18s                             Checking existence of `Any (First Match)`
+    t =    63.27s                             Capturing element debug description
+    t =    64.18s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    64.19s                             Checking existence of `Any (First Match)`
+    t =    67.34s                     Terminate com.paulalex8.miespacio:69246
+    t =    68.35s                     Open com.paulalex8.miespacio
+    t =    68.35s                         Launch com.paulalex8.miespacio
+    t =    71.09s                             Setting up automation session
+    t =    77.53s                             Wait for com.paulalex8.miespacio to idle
+    t =    80.97s                     Waiting 30.0s for Any (First Match) to exist
+    t =    81.98s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    81.98s                             Checking existence of `Any (First Match)`
+    t =    82.29s                             Capturing element debug description
+    t =    83.00s                         Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    83.00s                             Checking existence of `Any (First Match)`
+    t =    87.38s Tear Down
