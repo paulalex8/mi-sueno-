@@ -18,6 +18,8 @@ final class Envio: NSObject {
     private var ultPasos = -1
     private var sueno: [String] = []            // desbloqueos, bloqueos y llamadas desde el último envío
     private var ultReg = Date.distantPast
+    /* el último registro que sí llegó: si estuviste sin internet, el siguiente manda todo lo que faltó (hasta 12 h) */
+    private var ultRegOk = (UserDefaults.standard.object(forKey: "envio-ultRegOk") as? Date) ?? Date.distantPast
     private var ultEnvio = Date.distantPast
     private var enviando = false
     private lazy var conexiones = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"].map { Conexion(servidor: $0) }
@@ -104,8 +106,9 @@ final class Envio: NSObject {
         }
         if !conReg { sigue(nil); return }
         let ev = sueno
+        let desde = max(ahora.addingTimeInterval(-12 * 3600), min(ahora.addingTimeInterval(-1800), self.ultRegOk.addingTimeInterval(-300)))
         DispatchQueue.main.async {
-            Rastreo.shared.pasosYActividad(desde: ahora.addingTimeInterval(-1800), hasta: ahora) { lineas in
+            Rastreo.shared.pasosYActividad(desde: desde, hasta: ahora) { lineas in
                 self.cola.async { sigue("##sueno\n" + ev.joined(separator: "\n") + "\n##sol\n" + lineas.joined(separator: "\n")) }
             }
         }
@@ -153,7 +156,7 @@ final class Envio: NSObject {
             if ok {
                 self.puntos.removeFirst(min(lote.count, self.puntos.count))
                 if let p = pasos { self.ultPasos = Int(p[1]) }
-                if reg != nil { self.ultReg = ahora; self.sueno.removeFirst(min(enviados, self.sueno.count)) }
+                if reg != nil { self.ultReg = ahora; self.ultRegOk = ahora; UserDefaults.standard.set(ahora, forKey: "envio-ultRegOk"); self.sueno.removeFirst(min(enviados, self.sueno.count)) }
             } else {
                 self.ultEnvio = Date().addingTimeInterval(-28)   // reintenta en ~2 s
             }

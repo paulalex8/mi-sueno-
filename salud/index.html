@@ -415,9 +415,11 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
   .nat>.card.esc::before{content:"Escala";display:block;font-weight:800;font-size:15px;margin:0 0 6px 4px}
 }
 @media (min-width:1500px){ .pTop .grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
+#sinRed{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:60;background:rgba(24,14,46,.94);border:1px solid rgba(255,255,255,.18);color:#fff;font:700 12px/1 Outfit,system-ui,sans-serif;padding:7px 12px;border-radius:999px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.35)}#sinRed[hidden]{display:none}
 </style>
 </head>
 <body>
+<div id="sinRed" hidden>📴 Sin internet</div>
 <main id="views">
   <section class="view nat" id="v-panel"></section>
   <iframe class="view" id="v-sueno" title="Sueño" allow="geolocation"></iframe>
@@ -524,7 +526,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-22-zz';
+const VSUB = '2026-12-23-off';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -560,12 +562,30 @@ for (const f of ['v-sueno', 'v-sol']) $(f).addEventListener('load', () => setTim
 
 /* ================= aire y calor (Open-Meteo, donde estás) ================= */
 let aire = null, calor = null, wxAt = 0;
+/* sin internet: el último clima y aire buenos se quedan guardados (traen 7 días atrás y 7 adelante, así sirven toda la semana) */
+const WXK = { aire: '/__misalud/aire.json', calor: '/__misalud/calor.json' };
+async function wxGuarda(n, j) {
+  const s = JSON.stringify({ at: Date.now(), j });
+  try { if (window.caches) { await (await caches.open('misalud-datos-1')).put(WXK[n], new Response(s, { headers: { 'Content-Type': 'application/json' } })); localStorage.removeItem('salud-wx-' + n); return; } } catch (e) {}
+  try { localStorage.setItem('salud-wx-' + n, s); } catch (e) {}
+}
+async function wxCarga() {
+  for (const n of ['aire', 'calor']) {
+    let o = null;
+    try { if (window.caches) { const r = await (await caches.open('misalud-datos-1')).match(WXK[n]); if (r) o = await r.json(); } } catch (e) {}
+    if (!o) o = get('salud-wx-' + n);
+    if (o?.j?.hourly) { if (n === 'aire' && !aire) aire = o.j; if (n === 'calor' && !calor) calor = o.j; }
+  }
+  draw(tab);
+}
 async function clima(force) {
   if (!force && Date.now() - wxAt < 15 * 60000) return; wxAt = Date.now();
+  let bien = 0;
   /* 7 días atrás (historial) y hasta 7 adelante (pronóstico; el aire llega hasta 6) */
   const p = pos(), q = `latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}&timezone=auto&past_days=7`;
-  for (const fd of [7, 5]) { try { const j = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&forecast_days=${fd}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide`)).json(); if (j?.hourly) { aire = j; break; } } catch (e) {} }
-  try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=8&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset`)).json(); if (j?.hourly) calor = j; } catch (e) {}
+  for (const fd of [7, 5]) { try { const j = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&forecast_days=${fd}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide`)).json(); if (j?.hourly) { aire = j; bien++; wxGuarda('aire', j); break; } } catch (e) {} }
+  try { const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}&forecast_days=8&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset`)).json(); if (j?.hourly) { calor = j; bien++; wxGuarda('calor', j); } } catch (e) {}
+  if (!bien) wxAt = Date.now() - 14 * 60000; /* sin internet: lo vuelve a intentar en un minuto, y mientras se ve lo guardado */
   draw(tab);
 }
 const lt = s => { const [d, h] = s.split('T'), [y, m, dd] = d.split('-').map(Number), [H, M] = h.split(':').map(Number); return new Date(y, m - 1, dd, H, M).getTime(); };
@@ -2115,7 +2135,7 @@ if (ES_PC) {
   const pcOn = () => { const t = Math.floor(Date.now() / 1000), L = get('salud-pc-on') || [], z = L.at(-1); if (z && t - z[1] < 180) z[1] = t; else L.push([t, t]); put('salud-pc-on', L.filter(x => x[1] >= t - 10 * 86400)); };
   pcOn(); setInterval(pcOn, 60000);
 }
-const ES_SI = /^(mi-sueno|sol-|salud-)/, ES_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-|salud-tab|mi-salud-pasado|salud-fotos)/;
+const ES_SI = /^(mi-sueno|sol-|salud-)/, ES_NO = /^(salud-wx-|mi-sueno-llave|salud-espejo|salud-pc-|salud-tab|mi-salud-pasado|salud-fotos)/;
 let enlC = null;
 async function enlaceJ() {
   if (enlC && Date.now() - enlC.at < 3 * 60000) return enlC.j;
@@ -2282,7 +2302,7 @@ setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000)
    guardada, para ponerse al día en cuanto se vuelve a abrir. */
 const SY_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://public.cloud.shiftr.io'];
 const SY_UNION = /^(mi-sueno-v2|sol-fondo|sol-lugares|sol-expo|sol-estados|salud-pasos-dias|salud-pasos-vivo|salud-ruta-vivo|salud-pc-uso|salud-xbox)$/;
-const SY_NO = /^(mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego|sol-pos|sol-data|sol-geo|salud-fotos)/;
+const SY_NO = /^(salud-wx-|mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego|sol-pos|sol-data|sol-geo|salud-fotos)/;
 const syOk = k => ES_SI.test(k) && !SY_NO.test(k);
 let SY = null, syAplicando = false, syPend = new Set(), syTimer = 0, syIds = new Set(), syUlt = {}, syUltEnvio = {}, syEstado = '', syRT = 0;
 const syMeta = () => { try { return JSON.parse(localStorage.getItem('salud-sync-meta')) || {}; } catch (e) { return {}; } };
@@ -2492,7 +2512,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-22-zz';
+const VER = '2026-12-23-off';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();
@@ -2506,7 +2526,12 @@ window.addEventListener('resize', () => { if (tab === 'caminar') dibujaSemana();
 const VIEWS = { panel: vPanel, caminar: vCaminar, clima: vClima, aire: vAire, cafe: vCafe, sentado: vSentado, comida: vComida, tend: vTend };
 function draw(t) { const f = VIEWS[t]; if (f) { try { f(); } catch (e) { console.error(e); } } else badges(); }
 go(tab);
-clima(true);
+wxCarga().then(() => clima(true));
+/* aviso chiquito cuando no hay internet; al volver, se pone al día solo */
+const redUI = () => { const el = $('sinRed'); if (el) el.hidden = navigator.onLine !== false; };
+addEventListener('online', () => { redUI(); clima(true); }); addEventListener('offline', redUI); redUI();
+/* la app abre y funciona sin internet: guarda una copia de Mi salud, Mi sueño y Mi sol (../sw.js) */
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('../sw.js', { scope: '../' }).then(r => r.update()).catch(() => {}); } catch (e) {} }
 /* cada minuto se redibuja aunque la ventana esté tapada o minimizada: al verla ya está al día */
 setInterval(() => { if (!document.hidden) clima(); const escribe = document.activeElement && document.activeElement.tagName === 'INPUT'; if (tab === 'caminar') { vivoT = 0; vivoCaminar(); badges(); } else if (escribe) badges(); else draw(tab); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { clima(); draw(tab); setTimeout(informePendiente, 1500); } });

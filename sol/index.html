@@ -1231,7 +1231,8 @@ try { for (const k of ['sol-data', 'sol-data2', 'sol-data3', 'sol-hist']) localS
 trim(); casaPorPC(); initMap(); showLoc(); fondoUI(); if (data) { fondoAplicar(); render(); } fromHash(); load(true); watch();
 setInterval(() => { if (!document.hidden) { hero(); exposure(); load(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); load(); } });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* sin internet: el mismo guardado de Mi salud (../sw.js) cubre también a Mi sol; el viejo de esta carpeta se quita */
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (/\/sol\/$/.test(new URL(r.scope).pathname)) r.unregister(); })).catch(() => {}); navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}); } catch (e) {} }
 
 /* ---------- Calor: sensación térmica de hoy donde estás (Open-Meteo) ---------- */
 {

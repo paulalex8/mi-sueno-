@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import CoreLocation
+import Network
 
 /* la página y sus ajustes vienen de GitHub (Control.swift): se actualizan sin reinstalar la app */
 var BASE: URL { Control.actual.base }
@@ -39,6 +40,8 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
         c.applicationNameForUserAgent = "MiSaludApp/1.0"
         c.allowsInlineMediaPlayback = true
         c.websiteDataStore = .default()
+        /* solo páginas de Mi salud (paulalex8.github.io): así iOS deja que la página guarde su copia y abra sin internet */
+        c.limitsNavigationsToAppBoundDomains = true
         let u = WKUserContentController()
         u.add(self, name: "miSalud")
         u.addUserScript(WKUserScript(source: Puente.geoJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -59,7 +62,37 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
         Rastreo.shared.pasosEnVivo()
         sincronizar(forzar: true)
         Control.revisar(forzar: true) { [weak self] _ in self?.controlCambio() }
+        vigilarRed()
         return w
+    }
+
+    // MARK: - Sin internet
+    static let DOMINIO = "paulalex8.github.io"
+    private let red = NWPathMonitor()
+    private var sinRedMostrado = false
+
+    /// Cuando vuelve el internet después de un aviso de "sin internet", carga la página de nuevo
+    private func vigilarRed() {
+        red.pathUpdateHandler = { [weak self] p in
+            guard p.status == .satisfied else { return }
+            DispatchQueue.main.async { if self?.sinRedMostrado == true { self?.sinRedMostrado = false; self?.sincronizar(forzar: true) } }
+        }
+        red.start(queue: DispatchQueue(label: "misalud.red"))
+    }
+
+    private static let sinRedHTML = """
+    <!doctype html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#120a22;color:#fff;font:600 17px/1.4 -apple-system,system-ui;text-align:center">
+    <div style="padding:24px"><div style="font-size:64px">📴</div><h2 style="margin:10px 0 6px">Sin internet</h2>
+    <p style="opacity:.75;margin:0">Sigo midiendo tus pasos, tu ruta y tu sueño.<br>Abre Mi salud una vez con internet y después abrirá también sin internet.</p></div></body></html>
+    """
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let e = error as NSError
+        guard e.domain == NSURLErrorDomain, [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorTimedOut,
+              NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost, NSURLErrorDNSLookupFailed, NSURLErrorDataNotAllowed].contains(e.code) else { return }
+        sinRedMostrado = true
+        webView.loadHTMLString(Puente.sinRedHTML, baseURL: URL(string: "https://" + Puente.DOMINIO + "/mi-sueno-/salud/sin-internet"))
     }
 
     @objc private func activa() {
@@ -171,6 +204,13 @@ final class Puente: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessag
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if let u = navigationAction.request.url, let s = u.scheme?.lowercased(), !["http", "https", "about", "blob", "data"].contains(s) {
             UIApplication.shared.open(u)
+            decisionHandler(.cancel)
+            return
+        }
+        /* otras páginas de internet se abren en Safari (dentro de la app solo va Mi salud) */
+        if let u = navigationAction.request.url, let s = u.scheme?.lowercased(), s == "http" || s == "https",
+           u.host?.lowercased() != Puente.DOMINIO {
+            if navigationAction.targetFrame?.isMainFrame != false { UIApplication.shared.open(u) }
             decisionHandler(.cancel)
             return
         }

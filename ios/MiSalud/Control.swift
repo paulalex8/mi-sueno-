@@ -98,7 +98,8 @@ struct Control: Codable, Equatable {
         return c
     }
 
-    var base: URL { URL(string: pagina) ?? URL(string: Control().pagina)! }
+    /* solo páginas de paulalex8.github.io: la app solo abre Mi salud (las demás se abren en Safari) */
+    var base: URL { if let u = URL(string: pagina), u.host?.lowercased() == "paulalex8.github.io" { return u }; return URL(string: Control().pagina)! }
     var vacio: URL { base.appendingPathComponent("vacio.html") }
 
     /// Baja control.json (si toca) y avisa si cambió algo
