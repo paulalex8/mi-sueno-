@@ -140,7 +140,7 @@ final class Ojo: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchec
         sal.alwaysDiscardsLateVideoFrames = true
         sal.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
         sal.setSampleBufferDelegate(self, queue: cola)
-        cola.async { s.beginConfiguration(); s.sessionPreset = [.hd1920x1080, .hd1280x720].first { s.canSetSessionPreset($0) } ?? .high; if s.canAddOutput(self.sal) { s.addOutput(self.sal) }; self.pon(); s.commitConfiguration(); s.startRunning() }
+        cola.async { s.beginConfiguration(); if s.canAddOutput(self.sal) { s.addOutput(self.sal) }; self.pon(); s.sessionPreset = [.hd1920x1080, .hd1280x720].first { s.canSetSessionPreset($0) } ?? .high; s.commitConfiguration(); s.startRunning() }   // el preset se elige ya con la cámara puesta (si no, 1080p no entra)
         #endif
     }
     func apaga() { reloj?.cancel(); reloj = nil; cuadro = nil; let s = sesion; cola.async { if let c = self.cam, c.hasTorch { try? c.lockForConfiguration(); c.torchMode = .off; c.unlockForConfiguration() }; s?.stopRunning() } }
