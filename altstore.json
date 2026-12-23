@@ -1,0 +1,36 @@
+{
+ "name": "Mi espacio",
+ "identifier": "com.paulalex8.fuente.espacio",
+ "subtitle": "Limpia tu iPhone",
+ "iconURL": "https://raw.githubusercontent.com/paulalex8/mi-sueno-/espacio-app/icono.png",
+ "tintColor": "1f9eff",
+ "apps": [
+  {
+   "name": "Mi espacio",
+   "bundleIdentifier": "com.paulalex8.miespacio",
+   "developerName": "Paul",
+   "subtitle": "Fuera fotos repetidas y basura",
+   "localizedDescription": "Tu almacenamiento en una barra y cuánto recuperas con cada cosa. Todo se revisa dentro del iPhone. Los cambios llegan solos, sin reinstalar.",
+   "iconURL": "https://raw.githubusercontent.com/paulalex8/mi-sueno-/espacio-app/icono.png",
+   "tintColor": "1f9eff",
+   "versions": [
+    {
+     "version": "1.19",
+     "buildVersion": "19",
+     "date": "2026-12-23T01:12:30Z",
+     "downloadURL": "https://raw.githubusercontent.com/paulalex8/mi-sueno-/espacio-app/MiEspacio-19.ipa",
+     "size": 478849,
+     "minOSVersion": "16.0",
+     "localizedDescription": "Versión 19"
+    }
+   ],
+   "appPermissions": {
+    "entitlements": [],
+    "privacy": {
+     "NSPhotoLibraryUsageDescription": "Mi espacio revisa tus fotos y videos dentro de tu iPhone para encontrar repetidas y basura. Nada sale de tu teléfono y nada se borra sin tu permiso."
+    }
+   }
+  }
+ ],
+ "news": []
+}

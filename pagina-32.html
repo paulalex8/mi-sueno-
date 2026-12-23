@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="base" content="1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mi espacio</title>
+<style>
+:root{--fondo:#040914;--placa:#0b1629;--placa2:#12213b;--azul:#1f9eff;--cian:#70e3ff;--rosa:#ff407f;--verde:#3df5a6;--ambar:#ffb021;--morado:#ad73ff;--gris:#8fa3c4;--arr:env(safe-area-inset-top,0px);--aba:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--fondo);color:#fff;font:16px/1.3 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:inherit}
+svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.num{font-family:ui-rounded,-apple-system,system-ui;font-weight:700;font-variant-numeric:tabular-nums}
+.v{display:none;min-height:100vh;padding:calc(var(--arr) + 60px) 16px calc(var(--aba) + 130px)}
+.v.on{display:block;animation:entra .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+.barra{position:fixed;z-index:20;top:0;left:0;right:0;padding:calc(var(--arr) + 8px) 12px 10px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#040914 90%,#04091400)}
+.barra h1{font-size:17px;font-weight:700;margin:0;flex:1;text-align:center}
+.barra button{width:42px;height:42px;border-radius:50%;background:var(--placa);display:grid;place-items:center;color:var(--azul)}
+.barra button:disabled{opacity:.35}
+.cab{text-align:center;margin:2px 0 14px}
+.cab b{font-size:54px;line-height:1;display:block;transition:color .3s}.cab.gana b{color:var(--verde)}
+.cab span{color:var(--gris);font-size:15px;font-weight:600}
+.disco{display:flex;gap:2px;height:50px;border-radius:17px;overflow:hidden;background:var(--placa);position:sticky;top:calc(var(--arr) + 58px);z-index:10;box-shadow:0 0 0 10px var(--fondo)}
+.disco button{flex:0 1 0;min-width:0;height:100%;transition:flex-grow .7s cubic-bezier(.2,.85,.2,1),opacity .25s;opacity:1;position:relative}
+.disco button.hay{min-width:5px}
+.disco.elige button:not(.gana){opacity:.28}.disco.elige button.on.on{opacity:1}
+.disco .gana{background:repeating-linear-gradient(-45deg,#3df5a6 0 9px,#23c885 9px 18px);background-size:25.46px 100%;animation:corre 1s linear infinite}
+@keyframes corre{to{background-position:25.46px 0}}
+.leyenda{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+.leyenda button{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 12px;border-radius:14px;background:var(--placa);border:2px solid transparent;font-size:14px;font-weight:600}
+.leyenda i{width:11px;height:11px;border-radius:4px;flex:none}
+.leyenda span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leyenda b{font-size:14.5px;white-space:nowrap}
+.parte{background:var(--placa);border-radius:22px;padding:16px;margin-top:10px;animation:entra .25s}
+.parte h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}.parte h3 span{flex:1}
+.parte p{margin:10px 0 0;color:var(--gris);font-size:13.5px}
+.tr{display:block;width:100%;padding:7px 0}
+.tr div{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:5px}
+.tr div span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr div em{font-style:normal;color:var(--gris);font-size:12.5px}
+.tr>i,.fila .riel{display:flex;height:9px;border-radius:9px;background:var(--placa2);overflow:hidden}
+.tr>i u{display:block;height:100%;text-decoration:none;transition:width .5s cubic-bezier(.2,.85,.2,1)}
+.tr .pal{width:22px;height:22px;border-radius:50%;border:2.5px solid #5c6f94;display:grid;place-items:center;flex:none;color:transparent;font-size:11px}
+.tr.on .pal{background:var(--verde);border-color:var(--verde);color:var(--fondo)}.tr .pal svg{stroke-width:3.4}
+.mini{display:flex;gap:7px;align-items:center;justify-content:center;width:100%;margin-top:12px;padding:13px;border-radius:99px;background:#1f9eff26;color:var(--azul);font-weight:700;font-size:15px}
+.estado{min-height:44px;margin:20px 0 12px;display:flex;justify-content:center;align-items:center}
+.rec{width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 4px}
+.rec span{color:var(--gris);font-weight:650;font-size:15px}.rec b{display:block;font-size:30px;line-height:1.1;color:#fff}
+.rec em{font-style:normal;color:var(--verde);font-size:21px;font-weight:700;text-align:right;line-height:1.1}.rec em small{display:block;color:var(--gris);font:600 12.5px -apple-system,system-ui;margin-bottom:3px}
+.tip{display:flex;gap:9px;align-items:center;padding:12px 14px;margin-bottom:12px;border-radius:16px;background:#70e3ff1a;color:var(--cian);font-size:14.5px;font-weight:600}
+.tip b{color:#fff}
+.fila{background:var(--placa);border-radius:20px;margin-bottom:10px;border:2px solid transparent;overflow:hidden;transition:border-color .25s}
+.fila.on{border-color:var(--verde)}
+.fila .ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:17px}
+.fila .n{display:flex;gap:8px;align-items:baseline;font-weight:650;font-size:15.5px;margin-bottom:8px}
+.fila .n span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fila .n b{font-size:16px;white-space:nowrap}
+.fila .riel u{display:block;height:100%;border-radius:9px;transition:width .6s cubic-bezier(.2,.85,.2,1)}
+.fila .cuerpo{display:flex;align-items:center}
+.fila .cuerpo>button:first-child{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;flex:1;min-width:0;padding:14px 0 14px 14px}
+.fila .ya{display:flex;align-items:center;justify-content:center;gap:6px;height:46px;min-width:112px;padding:0 13px;margin:0 12px;border-radius:99px;background:var(--rosa);font-size:15.5px;font-weight:700;flex:none}
+.fila .ya:active{transform:scale(.95)}.fila .ya.az{background:var(--azul)}.fila .ya:disabled{opacity:.45}
+.chapa{position:fixed;z-index:60;left:50%;bottom:calc(var(--aba) + 104px);transform:translate(-50%,40px);opacity:0;pointer-events:none;display:flex;gap:9px;align-items:center;padding:13px 20px;border-radius:99px;background:var(--verde);color:var(--fondo);font-weight:700;white-space:nowrap;box-shadow:0 8px 30px #000a;transition:.3s cubic-bezier(.2,.85,.2,1)}
+.chapa.on{opacity:1;transform:translate(-50%,0)}
+.quitar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;margin:4px 0 10px;border-radius:99px;background:var(--rosa);font-weight:700;font-size:15.5px}.quitar:disabled{opacity:.45}
+.espera{display:flex;align-items:center;justify-content:center;gap:9px;padding:11px;margin:4px 0 10px;border-radius:99px;background:#ffffff0f;color:var(--gris);font-size:14px;font-weight:600}
+.espera i{width:16px;height:16px;border-radius:50%;border:2.5px solid #5c6f94;border-top-color:var(--cian);animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.falta{background:linear-gradient(160deg,#3a1029,#1b0d22);border:2px solid var(--rosa);border-radius:22px;padding:16px;margin-top:12px}
+.falta h3{display:flex;align-items:center;gap:9px;margin:0;font-size:16px;color:#ff9dbb}.falta h3 span{flex:1}.falta h3 b{font-size:26px;color:#fff}
+.falta p{margin:8px 0 14px;color:#d9b8c8;font-size:14px}.falta .pasos{margin-bottom:14px;text-align:center}
+.fuerte{background:var(--placa);border-radius:22px;padding:16px;margin-top:12px}
+.fuerte h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:16px}.fuerte h3 span{flex:1}.fuerte h3 b{font-size:24px;color:var(--verde)}
+.topes{display:flex;gap:6px;background:var(--placa2);border-radius:16px;padding:5px;margin-bottom:14px}
+.topes button{flex:1;text-align:center;padding:11px 0;border-radius:12px;font-size:14px;color:var(--gris);font-weight:600}.topes button b{font-size:17px}.topes .on{background:var(--azul);color:#fff}
+.topes.vid{margin-top:-6px}.topes.vid button{display:flex;gap:7px;align-items:center;justify-content:center;font-size:13.5px}.topes.vid .on{background:#ffb021;color:#241600}
+.vs{display:flex;gap:3px;height:14px;border-radius:9px;overflow:hidden}.vs i{background:var(--verde);min-width:8px}.vs u{background:var(--rosa)}
+.vsn{display:flex;justify-content:space-between;margin:9px 0 14px;font-size:14px;color:var(--gris);font-weight:600}.vsn span{display:flex;gap:5px;align-items:center}.vsn b{color:#fff}.vsn svg{color:var(--verde);width:15px;height:15px;fill:currentColor}
+.pil{display:inline-flex;gap:9px;align-items:center;padding:10px 18px;border-radius:99px;font-weight:650;background:#70e3ff1f;color:var(--cian)}.pil.ok{background:#3df5a61f;color:var(--verde)}
+.hoyo{position:fixed;inset:0;z-index:45;display:none;overflow:hidden;background:radial-gradient(120% 70% at 50% 78%,#2a1150 0,#0a0a24 45%,#03050d 100%);opacity:0;transition:opacity .35s}
+.hoyo.on{display:block}.hoyo.ve{opacity:1}
+.hoyo canvas{position:absolute;inset:0;width:100%;height:100%}
+.escena{position:absolute;inset:0;perspective:900px;perspective-origin:50% 38%;transform-style:preserve-3d}
+.cartas{position:absolute;left:50%;top:44%;transform-style:preserve-3d}
+.carta{position:absolute;width:104px;height:132px;margin:-66px 0 0 -52px;border-radius:12px;border:4px solid #fff;background:linear-gradient(135deg,#46bfff,#ad73ff);box-shadow:0 10px 22px #0009;will-change:transform,opacity;backface-visibility:visible}
+.carta canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px}
+.carta:after{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(120deg,#fff6 0,#fff0 38%,#0003 100%)}
+.portal{position:absolute;left:50%;top:80%;width:300px;height:300px;margin:-150px 0 0 -150px;transform:rotateX(72deg);transform-style:preserve-3d;transition:scale .5s cubic-bezier(.3,1.6,.4,1),opacity .4s}
+.portal i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff407f,#ad73ff,#1f9eff,#70e3ff,#ff407f 82%,#fff);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%,#000 92%,#0000 100%);mask:radial-gradient(closest-side,#0000 70%,#000 74%,#000 92%,#0000 100%);animation:gira 1.5s linear infinite}
+.portal i:nth-child(2){inset:34px;animation-duration:1.05s;animation-direction:reverse;transform:translateZ(-34px)}
+.portal i:nth-child(3){inset:66px;animation-duration:.72s}
+.portal b{position:absolute;inset:62px;border-radius:50%;background:radial-gradient(#000 38%,#1a0633 70%,#ff407f55 100%);box-shadow:0 0 70px 22px #ad73ff88}
+.marca{position:absolute;z-index:3;left:0;right:0;top:0;padding:calc(var(--arr) + 44px) 0 46px;text-align:center;transition:opacity .3s;background:linear-gradient(#03050d 72%,#03050d00)}
+.marca b{display:block;font-size:56px;line-height:1;text-shadow:0 0 34px #ad73ffaa}.marca span{display:block;margin-top:8px;color:#c9b8ff;font-size:16px;font-weight:650}
+.hbar{width:190px;height:6px;border-radius:9px;background:#ffffff1f;margin:14px auto 0;overflow:hidden}.hbar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff407f,#70e3ff)}
+.hfin{position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(.6);transition:.5s cubic-bezier(.3,1.5,.4,1);pointer-events:none;text-align:center;padding:30px}
+.hoyo.fin .hfin{opacity:1;transform:none}.hoyo.fin .marca{opacity:0}.hoyo.fin .portal{scale:0;opacity:0}
+.hfin .ok{width:110px;height:110px;border-radius:50%;background:var(--verde);color:var(--fondo);display:grid;place-items:center;font-size:52px;box-shadow:0 0 70px #3df5a6aa;margin-bottom:20px}.hfin .ok svg{stroke-width:3}
+.hfin b{font-size:58px;line-height:1}.hfin span{margin-top:10px;color:#c9d6f0;font-weight:650;font-size:16px}
+.ex{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;text-align:left}.ex+.ex{border-top:1px solid #ffffff12}.ex:active{opacity:.6}
+.ex .ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:17px;flex:none}.ex>span:nth-child(2){flex:1;font-weight:700;font-size:15.5px}.ex small{display:block;font-weight:500;color:var(--gris);font-size:13px;margin-top:1px}
+.ex b{padding:9px 14px;border-radius:99px;background:#1f9eff26;color:#6cc0ff;font-size:14px;white-space:nowrap}.ex.ya{opacity:.5}.ex.ya b{background:#3df5a626;color:var(--verde)}
+.todo{background:linear-gradient(160deg,#0d3a3a,#0c1c3a);border:2px solid var(--verde);border-radius:22px;padding:16px;margin-top:12px}.todo h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:17px}.todo h3 svg{color:var(--ambar)}.todo h3 span{flex:1}.todo h3 b{font-size:27px;color:var(--verde)}
+.tres{display:flex;gap:8px;margin-bottom:14px}.tres div{flex:1;text-align:center;background:#ffffff12;border-radius:16px;padding:11px 4px 9px}.tres svg{display:block;margin:0 auto 4px;font-size:19px}.tres b{display:block;color:#fff;font-size:20px;line-height:1.15}.tres span{font-size:12.5px;color:var(--gris);font-weight:600}
+.todo .borrar{background:var(--verde);color:#04241a;box-shadow:0 0 26px #3df5a655}
+.dep{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 100% 0,#1c5a8f 0,#0c1c3a 62%);border:2px solid var(--cian);border-radius:24px;padding:16px;margin-top:12px}
+.dep h3{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:18px}.dep h3 span{flex:1}.dep h3 b{font-size:26px;color:var(--verde)}.dep h3 svg{color:var(--cian)}
+.dp{display:flex;align-items:center;gap:12px;width:100%;padding:9px 0;text-align:left}.dp+.dp{border-top:1px solid #ffffff14}.dp .ico{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:17px;flex:none;transition:opacity .2s}
+.dp>span:nth-child(2){flex:1;font-weight:700;font-size:15.5px}.dp small{display:block;font-weight:500;color:var(--gris);font-size:12.5px;margin-top:1px}.dp>b{font-size:15px;white-space:nowrap}
+.dp i{width:28px;height:28px;border-radius:50%;border:2.5px solid #4a5f8a;display:grid;place-items:center;flex:none;font-size:14px;color:var(--fondo)}.dp i svg{opacity:0;stroke-width:3.2}.dp.on i{background:var(--verde);border-color:var(--verde)}.dp.on i svg{opacity:1}.dp:not(.on) .ico,.dp:not(.on)>b{opacity:.4}
+.dep .borrar{margin-top:12px;background:linear-gradient(90deg,#1f9eff,#3df5a6);color:#04142a;box-shadow:0 0 28px #3df5a655}
+.depv{position:fixed;inset:0;z-index:55;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--arr) + 20px) 26px calc(var(--aba) + 26px);background:radial-gradient(90% 60% at 50% 30%,#10396a,#040914 70%);text-align:center}.depv.on{display:flex}
+.aro{position:relative;width:190px;height:190px;display:grid;place-items:center;margin-bottom:22px}.aro svg.a{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.aro circle{fill:none;stroke-width:9;stroke:#ffffff14}.aro circle+circle{stroke:var(--verde);stroke-linecap:round;transition:stroke-dashoffset .6s;filter:drop-shadow(0 0 8px #3df5a6aa)}
+.aro b{font-size:34px;line-height:1;white-space:nowrap}.aro .gr{font-size:64px;color:var(--cian);animation:late 1.4s infinite ease-in-out}@keyframes late{50%{transform:scale(1.12);opacity:.7}}
+.depv h2{font:700 25px ui-rounded,-apple-system,system-ui;margin:0 0 6px}.depv>p{margin:0 0 20px;color:var(--gris);min-height:20px}.dl{width:100%;max-width:340px;background:#ffffff0d;border-radius:20px;padding:6px 16px;margin-bottom:22px}
+.dl div{display:flex;align-items:center;gap:12px;padding:11px 0;text-align:left;font-weight:650;color:var(--gris)}.dl div+div{border-top:1px solid #ffffff12}.dl span{flex:1}.dl small{display:block;font-weight:500;font-size:12px;color:var(--ambar)}.dl .ya{color:#fff}.dl .ya>svg:last-child{color:var(--verde)}.dl .no>svg:last-child{color:var(--ambar)}.dl .va{color:#fff}.dl em{width:17px;height:17px;border-radius:50%;border:2.5px solid #5c6f94;border-top-color:var(--cian);animation:gira .8s linear infinite}
+.siempre{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--placa)}
+.siempre span{flex:1;font-weight:700;font-size:15.5px}.siempre small{display:block;font-weight:500;color:var(--gris);font-size:13px;margin-top:2px}.siempre svg.i{color:var(--ambar);font-size:20px}
+.siempre u{width:52px;height:32px;border-radius:99px;background:#33456b;position:relative;transition:background .25s;flex:none}.siempre u:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.2,.85,.2,1)}
+.siempre.on u{background:var(--rosa)}.siempre.on u:after{transform:translateX(20px)}
+.zoom{display:flex;gap:2px;height:34px;border-radius:12px;overflow:hidden;background:var(--placa2);margin-bottom:8px}
+.zoom u,.disco .sub u{display:block;height:100%;min-width:2px;flex:0 1 0;transition:opacity .25s}
+.disco .sub{display:flex;gap:1px;height:100%}
+.tr .pt{width:11px;height:11px;border-radius:4px;flex:none}
+.fila .mas{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
+.fila .mas button{display:flex;align-items:center;gap:6px;padding:10px 15px;border-radius:99px;font-size:14px;font-weight:700;background:#ffffff12}
+.fila .mas button.bo{background:#ff407f2b;color:#ff7da6}
+.fila .mas p{margin:0;color:var(--gris);font-size:13px;flex:1 1 100%}
+.prog{width:78%;text-align:center;color:var(--gris);font-size:13px;font-weight:600}
+.prog i{display:block;height:6px;border-radius:9px;background:var(--placa2);overflow:hidden;margin-bottom:8px}
+.prog i b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--azul),var(--cian));transition:width .25s}
+.prog.va i b{width:35%;animation:va 1.1s infinite ease-in-out}
+@keyframes va{from{transform:translateX(-110%)}to{transform:translateX(300%)}}
+.aviso{width:100%;display:flex;gap:10px;align-items:center;padding:14px;border-radius:16px;background:#ffb0211f;color:var(--ambar);font-weight:650;margin-bottom:16px}
+.aviso span{flex:1}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.filtros button{display:flex;gap:6px;align-items:center;padding:9px 14px;border-radius:99px;font-size:13.5px;font-weight:650}
+.g{background:var(--placa);border-radius:22px;margin-bottom:12px;padding:10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;border:3px solid transparent}
+.g::-webkit-scrollbar{display:none}
+.g.todas{border-color:var(--ambar)}
+.g .f{width:132px;height:166px;border-radius:14px;flex:none}
+.r{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 -12px}
+.r .f{aspect-ratio:1;border-radius:4px}.r.alta .f{aspect-ratio:.62}
+.f{position:relative;overflow:hidden;background:#ffffff0d}
+.f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}
+.f img.ya{opacity:1}
+.f:after{content:"";position:absolute;inset:0;border-radius:inherit;border:2.5px solid transparent;pointer-events:none}
+.f.mejor:after{border-color:var(--verde)}
+.f.si:after{border-color:var(--rosa);background:#ff407f5c}
+.f .m{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 5px #0008;display:grid;place-items:center;z-index:1}
+.f .m svg{display:none;width:14px;height:14px;stroke-width:2.6}
+.f.si .m{background:var(--rosa);border-color:var(--rosa)}.f.si .m svg{display:block}
+.f .s{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--fondo);z-index:1}
+.f .s svg{width:14px;height:14px;fill:currentColor}
+.f .k{position:absolute;left:5px;bottom:5px;font-size:11px;font-weight:700;padding:3px 7px;border-radius:99px;background:#000a;z-index:1}
+.f .z{position:absolute;right:0;bottom:0;width:40px;height:40px;display:grid;place-items:center;z-index:2}
+.f .z span{width:28px;height:28px;border-radius:50%;background:#000a;display:grid;place-items:center}
+.f .z svg{width:13px;height:13px;stroke-width:2.6}
+.pie{position:fixed;z-index:15;left:0;right:0;bottom:0;padding:34px 16px calc(var(--aba) + 12px);background:linear-gradient(#04091400,#040914 52%);transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.pie.on{transform:none}
+.borrar{width:100%;display:flex;align-items:center;gap:10px;padding:18px 22px;border-radius:99px;background:var(--rosa);font-size:17px;font-weight:700;box-shadow:0 6px 22px #ff407f73}
+.borrar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.borrar:disabled{opacity:.5}
+.visor{position:fixed;inset:0;z-index:40;background:#000;display:none;flex-direction:column}
+.visor.on{display:flex}
+.visor .img{flex:1;min-height:0;display:grid;place-items:center;padding-top:var(--arr)}
+.visor img{max-width:100%;max-height:100%;object-fit:contain}
+.visor .b{display:flex;align-items:center;justify-content:space-between;padding:14px 26px calc(var(--aba) + 14px)}
+.visor .b button{width:58px;height:58px;border-radius:50%;background:#ffffff29;display:grid;place-items:center;font-size:20px}
+.visor .b .si{background:var(--rosa)}
+.visor .b div{text-align:center;font-weight:650}.visor .b small{display:block;color:var(--gris);font-weight:500}
+.velo{position:fixed;inset:0;z-index:50;background:#0009;opacity:0;pointer-events:none;transition:opacity .25s}
+.velo.on{opacity:1;pointer-events:auto}
+.hoja{position:fixed;z-index:51;left:0;right:0;bottom:0;background:var(--placa);border-radius:30px 30px 0 0;padding:26px 22px calc(var(--aba) + 20px);text-align:center;transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.85,.2,1)}
+.hoja.on{transform:none}
+.hoja .ok{width:64px;height:64px;border-radius:50%;background:var(--verde);color:var(--fondo);display:grid;place-items:center;margin:0 auto 10px;font-size:28px;box-shadow:0 0 28px #3df5a688}
+.hoja .ok svg{stroke-width:3}
+.hoja b.num{font-size:42px;display:block}
+.hoja p{color:var(--gris);margin:6px 0 16px}
+.pasos{display:flex;align-items:center;gap:8px;margin-bottom:20px;color:var(--gris)}
+.pasos div{flex:1;background:#ffffff0f;border-radius:14px;padding:12px 4px;font-size:12px;font-weight:650;color:#fff}
+.pasos div svg{margin:0 auto 6px;font-size:20px;color:var(--cian)}
+.azul{width:100%;padding:17px;border-radius:99px;background:var(--azul);font-weight:700;font-size:17px;display:flex;gap:9px;justify-content:center;align-items:center}
+.permiso{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 36%,#0d2a55,#040914 62%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center}
+.permiso.on{display:flex}
+.logo{position:relative;width:190px;height:180px;margin-bottom:24px}
+.logo i,.logo b{position:absolute;width:128px;height:128px;border-radius:28px}
+.logo i{right:6px;top:0;border:4px dashed #70e3ff99}
+.logo b{left:10px;bottom:0;background:linear-gradient(135deg,#46bfff,#0a6bf5);box-shadow:0 0 44px #1f9effaa;display:grid;place-items:center}
+.logo svg{width:74px;height:74px;fill:#fff;stroke:none}
+.permiso h2{font:700 34px ui-rounded,-apple-system,system-ui;margin:0 0 8px}
+.permiso p{color:var(--gris);margin:0 0 40px;white-space:pre-line}
+.permiso .azul{position:absolute;left:28px;right:28px;bottom:calc(var(--aba) + 28px);width:auto}
+</style>
+</head>
+<body>
+<header class="barra"><button id="atras" aria-label="Atrás" hidden></button><span id="hueco" style="width:42px"></span><h1 id="titulo">Mi espacio</h1><button id="otra" aria-label="Buscar otra vez"></button></header>
+
+<main id="inicio" class="v on">
+  <div class="cab" id="cab"><b class="num" id="libre">—</b><span id="total"></span></div>
+  <div class="disco" id="disco"></div>
+  <div class="leyenda" id="leyenda"></div>
+  <div id="dep"></div>
+  <div id="todo"></div>
+  <div id="falta"></div>
+  <div id="siempre"></div>
+  <div id="fuerte"></div>
+  <div id="parte"></div>
+  <div id="apps"></div>
+  <div id="extra"></div>
+  <div class="estado" id="estado"></div>
+  <div id="algunas"></div>
+  <div id="recupera"></div>
+</main>
+
+<main id="detalle" class="v"><div class="filtros" id="filtros"></div><div id="lista"></div><div id="fin" style="height:2px"></div></main>
+
+<div class="pie" id="pie"><button class="borrar" id="borrar"></button></div>
+<div class="visor" id="visor"><div class="img"><img id="vimg" alt=""></div><div class="b"><button id="vx" aria-label="Cerrar"></button><div id="vt"></div><button id="vb"></button></div></div>
+<div class="chapa num" id="chapa" role="status"></div>
+<div class="hoyo" id="hoyo" aria-hidden="true"><canvas id="chispas"></canvas><div class="escena" id="escena"><div class="portal" id="portal"><i></i><i></i><i></i><b></b></div><div class="cartas" id="cartas"></div></div>
+  <div class="marca"><b class="num" id="hgb"></b><span id="hn"></span><div class="hbar"><i id="hbar"></i></div></div><div class="hfin" id="hfin"></div></div>
+<div class="depv" id="depv" role="status"></div>
+<div class="velo" id="velo"></div>
+<div class="hoja" id="hoja"></div>
+<div class="permiso" id="permiso"></div>
+
+<script>
+'use strict';
+/* ====== Lo que se cambia más seguido ====== */
+const BUSQUEDA = { bits: 20, media: 2, maxima: 14, maximaCaptura: 8, segundos: 60, parecido: 0.8 };
+const VIDEO_PESADO = 25e6;
+const APPS = ['whatsapp', 'telegram', 'instagram', 'facebook', 'messenger', 'tiktok', 'twitter', 'snapchat', 'pinterest', 'reddit'];
+const CLASES = [
+  { id: 'repetidas', nombre: 'Repetidas', icono: 'copias', color: '#ff407f', grupos: d => d.repetidas, solas: true },
+  { id: 'parecidas', nombre: 'Parecidas', icono: 'capas', color: '#ad73ff', grupos: d => d.parecidas },
+  { id: 'capturas', nombre: 'Capturas', icono: 'cel', color: '#70e3ff', alta: true, fotos: f => !f.video && f.marcas & 4 },
+  { id: 'videos', nombre: 'Tus videos', icono: 'video', color: '#ffb021', peso: true, fotos: f => f.video && !grabacion(f) },
+  { id: 'grabaciones', nombre: 'Grabaciones', icono: 'rec', color: '#ff407f', peso: true, fotos: f => f.video && grabacion(f) },
+  { id: 'apps', nombre: 'WhatsApp y más', icono: 'chat', color: '#3df5a6', fotos: f => f.deApp && !f.fav },
+  { id: 'borrosas', nombre: 'Borrosas', icono: 'gota', color: '#8fa3c4', fotos: f => !f.video && !f.fav && !(f.marcas & 4) && f.nitidez >= 0 && (f.nitidez < 5 || (f.media < 14 && f.claro < 40)) }
+];
+const pesado = f => f.bytes >= (E.prueba ? 5e4 : VIDEO_PESADO);
+const grabacion = f => /^(RPReplay|ScreenRecording)/.test(f.nombre);
+
+/* ====== Íconos ====== */
+const I = {
+  atras: '<path d="M15 5l-7 7 7 7"/>', otra: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/>', basura: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+  copias: '<rect x="3" y="8" width="13" height="13" rx="3"/><path d="M8 8V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-2"/>', capas: '<path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/>',
+  cel: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/>', video: '<rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 11l6-4v10l-6-4z"/>', rec: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>',
+  chat: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.8z"/>', gota: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/><path d="M12 7v13" /><path d="M12 10h4M12 14h6M12 18h4"/>',
+  brillo: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16v5M16.5 18.5h5"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  estrella: '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>', corazon: '<path d="M12 20s-8-5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z"/>', reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  grande: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', foto: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>', ojo: '<path d="M3 3l18 18M10 6.2A9.6 9.6 0 0 1 12 6c6 0 9.500 6 9.500 6a15 15 0 0 1-3 3.500M6.500 8A14 14 0 0 0 2.500 12s3.500 6 9.500 6c1.300 0 2.500-.3 3.500-.7"/>',
+  nube: '<path d="M7 18.5a4.500 4.500 0 0 1-.6-8.960 6 6 0 0 1 11.500 1.200A4 4 0 0 1 17.500 18.500z"/>', mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9s.5-6 3.500-9z"/>',
+  rayo: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+  candado: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', ver: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
+  apps: '<rect x="3" y="3" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="3" width="7.500" height="7.500" rx="2"/><rect x="3" y="13.500" width="7.500" height="7.500" rx="2"/><rect x="13.500" y="13.500" width="7.500" height="7.500" rx="2"/>', chip: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', pc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>', der: '<path d="M9 5l7 7-7 7"/>', abrir: '<path d="M14 4h6v6M20 4L11 13M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
+};
+I.chico = '<path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/>';
+const ic = n => `<svg class="i" viewBox="0 0 24 24">${I[n]}</svg>`;
+
+/* ====== Hablar con el iPhone ====== */
+const $ = q => document.getElementById(q);
+const pide = (q, d) => window.webkit.messageHandlers.e.postMessage(Object.assign({ q }, d || {}));
+const vibra = t => { pide('vibrar', { t }).catch(() => 0); };
+const url = (f, l) => 'espacio://foto/' + encodeURIComponent(f.id) + '?l=' + l;
+
+let E = {}, D = null, F = [], C = {}, M = {}, donde = null, buscando = false, borrando = false;
+
+const tam = b => { const g = b / 1e9, m = b / 1e6; return g >= 100 ? g.toFixed(0) + ' GB' : g >= 1 ? g.toFixed(1) + ' GB' : m >= 10 ? m.toFixed(0) + ' MB' : m >= .1 ? m.toFixed(1) + ' MB' : Math.max(0, Math.round(b / 1e3)) + ' KB'; };
+const pesa = l => { let s = 0; for (const i of l) s += F[i].bytes; return s; };
+const sobran = c => c.grupos ? C[c.id].flatMap(g => g.slice(1)) : (C[c.id][0] || []);
+const clase = id => CLASES.find(c => c.id === id);
+/* lo que se borra de un jalón: nunca tus favoritas, y de cada grupo parecido siempre se queda la mejor */
+const borrables = c => sobran(c).filter(i => !F[i].fav);
+
+/* ====== Buscar y repartir ====== */
+async function buscar(forzar) {
+  if (buscando) return;
+  buscando = true; $('otra').disabled = true; avance(0, 0);
+  let j = null;
+  try { j = await pide('buscar', { cfg: BUSQUEDA, forzar: !!forzar }); } catch (e) {}
+  buscando = false; $('otra').disabled = false;
+  const nuevo = j && j !== 'null' ? JSON.parse(j) : null;
+  if (nuevo) repartir(nuevo);
+  E = await pide('estado'); await leePC(); pidePC(forzar); pintar(); if (SIEMPRE && PEND.length && !hoyo.vivo) purga().then(q => { if (q === 'ya') { pide('estado').then(e => { E = e; pintar(); }); chapa(ic('ok') + 'Papelera vacía'); } });
+}
+function repartir(d) {
+  const antes = new Map(), habia = !!D;
+  if (habia) for (const c of CLASES) { antes.set(c.id, new Set([...M[c.id]].map(i => F[i].id))); antes.set(c.id + '*', new Set(C[c.id].flat().map(i => F[i].id))); }
+  D = d;
+  F = d.fotos.map(a => ({ id: a[0], video: !!a[1], marcas: a[2], bytes: a[3], w: a[4], h: a[5], t: a[6], dur: a[7], fav: !!a[8], ed: !!a[9], nitidez: a[10], media: a[11], claro: a[12], contraste: a[13], nombre: a[14] }));
+  for (const [t, l] of d.albumes) { const n = t.toLowerCase(); if (n === 'x' || APPS.some(a => n.includes(a))) for (const i of l) F[i].deApp = true; }
+  for (const c of CLASES) {
+    if (c.grupos) C[c.id] = c.grupos(d).map(g => g.slice());
+    else { const l = []; F.forEach((f, i) => { if (c.fotos(f)) l.push(i); }); if (c.peso) l.sort((a, b) => F[b].bytes - F[a].bytes); C[c.id] = l.length ? [l] : []; }
+    /* las repetidas salen ya marcadas; en lo demás decides tú, y lo que ya habías elegido se respeta */
+    const m = M[c.id] = new Set(), v = antes.get(c.id), ya = antes.get(c.id + '*');
+    for (const g of C[c.id]) g.forEach((i, k) => { if (v && v.has(F[i].id)) m.add(i); else if (c.solas && k && !F[i].fav && !(ya && ya.has(F[i].id))) m.add(i); });
+  }
+}
+function quitar(ids) {
+  for (const i of ids) F[i].ido = true;
+  for (const c of CLASES) {
+    C[c.id] = C[c.id].map(g => g.filter(i => !ids.has(i))).filter(g => g.length > (c.grupos ? 1 : 0));
+    const q = new Set(C[c.id].flat()); M[c.id] = new Set([...M[c.id]].filter(i => q.has(i)));
+  }
+}
+
+/* ====== Barra de todo el iPhone ====== */
+const PARTES = [
+  { id: 'foto', nombre: 'Fotos', icono: 'foto', color: '#1f9eff' },
+  { id: 'video', nombre: 'Videos', icono: 'video', color: '#ffb021' },
+  { id: 'apps', nombre: 'Apps', icono: 'apps', color: '#ad73ff' },
+  { id: 'elim', nombre: 'Eliminado', icono: 'basura', color: '#ff407f' },
+  { id: 'otros', nombre: 'Sistema', icono: 'chip', color: '#5f73a0' },
+  { id: 'gana', nombre: 'Recuperas', icono: 'brillo', color: '#3df5a6' },
+  { id: 'libre', nombre: 'Libre', icono: 'ok', color: '#22365c' }
+];
+let PC = null, SEL = new Set(), SELA = new Set(), parte = null, todasApps = false, ELIM = [], vacio = 0, elimBase = null, pidio = 0;
+const esc = t => String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+const ahora = () => Date.now() / 1e3;
+const suma = f => { let t = 0; for (const x of F) if (!x.ido && f(x)) t += x.bytes; return t; };
+/* si parte de tus fotos vive en iCloud, en el iPhone ocupan menos de lo que pesan */
+const escala = () => { if (!PC || !PC.dcim || !D) return 1; const t = suma(() => true); return t > PC.dcim * 1.05 ? PC.dcim / t : 1; };
+/* lo que ya borraste sigue ocupando hasta vaciar "Eliminado". La PC ve los archivos que siguen ahí aunque Fotos ya no los enseñe */
+function eliminado() {
+  const l = ELIM.filter(x => x.t > vacio && ahora() - x.t < 30 * 86400), b = l.reduce((t, x) => t + x.b, 0);
+  if (PC && PC.dcim && D && PC.t > vacio) { const d = PC.dcim - suma(() => true); if (d > 3e8 && d > PC.dcim * .03) return d; if (d > -PC.dcim * .02) return 0; }
+  return b;
+}
+function guardaElim() { pide('guardar', { k: 'elim', v: JSON.stringify({ l: ELIM, vacio, base: elimBase }) }).catch(() => 0); }
+function vaciado() { vacio = ahora(); elimBase = null; ELIM = []; SEL.delete('elim'); guardaElim(); }
+function partes() {
+  const cap = [64, 128, 256, 512, 1000, 2000].map(x => x * 1e9).find(x => x >= E.total) || E.total || 1, k = escala();
+  const p = { cap, foto: 0, video: 0, apps: 0, elim: 0, gana: 0, libre: E.libre || 0, k };
+  if (D) { p.foto = suma(f => !f.video) * k; p.video = suma(f => f.video) * k; p.elim = eliminado(); }
+  if (PC) p.apps = PC.apps.reduce((t, a) => t + a[1] + a[2], 0);
+  const us = cap - p.libre, cab = p.foto + p.video + p.elim + p.apps;
+  if (cab > us) for (const q of ['foto', 'video', 'elim', 'apps']) p[q] *= us / cab;
+  p.otros = Math.max(0, us - p.foto - p.video - p.elim - p.apps);
+  /* lo que tienes elegido se pasa al lado libre */
+  const ids = new Set(); for (const c of CLASES) if (SEL.has(c.id)) for (const i of borrables(c)) ids.add(i);
+  const q = { foto: 0, video: 0, elim: SEL.has('elim') ? p.elim : 0, apps: 0 };
+  for (const i of ids) q[F[i].video ? 'video' : 'foto'] += F[i].bytes * k;
+  if (PC) PC.apps.forEach((a, i) => { if (SELA.has(a[0])) q.apps += a[1] + a[2]; });
+  for (const x in q) { p[x + '0'] = p[x]; p[x] = Math.max(0, p[x] - q[x]); p.gana += q[x]; }
+  return p;
+}
+const COLAPP = ['#c77dff', '#ff8fab', '#4cc9f0', '#f9c74f', '#7bd389', '#f98948', '#8da9ff', '#2ec4b6', '#e5989b', '#d4e157'], RESTO = '#6b5a94';
+const colorApp = i => COLAPP[i] || RESTO;
+function tiritas() {      /* las 10 más pesadas y luego todas las demás juntas */
+  const l = PC.apps, t = l.slice(10).reduce((q, a) => q + a[1] + a[2], 0);
+  return l.slice(0, 10).map((a, i) => `<u style="flex-grow:${Math.round((a[1] + a[2]) / 1e5)};background:${colorApp(i)};opacity:${SELA.has(a[0]) ? .18 : 1}"></u>`).join('') + (t ? `<u style="flex-grow:${Math.round(t / 1e5)};background:${RESTO}"></u>` : '');
+}
+let visto = null, cuenta = 0;
+function numero(v) {
+  const e = $('libre'), de = visto === null ? v : visto; visto = v; cancelAnimationFrame(cuenta);
+  if (Math.abs(de - v) < 1e6) { e.textContent = tam(v); return; }
+  const t0 = performance.now(); const f = t => { const x = Math.min(1, (t - t0) / 600), y = 1 - Math.pow(1 - x, 3); e.textContent = tam(de + (v - de) * y); if (x < 1) cuenta = requestAnimationFrame(f); }; cuenta = requestAnimationFrame(f);
+}
+const arriba = () => { if (!donde && !viendoQuedan && visto !== null) $('titulo').textContent = scrollY > 40 ? tam(visto) + ' libres' : 'Mi espacio'; };
+addEventListener('scroll', arriba, { passive: true });
+function pintaBarra() {
+  const p = partes(), d = $('disco'), l = $('leyenda');
+  if (!d.firstChild) for (const x of PARTES) {
+    for (const [donde_, h] of [[d, ''], [l, `<i style="background:${x.color}"></i><span>${x.nombre}</span><b class="num"></b>`]]) {
+      const b = document.createElement('button'); b.dataset.p = x.id; b.innerHTML = h; b.setAttribute('aria-label', x.nombre);
+      if (donde_ === d) { b.setAttribute('aria-hidden', 'true'); if (x.id === 'gana') b.className = 'gana'; else b.style.background = x.color; }
+      b.onclick = () => { if (x.id === 'gana') return; if (x.id === 'apps' || x.id === 'elim') { vibra(); $(x.id === 'apps' ? 'apps' : 'falta').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } parte = parte === x.id ? null : x.id; vibra(); pintaBarra(); pintaParte(); }; donde_.append(b);
+    }
+  }
+  numero(p.libre + p.gana); $('cab').classList.toggle('gana', p.gana > 0); arriba();
+  $('total').textContent = (p.gana ? 'tendrías libres de ' : 'libres de ') + tam(p.cap).replace('.0', '');
+  d.classList.toggle('elige', !!parte);
+  for (const b of d.children) { const v = p[b.dataset.p]; b.style.flexGrow = Math.max(0, v / p.cap * 1000); b.classList.toggle('hay', v > p.cap * .001); b.classList.toggle('on', b.dataset.p === parte); }
+  if (PC) { const b = d.querySelector('[data-p=apps]'); b.style.background = 'none'; b.innerHTML = `<span class="sub">${tiritas()}</span>`; }
+  for (const b of l.children) {
+    const id = b.dataset.p, v = p[id], x = PARTES.find(q => q.id === id);
+    b.hidden = !(v > 0) || (id === 'elim' && v < 1e7) || id === 'libre' || id === 'gana'; b.querySelector('b').textContent = tam(v);
+    b.style.borderColor = id === parte ? x.color : 'transparent';
+    if (id === 'otros') b.style.gridColumn = PC || !D ? '' : '1 / -1';
+    if (id === 'otros') b.querySelector('span').textContent = !D ? 'Ocupado' : PC ? 'Sistema' : 'Apps y sistema';
+  }
+}
+const tramo = (n, v, max, col, extra, dos) => `<div><span>${esc(n)}</span>${extra ? `<em>${extra}</em>` : ''}<b class="num">${tam(v)}</b></div><i><u style="width:${v / max * 100}%;background:${col}">${dos ? `<u style="float:right;width:${dos / v * 100}%;background:#fff5"></u>` : ''}</u></i>`;
+const hace = t => { const m = Math.max(0, (ahora() - t) / 60); return m < 2 ? 'ahorita' : m < 60 ? 'hace ' + Math.round(m) + ' min' : m < 2880 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' días'; };
+function pintaParte() {
+  const e = $('parte'), x = PARTES.find(q => q.id === parte); if (!x || !D) { e.innerHTML = ''; return; }
+  const p = partes(), v = p[parte + '0'] === undefined ? p[parte] : p[parte + '0'];
+  let h = `<h3><svg class="i" style="color:${x.id === 'libre' ? 'var(--verde)' : x.color}" viewBox="0 0 24 24">${I[x.icono]}</svg><span>${parte === 'otros' && !PC ? 'Apps y sistema' : x.nombre}</span><b class="num">${tam(v)}</b></h3>`;
+  if (parte === 'foto' || parte === 'video') {
+    const V = parte === 'video', g = [['Capturas', f => !V && f.marcas & 4], ['Grabaciones', f => V && grabacion(f)], ['De WhatsApp y redes', f => f.deApp], ['De la cámara y otras', () => true]], t = g.map(() => [0, 0]);
+    for (const f of F) if (!f.ido && f.video === V) { const i = g.findIndex(y => y[1](f)); t[i][0] += f.bytes * p.k; t[i][1]++; }
+    const max = Math.max(1, ...t.map(y => y[0])); h += g.map((y, i) => t[i][1] ? `<div class="tr">${tramo(y[0], t[i][0], max, x.color, t[i][1].toLocaleString('es-MX'))}</div>` : '').join('');
+    if (p.k < .95) h += '<p>Parte vive en iCloud: aquí ves lo que ocupa en el iPhone.</p>';
+  } else if (parte === 'otros') {
+    if (PC) h += '<p style="margin:0">iOS y los datos del sistema: los maneja el iPhone y no se borran desde aquí. También cuentan aquí los chats de WhatsApp, que iOS no me deja medir.</p>';
+    else h += '<p style="margin:0">Lo maneja el iPhone, no se borra desde aquí.</p>';
+  } else if (parte === 'libre') h += '<p style="margin:0">Elige abajo qué borrar y mira cómo crece.</p>';
+  e.innerHTML = `<div class="parte">${h}</div>`;
+}
+function pintaFalta() {
+  const b = D ? partes().elim0 : 0, e = $('falta'); if (b < (E.prueba ? 1e5 : 5e7)) { e.innerHTML = ''; return; }
+  e.innerHTML = `<div class="falta"><h3>${ic('basura')}<span>Te faltan por liberar</span><b class="num">${tam(b)}</b></h3><p>Ya las borraste, pero el iPhone las guarda 30 días en <b>Eliminado</b> y siguen ocupando.</p><div class="pasos"><div>${ic('foto')}Fotos</div>${ic('der')}<div>${ic('basura')}Eliminado</div>${ic('der')}<div>${ic('x')}Eliminar todo</div></div><button class="azul" id="ff" aria-label="Abrir Fotos">${ic('abrir')}Abrir Fotos</button><button class="mini" id="fv">${ic('ok')}Ya lo vacié</button></div>`;
+  $('ff').onclick = () => pide('abrir', { a: 'fotos' }); $('fv').onclick = () => { vaciado(); vibra('exito'); pintar(); };
+}
+function pintaApps() {
+  const e = $('apps'); if (!D) { e.innerHTML = ''; return; }
+  if (!PC) { e.innerHTML = `<div class="tip" style="margin:12px 0 0">${ic('pc')}<span>${solo() ? 'Falta medir tus apps.' : E.base >= 2 ? 'Tu PC está midiendo tus apps. Déjala prendida en el mismo Wi‑Fi.' : 'Para ver tus apps una por una, toca <b>UPDATE</b> en AltStore una vez.'}</span></div>${solo() ? `<button class="mini" id="mapps">${ic('apps')}Medir</button>` : ''}`; if ($('mapps')) $('mapps').onclick = midePC; return; }
+  const l = PC.apps, max = Math.max(1, l[0][1] + l[0][2]), t = l.reduce((q, a) => q + a[1] + a[2], 0), el = l.reduce((q, a) => q + (SELA.has(a[0]) ? a[1] + a[2] : 0), 0);
+  e.innerHTML = `<div class="parte" style="animation:none"><h3><svg class="i" style="color:#ad73ff" viewBox="0 0 24 24">${I.apps}</svg><span>${l.length} apps</span><b class="num">${el ? `<span style="color:var(--verde)">+${tam(el)}</span>` : tam(t)}</b></h3><div class="zoom">${tiritas()}</div>`
+    + l.slice(0, todasApps ? 999 : 6).map((a, i) => `<button class="tr${SELA.has(a[0]) ? ' on' : ''}" data-a="${i}" aria-label="${esc(a[0])}"><div><i class="pt" style="background:${colorApp(i)}"></i><span>${esc(a[0])}</span><b class="num">${tam(a[1] + a[2])}</b></div><i><u style="width:${(a[1] + a[2]) / max * 100}%;background:${SELA.has(a[0]) ? 'var(--verde)' : colorApp(i)}"></u></i></button>${quitando && quitando.n === a[0] ? `<div class="espera"><i></i>${quitando.solo ? 'Borrando…' : 'Tu PC la está borrando…'}</div>` : COLA.some(q => q[3] === a[3] && a[3]) ? `<div class="espera">${ic('reloj')}Sigue</div>` : SELA.has(a[0]) ? (a[3] ? '' : `<div class="espera">${ic('candado')}${a[3] === undefined ? 'Tu PC aún la está midiendo' : 'Protegida: es tuya o la necesitas'}</div>`) : ''}`).join('')
+    + (sirven().length ? `<button class="quitar" id="qa" style="margin-top:12px" aria-label="Borrar ${sirven().length} apps"${quitando ? ' disabled' : ''}>${ic('basura')}Borrar ${sirven().length === 1 ? esc(sirven()[0][0]) : sirven().length + ' apps'} · ${tam(sirven().reduce((q, a) => q + a[1] + a[2], 0))}</button>` : '')
+    + (l.length > 6 ? `<button class="mini" id="tapps" style="background:#ad73ff26;color:#c9a5ff">${todasApps ? 'Ver menos' : 'Ver las ' + l.length}</button>` : '') + `<p>Medido ${hace(PC.t)}. Las de chats pueden pesar más.</p>${solo() ? `<button class="mini" id="mapps">${ic('otra')}Medir otra vez</button>` : ''}</div>`; if ($('mapps')) $('mapps').onclick = midePC;
+  e.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { const n = PC.apps[+b.dataset.a][0]; SELA.has(n) ? SELA.delete(n) : SELA.add(n); vibra(); pintaBarra(); pintaApps(); pintaRecupera(); }; });
+  if ($('qa')) $('qa').onclick = () => confirmaApps(sirven());
+  if ($('tapps')) $('tapps').onclick = () => { todasApps = !todasApps; pintaApps(); };
+}
+/* Borrar una app: iOS no deja que otra app lo haga, pero tu PC sí. Siempre se confirma, una por una */
+let quitando = null;
+const avisoApp = n => /whats|wa business|telegram|signal/i.test(n) ? 'Se van tus chats si no tienes copia de seguridad.<br>' : /tiktok|instagram|facebook|youtube|spotify|netflix|twitter|snapchat|pinterest|capcut|disney/i.test(n) ? 'Tu cuenta sigue: la puedes volver a bajar limpia. Se pierden borradores y descargas.<br>' : '';
+let COLA = [], quitadas = 0;
+const sirven = () => PC ? PC.apps.filter(a => SELA.has(a[0]) && a[3]) : [];
+function confirmaApps(l) {
+  if (!l.length || quitando) return; const una = l.length === 1, t = l.reduce((q, a) => q + a[1] + a[2], 0), av = [...new Set(l.map(a => avisoApp(a[0])))].join('');
+  hoja(`<div class="ok" style="background:var(--rosa);box-shadow:0 0 28px #ff407f88;color:#fff">${ic('basura')}</div><b class="num" style="font-size:27px">¿Borrar ${una ? esc(l[0][0]) : l.length + ' apps'}?</b>${una ? '' : `<p style="color:#fff;font-weight:650;max-height:30vh;overflow:auto">${l.map(a => esc(a[0])).join(' · ')}</p>`}<p>${una ? 'Se va con todos sus datos' : 'Se van con todos sus datos'} (${tam(t)}).<br>${av}<b style="color:#ff9dbb">No se pueden recuperar.</b></p><button class="azul" id="qs" style="background:var(--rosa)" aria-label="Sí, borrar">${ic('basura')}Sí, borrar</button><button class="mini" id="qn">Mejor no</button>`);
+  $('qn').onclick = () => hoja(); $('qs').onclick = () => { hoja(); vibra('fuerte'); COLA = l.slice(); quitadas = 0; SELA.clear(); sigueApp(); };
+}
+async function sigueApp() {      /* una por una: la PC revisa el nombre de cada una antes de quitarla */
+  const a = COLA.shift(); if (!a) { if (quitadas) { vibra('exito'); chapa(`${ic('ok')}+${tam(quitadas)}`); quitadas = 0; } return pintar(); }
+  quitando = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t: Math.round(ahora()), bid: a[3], n: a[0], b: a[1] + a[2] }; latido();
+  const q = quitando; if (solo()) { q.solo = await conVPN(); q.t = Math.round(ahora()); }
+  const ok = await (q.solo ? pide('solo', { h: 'quitar', d: q }) : pide('apunta', { n: 'quitar.json', v: JSON.stringify(q) })).catch(() => false);
+  if (!ok) { quitando = null; COLA = []; chapa(ic('x') + 'No se pudo pedir'); } pintaBarra(); pintaApps(); pintaRecupera();
+}
+async function miraQuitado() {
+  if (!quitando) return; let d = null; try { d = JSON.parse(await pide('archivo', { n: 'quitado.json' }) || 'null'); } catch (e) {}
+  const q = quitando; if (!q) return;
+  if (d && d.id === q.id) {
+    quitando = null;
+    if (d.ok || d.e === 'ya no esta') { PC.apps = PC.apps.filter(a => a[3] !== q.bid); quitadas += q.b; E = await pide('estado'); } else { vibra('aviso'); hoja(`<p style="color:#fff;font-weight:650">No se borró ${esc(q.n)}</p><p>${esc(d.e)}</p><button class="azul" onclick="hoja()">OK</button>`); }
+    pintar(); sigueApp();
+  } else if (ahora() - q.t > 300) {      /* que no se cumpla después, cuando ya no la esperas */
+    quitando = null; COLA = []; pide('apunta', { n: 'quitar.json', v: 'null' }).catch(() => 0); hoja(`<p style="color:#fff;font-weight:650">${q.solo ? 'No contestó' : 'Tu PC no contestó'}</p><p>${quitadas ? 'Las que faltaban se quedaron.' : 'No se borró nada.'} ${q.solo ? 'Cierra Mi espacio y ábrela otra vez.' : 'Préndela y déjala en el mismo Wi‑Fi.'}</p><button class="azul" onclick="hoja()">OK</button>`); pintaApps();
+  }
+}
+/* ====== Sin PC: con su llave y WireGuard, tu iPhone hace lo mismo hablando consigo mismo. Contesta en los mismos archivos ====== */
+const solo = () => E.base >= 7 && !!(E.solo && E.solo.llave), dormir = ms => new Promise(r => setTimeout(r, ms));
+const conVPN = async () => { E = await pide('estado'); return !!(E.solo && E.solo.vpn); };
+let emp = null, vaEmp = null, vaVpn = null;
+/* mientras la hoja está abierta, ve si ya prendiste la conexión */
+function miraVPN(f) { clearInterval(vaVpn); const v0 = E.solo || {}; vaVpn = setInterval(async () => { if (!$('spc') || !$('hoja').classList.contains('on')) return clearInterval(vaVpn); if (document.hidden) return; await conVPN(); const v = E.solo || {}; if (v.vpn !== v0.vpn || v.puerta !== v0.puerta) { clearInterval(vaVpn); if (v.vpn) vibra('exito'); f(); } }, 900); }
+function faltaVPN() {
+  if (!(E.solo && E.solo.puerta)) { emp = null; return sinPC(); }
+  vibra('aviso'); hoja(`<div id="spc"><div class="ok" style="background:var(--ambar)">${ic('candado')}</div><p style="color:#fff;font-weight:700;font-size:19px">Prende MiEspacio en WireGuard</p><p>Así tu iPhone se limpia solo, sin PC.</p><button class="azul" id="vt">${ic('ajustes')}Abrir Ajustes</button><button class="mini" id="vo">Configurar otra vez</button></div>`);
+  $('vt').onclick = () => { vibra(); pide('abrir', { a: 'vpn' }).catch(() => 0); }; $('vo').onclick = () => { emp = null; sinPC(); }; miraVPN(() => hoja());
+}
+function sinPC() {      /* se hace una sola vez */
+  const f = (emp && emp.fase) || '', w = E.solo || {}, paso = (i, t, n, si) => `<div class="ya">${ic(si ? 'ok' : i)}<span${si ? ' style="color:var(--verde)"' : ''}>${t}${n && !si ? `<small style="color:var(--gris)">${n}</small>` : ''}</span></div>`; let h;
+  if (f === 'codigo') h = `<div class="ok" style="background:var(--cian)">${ic('candado')}</div><p style="color:#fff;font-weight:700;font-size:19px;margin-bottom:2px">Escribe este número en Ajustes</p><b class="num" id="spin" style="font-size:52px;letter-spacing:.12em">${esc(emp.codigo)}</b>`;
+  else if (f === 'abre' || f === 'busca') h = `<div class="ok" style="background:var(--cian)">${ic('ajustes')}</div><p style="color:#fff;font-weight:700;font-size:19px">En Ajustes, toca Mi espacio</p><div class="dl" style="margin:0 auto 18px">${paso('candado', 'Privacidad y seguridad')}${paso('ajustes', 'Modo de desarrollador')}${paso('cel', 'Mi espacio', 'Te va a llegar un número: escríbelo ahí')}</div><button class="azul" id="saj">${ic('abrir')}Abrir Ajustes</button><button class="mini" id="sno">Cancelar</button>`;
+  else if (f !== 'mal' && w.llave && w.vpn) h = `<div class="ok" style="background:var(--verde)">${ic('ok')}</div><p style="color:#fff;font-weight:700;font-size:21px">Ya no necesitas la PC</p><button class="azul" onclick="hoja();pintar()">Listo</button>`;
+  else h = `<div class="ok" style="background:var(--verde)">${ic('cel')}</div><p style="color:#fff;font-weight:700;font-size:21px">Limpiar sin PC</p>${f === 'mal' ? `<p style="color:var(--ambar)">${esc(emp.e || 'No se pudo')}</p>` : ''}<div class="dl" style="margin:0 auto 18px">${paso('abrir', 'WireGuard', 'Gratis en App Store', w.puerta || w.vpn)}${paso('candado', 'Conexión', 'Pásala a WireGuard y préndela', w.vpn)}${paso('cel', 'Emparejar', 'Una sola vez, con Wi‑Fi', w.llave)}</div>`
+    + (w.vpn ? `<button class="azul" id="sem">${ic('candado')}${f === 'mal' ? 'Otra vez' : 'Emparejar'}</button>` : `<button class="azul" id="spu">${ic('candado')}Pasar a WireGuard</button>${w.puerta ? `<button class="mini" id="svp">Ya la pasé: prenderla</button>` : `<button class="mini" id="sti">Bajar WireGuard</button>`}`) + `<button class="mini" onclick="hoja()">Después</button>`;
+  hoja(`<div id="spc">${h}</div>`);
+  if ($('sti')) $('sti').onclick = () => { vibra(); pide('abrir', { a: 'vpntienda' }).catch(() => 0); };
+  if ($('svp')) $('svp').onclick = () => { vibra(); pide('abrir', { a: 'vpn' }).catch(() => 0); };
+  if ($('spu')) $('spu').onclick = () => { vibra('fuerte'); pide('solo', { h: 'puerta' }).catch(() => 0); };
+  if ($('sem')) $('sem').onclick = async () => { vibra('fuerte'); emp = await pide('solo', { h: 'empareja' }).catch(() => ({ fase: 'mal' })); sinPC(); miraEmp(); };
+  if ($('saj')) $('saj').onclick = () => { vibra(); pide('abrir', { a: 'desarrollador' }).catch(() => 0); };
+  if ($('sno')) $('sno').onclick = () => { pide('solo', { h: 'cancela' }).catch(() => 0); emp = null; hoja(); };
+  if ((!f || f === 'listo') && !w.vpn) miraVPN(sinPC);
+}
+function miraEmp() {
+  clearInterval(vaEmp); vaEmp = setInterval(async () => {
+    const d = await pide('solo', { h: 'emparejando' }).catch(() => null); if (!d || !emp) return; const otro = d.fase !== emp.fase || d.codigo !== emp.codigo; emp = d;
+    if (d.fase === 'listo' || d.fase === 'mal' || !d.fase) clearInterval(vaEmp); if (d.fase === 'listo') { vibra('exito'); E = await pide('estado'); }
+    if (otro && $('hoja').classList.contains('on')) sinPC();
+  }, 700);
+}
+
+/* le avisa a la PC que tienes la app abierta, para que conteste rápido */
+const latido = () => { if (E.base >= 2 && !document.hidden) pide('apunta', { n: 'vivo.txt', v: String(Math.round(ahora())) }).catch(() => 0); };
+setInterval(latido, 25000); setInterval(() => { if (!document.hidden) miraQuitado(); }, 2500);
+
+/* ====== Optimizar todo: quita lo que sobra y vuelve a guardar más ligero lo que se queda, con un solo permiso ====== */
+const LIGERO = { lado: 3000, calidad: .55, mbps: 3, ahorro: .75 };
+let CHICAS = new Set();      /* las que ya se hicieron ligeras, o que no valía la pena */
+const guardaChicas = () => pide('apunta', { n: 'chicas.json', v: JSON.stringify([...CHICAS]) }).catch(() => 0);
+function ligera(f) {      /* cuánto pesaría, más o menos; 0 si no conviene tocarla */
+  if (f.ido || f.fav || CHICAS.has(f.id) || /\.gif$/i.test(f.nombre) || (!f.video && f.marcas & 1)) return 0;
+  const l = Math.max(f.w, f.h, 1), k = Math.min(1, (f.video ? 1920 : LIGERO.lado) / l), px = f.w * f.h * k * k, b = f.video ? f.dur * Math.max(8e5, px / 2073600 * LIGERO.mbps * 1e6) / 8 + f.dur * 12e3 : px * .11;
+  return b > 0 && b < f.bytes * .7 && f.bytes - b > 1.5e5 ? b : 0;
+}
+function plan() {
+  const n = F.reduce((t, f) => t + !f.ido, 0); let quita = [];
+  if (n > 300) { if (!quedan) quedan = eligeQuedan(); quita = seVan(); }
+  if (!quita.length) { const s = new Set(); for (const id of ['repetidas', 'parecidas', 'borrosas', 'grabaciones']) for (const i of borrables(clase(id))) s.add(i); quita = [...s]; }
+  const van = new Set(quita), chica = []; let ahorro = 0;
+  if (E.base >= 5) F.forEach((f, i) => { if (van.has(i)) return; const b = ligera(f); if (b) { chica.push(i); ahorro += f.bytes - b; } });
+  const k = escala(); return { quita, chica, bq: pesa(quita) * k, bc: ahorro * k };
+}
+function pintaTodo() {
+  const e = $('todo'); if (!D || donde) { if (!D) e.innerHTML = ''; return; }
+  const p = plan(), b = p.bq + p.bc, i = c => c.toLocaleString('es-MX');
+  if (puedeDepurar() || (!p.quita.length && !p.chica.length)) { e.innerHTML = ''; return; }
+  e.innerHTML = `<div class="todo"><h3>${ic('rayo')}<span>Optimizar todo</span><b class="num">+${tam(b)}</b></h3><div class="tres">${p.quita.length ? `<div style="color:#ff7da6">${ic('basura')}<b class="num">${i(p.quita.length)}</b><span>se van</span></div>` : ''}${p.chica.length ? `<div style="color:var(--cian)">${ic('chico')}<b class="num">${i(p.chica.length)}</b><span>más ligeras</span></div>` : ''}<div style="color:var(--verde)">${ic('estrella')}<b class="num">${i(F.reduce((t, f) => t + !f.ido, 0) - p.quita.length)}</b><span>se quedan</span></div></div><button class="borrar" id="to" aria-label="Optimizar todo"${borrando || buscando ? ' disabled' : ''}>${ic('rayo')}<span>Optimizar todo</span><span class="num" style="flex:none">${tam(b)}</span></button></div>`;
+  $('to').onclick = () => {
+    const q = plan(), nv = q.quita.filter(x => F[x].video).length; vibra();
+    hoja(`<div class="ok" style="background:var(--verde)">${ic('rayo')}</div><b class="num" style="font-size:34px">+${tam(q.bq + q.bc)}</b>${q.quita.length ? `<p style="color:#fff;font-weight:650;margin-bottom:4px">Se van ${i(q.quita.length)}${nv ? ` (${i(nv)} videos)` : ''}${SIEMPRE && puedeSiempre() ? ', para siempre' : ''}</p>` : ''}${q.chica.length ? `<p><b style="color:#fff">${i(q.chica.length)} se guardan más ligeras.</b> Bajan un poco de calidad y las Live quedan fijas. Tus favoritas no se tocan.</p>` : '<p>Tus favoritas no se tocan.</p>'}<button class="azul" id="ts" aria-label="Sí, optimizar">${ic('rayo')}Sí, optimizar</button><button class="mini" id="tn">Mejor no</button>`);
+    $('tn').onclick = () => hoja(); $('ts').onclick = () => { hoja(); optimiza(q); };
+  };
+}
+async function optimiza(q) {
+  if (borrando || buscando) return;
+  if (E.base < 5) return borra(q.quita, CLASES.map(c => c.id));
+  const k = escala(), todas = [...q.quita, ...q.chica], peso = new Map(todas.map(i => [F[i].id, F[i].bytes * k])), fijo = SIEMPRE && puedeSiempre() && !(dep && dep.elim);
+  borrando = true; pie(); vibra('fuerte'); hoyo.abre(todas); hoyo.gb = q.bq + q.bc; hoyo.pon(q.chica.length ? 'Haciendo más ligeras' : 'Confirma para borrar');
+  let r; try { r = await pide('optimizar', { ids: q.chica.map(i => F[i].id), quita: q.quita.map(i => F[i].id), cfg: E.prueba ? { ...LIGERO, ahorro: .95 } : LIGERO }); } catch (e) { r = { ok: false, error: String(e) }; }
+  if (r && r.iguales) for (const x of r.iguales) CHICAS.add(x);
+  if (r && r.ok) {
+    for (const x of r.nuevas || []) CHICAS.add(x); const vivos = new Set([...F.map(f => f.id), ...(r.nuevas || [])]); for (const x of CHICAS) if (!vivos.has(x)) CHICAS.delete(x); guardaChicas();
+    const cam = new Set(r.cambiadas || []), fuera = new Set(q.quita); q.chica.forEach(i => { if (cam.has(F[i].id)) fuera.add(i); });
+    if (!fuera.size) { borrando = false; hoyo.quita(); pintar(); return chapa(ic('ok') + 'Ya estaba todo ligero'); }
+    const b = pesa(q.quita) * k + (r.ahorro || 0) * k; hoyo.gb = b; hoyo.meta = fuera.size; await trasBorrar(r, fuera, CLASES.map(c => c.id), peso, pesa([...fuera]) * k, fijo); buscar();
+  } else { guardaChicas(); noSePudo(r, q.quita); }
+}
+
+/* ====== Depurar: todo de un jalón. Lo de las fotos lo hace la app; lo que iOS solo deja hacer en la pantalla, lo hace tu PC ====== */
+const puedeDepurar = () => E.base >= 2 && (solo() || !!(PC && PC.dep));
+let NO = new Set(['ios']), dep = null;      /* los que apagaste; lo de iOS empieza apagado porque después las actualizaciones las pones tú */
+function pasosDep() {
+  const p = plan(), n = p.quita.length + p.chica.length, e = partes().elim0, yo = solo(), atora = yo ? 0 : PC.cpl || 0, ya = yo || (HECHO.ios && ahora() - HECHO.ios < 90 * 86400);
+  return [
+    n && { id: 'fotos', nombre: 'Fotos de más', nota: (p.quita.length ? p.quita.length.toLocaleString('es-MX') + ' se van' : '') + (p.quita.length && p.chica.length ? ' · ' : '') + (p.chica.length ? p.chica.length.toLocaleString('es-MX') + ' más ligeras' : ''), icono: 'foto', color: '#ff7da6', b: p.bq + p.bc, p },
+    { id: 'eliminados', nombre: 'Vaciar Eliminados', nota: 'Para siempre', icono: 'basura', color: '#ffb021', b: e },
+    atora > 2e8 && { id: 'nube', nombre: 'Copias de iCloud', nota: 'Atoradas. Apaga su respaldo', icono: 'nube', color: '#70e3ff', b: atora },
+    !ya && { id: 'ios', nombre: 'Reserva de iOS', nota: 'Tú actualizas', icono: 'cel', color: '#ad73ff', b: 0, t: 'hasta 10 GB' },
+    { id: 'reinicio', nombre: 'Reiniciar', nota: 'Suelta la caché', icono: 'otra', color: '#3df5a6', b: 0 }
+  ].filter(Boolean);
+}
+function pintaDep() {
+  const e = $('dep'); if (!D || donde) { if (!D) e.innerHTML = ''; return; }
+  if (E.base < 2) { e.innerHTML = `<div class="dep"><h3>${ic('rayo')}<span>Depurar todo el iPhone</span></h3><p style="margin:4px 0 12px;color:#c9d6f0">Toca <b>UPDATE</b> en AltStore una vez.</p><button class="azul" id="dalt">${ic('abrir')}Abrir AltStore</button></div>`; $('dalt').onclick = () => pide('abrir', { a: 'altstore' }).catch(() => 0); return; }
+  const sin = E.base >= 7 && !solo();
+  if (!puedeDepurar()) { e.innerHTML = sin ? `<div class="dep"><h3>${ic('rayo')}<span>Depurar todo el iPhone</span></h3><button class="borrar" id="dsin">${ic('cel')}<span>Activar sin PC</span>${ic('der')}</button></div>` : ''; if (sin) $('dsin').onclick = () => { vibra(); emp = null; sinPC(); }; return; }
+  const l = pasosDep(), si = l.filter(x => !NO.has(x.id)), b = si.reduce((t, x) => t + x.b, 0);
+  e.innerHTML = `<div class="dep"><h3>${ic('rayo')}<span>Depurar</span><b class="num">${b > 1e6 ? '+' + tam(b) : ''}</b></h3>${l.map(x => `<button class="dp${NO.has(x.id) ? '' : ' on'}" data-d="${x.id}" role="switch" aria-checked="${!NO.has(x.id)}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span>${x.nombre}<small>${x.nota}</small></span><b class="num">${x.t || (x.b > 1e6 ? tam(x.b) : '')}</b><i>${ic('ok')}</i></button>`).join('')}<button class="borrar" id="dgo" aria-label="Depurar"${!si.length || borrando || buscando || dep ? ' disabled' : ''}>${ic('rayo')}<span>Depurar</span>${ic('der')}</button>${sin ? `<button class="mini" id="dsin">${ic('cel')}Hacerlo sin PC</button>` : ''}</div>`; if (sin) $('dsin').onclick = () => { vibra(); emp = null; sinPC(); };
+  e.querySelectorAll('[data-d]').forEach(q => { q.onclick = () => { const id = q.dataset.d; NO.has(id) ? NO.delete(id) : NO.add(id); vibra(); pide('guardar', { k: 'depno', v: JSON.stringify([...NO]) }).catch(() => 0); pintaDep(); }; });
+  $('dgo').onclick = () => {
+    const s = pasosDep().filter(x => !NO.has(x.id)), hay = q => s.some(x => x.id === q), t = s.reduce((q, x) => q + x.b, 0), av = [];
+    if (hay('fotos') || hay('eliminados')) av.push(['basura', 'Lo borrado no se recupera']); if (hay('nube')) av.push(['nube', 'Las fotos nuevas ya no se respaldan en iCloud. Las que solo están en iCloud dejan de verse aquí']); if (hay('ios')) av.push(['cel', 'Las actualizaciones, también las de seguridad, las instalas tú']); if (hay('reinicio')) av.push(['candado', 'Al prender, pon tu código']);
+    vibra(); hoja(`<div class="ok" style="background:var(--cian);box-shadow:0 0 28px #70e3ff88">${ic('rayo')}</div><b class="num" style="font-size:34px">${t > 1e6 ? '+' + tam(t) : 'Depurar'}</b><div class="dl" style="margin:12px auto 18px">${av.map(a => `<div class="ya">${ic(a[0])}<span>${a[1]}</span></div>`).join('')}</div><button class="azul" id="ds" aria-label="Sí, depurar">${ic('rayo')}Sí, depurar</button><button class="mini" id="dn">Mejor no</button>`);
+    $('dn').onclick = () => hoja(); $('ds').onclick = () => { hoja(); depura(s); };
+  };
+}
+async function depura(s) {
+  if (dep || borrando || buscando) return; const f = s.find(x => x.id === 'fotos'), antes = E.libre;
+  if (f) {      /* primero las fotos: iOS pregunta una vez. Si dices que no, aquí se acaba */
+    const q = f.p, n = F.filter(x => x.ido).length, m = F.length; dep = { fotos: true, elim: s.some(x => x.id === 'eliminados') };
+    await (E.base >= 5 ? optimiza(q) : borra(q.quita, CLASES.map(c => c.id))); dep = null;
+    if (F.length === m && F.filter(x => x.ido).length === n) return pintar();
+  }
+  const l = s.filter(x => x.id !== 'fotos'); if (!l.length) return pintar();
+  dep = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), l: [...(f ? [{ id: 'fotos', nombre: f.nombre, icono: f.icono }] : []), ...l.map(x => ({ id: x.id, nombre: x.nombre, icono: x.icono }))], antes, t: ahora(), v: null, hizo: !!f, solo: solo() };
+  latido(); pintaDepV();
+  if (dep.solo && !(await conVPN())) { if (PC && PC.dep && !PC.solo) { dep.solo = false; pintaDepV(); } else { dep = null; $('depv').classList.remove('on'); pintar(); return faltaVPN(); } }
+  const rec = { id: dep.id, t: Math.round(ahora()), pasos: l.map(x => x.id) }, ok = await (dep.solo ? pide('solo', { h: 'depura', d: rec }) : pide('apunta', { n: 'depura.json', v: JSON.stringify(rec) })).catch(() => false);
+  if (!ok) { dep = null; $('depv').classList.remove('on'); return hoja('<p style="color:#fff;font-weight:650">No se pudo empezar</p><button class="azul" onclick="hoja()">OK</button>'); }
+  pide('guardar', { k: 'dep', v: JSON.stringify(dep) }).catch(() => 0); miraDep();
+}
+const sinDep = () => { dep = null; pide('guardar', { k: 'dep', v: 'null' }).catch(() => 0); };
+let mirando = false;
+async function miraDep() {
+  if (mirando) return; mirando = true;
+  while (dep && dep.id) {
+    let d = null; try { d = JSON.parse(await pide('archivo', { n: 'depurado.json' }) || 'null'); } catch (e) {}
+    if (!dep) break;
+    if (d && d.id === dep.id) { const nuevo = JSON.stringify(d) !== JSON.stringify(dep.v); dep.v = d; if (nuevo) pintaDepV(); if (d.fin && !(d.reinicia && ahora() - dep.t < 900 && d.r.reinicio !== 'listo')) { finDep(); break; } }
+    else if (!document.hidden && ahora() - dep.t > (E.prueba ? 8 : 130)) { const yo = dep.solo; pide('apunta', { n: 'depura.json', v: 'null' }).catch(() => 0); sinDep(); $('depv').classList.remove('on'); hoja(`<p style="color:#fff;font-weight:650">${yo ? 'No contestó' : 'Tu PC no contestó'}</p><p>${yo ? 'Cierra Mi espacio, ábrela y vuelve a intentar.' : 'Préndela y déjala en el mismo Wi‑Fi. Lo de tu iPhone no cambió.'}</p><button class="azul" onclick="hoja()">OK</button>`); pintar(); break; }
+    await new Promise(r => setTimeout(r, 900));
+  }
+  mirando = false;
+}
+const PORQUE = e => ({ 'sin vpn': 'Prende MiEspacio en WireGuard', wireguard: 'WireGuard no contestó: apágala y préndela', 'sin llave': 'Falta emparejar' })[e] || esc(String(e).replace(/^no: ?/, '')).slice(0, 140) || 'No se pudo';
+function pintaDepV(gana) {
+  if (!dep) return; const v = dep.v || {}, r = v.r || {}, L = 2 * Math.PI * 88, l = dep.l, hechos = l.filter(x => (x.id === 'fotos' && dep.hizo) || r[x.id]).length, fin = gana !== undefined, cara = v.paso === 'cara', rein = v.fin && v.reinicia && !fin;
+  $('depv').innerHTML = `<div class="aro"><svg class="a" viewBox="0 0 190 190"><circle cx="95" cy="95" r="88"/><circle cx="95" cy="95" r="88" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - (fin ? 1 : Math.max(.04, hechos / l.length)))}"/></svg>${fin ? `<b class="num">${gana > 1e6 ? '+' + tam(gana) : ic('ok')}</b>` : `<span class="gr">${ic(cara ? 'ver' : rein ? 'otra' : dep.v || dep.solo ? 'cel' : 'pc')}</span>`}</div><h2>${fin ? (gana > 1e6 ? 'Recuperado' : 'Listo') : cara ? 'Mira tu iPhone' : rein ? 'Reiniciando' : dep.solo ? 'Depurando' : dep.v ? 'Tu PC está depurando' : 'Buscando tu PC'}</h2><p>${fin ? 'Libres: ' + tam(E.libre) : cara ? 'Face ID abre Eliminados' : rein ? 'Al prender, pon tu código' : dep.solo ? 'No cierres Mi espacio' : dep.v ? 'No toques la pantalla' : 'Déjala prendida en el mismo Wi‑Fi'}</p><div class="dl">${l.map(x => { const q = x.id === 'fotos' ? (dep.hizo ? 'listo' : '') : r[x.id], mal = q && q !== 'listo' && q !== 'ya', va = !q && !fin && (v.paso === x.id || (cara && x.id === 'eliminados')); return `<div class="${mal ? 'no' : q ? 'ya' : va ? 'va' : ''}">${ic(x.icono)}<span>${x.nombre}${mal ? `<small>${PORQUE(q)}</small>` : ''}</span>${mal ? ic('x') : q ? ic('ok') : va ? '<em></em>' : ''}</div>`; }).join('')}</div>${fin ? `${v.e ? `<p>${PORQUE(v.e)}</p>` : ''}<button class="azul" id="dfin" aria-label="Terminar" style="max-width:340px">${ic('ok')}Listo</button>` : ''}`;
+  $('depv').classList.add('on'); if ($('dfin')) $('dfin').onclick = () => { $('depv').classList.remove('on'); sinDep(); pintar(); pidePC(true); };
+}
+async function finDep() {
+  E = await pide('estado'); const v = dep.v, r = v.r || {}; if (r.ios === 'listo' || r.ios === 'ya') { HECHO.ios = Math.round(ahora()); pide('guardar', { k: 'hecho', v: JSON.stringify(HECHO) }).catch(() => 0); }
+  if (r.eliminados === 'listo' || r.eliminados === 'ya') { vaciado(); PEND = []; guardaPend(); } if (PC && (r.nube === 'listo' || r.nube === 'ya')) PC.cpl = 0;
+  vibra('exito'); pintaDepV(Math.max(0, (v.despues || 0) - (v.antes || 0), E.libre - dep.antes));
+}
+
+/* ====== El resto del iPhone: lo que iOS solo te deja hacer a ti. Aquí va cada cosa con sus pasos y el botón que te lleva ====== */
+let HECHO = {};
+const EXTRA = [
+  { id: 'ia', nombre: 'IA de Apple', nota: 'Vive dentro de iOS', icono: 'brillo', color: '#ad73ff', gb: 'hasta 12 GB', si: () => !E.ios || parseInt(E.ios) >= 26, va: 'siri', boton: 'Abrir Ajustes',
+    pasos: [['chat', 'Siri'], ['mundo', 'Idioma'], ['ok', 'Español (Chile)'], ['otra', 'Reinicia el iPhone']], p: 'Siri normal sigue en español; se apaga la de IA. Truco no oficial: tarda de minutos a horas en bajar.' },
+  { id: 'sinusar', nombre: 'Apps que no usas', nota: 'Se quitan solas, tus datos se quedan', icono: 'apps', color: '#4cc9f0', gb: 'Activar', si: () => true, va: 'almacen', boton: 'Abrir Ajustes',
+    pasos: [['ajustes', 'General'], ['pc', 'Espacio en iPhone'], ['apps', 'Desinstalar apps sin usar'], ['ok', 'Activar']], p: 'Se guardan sus documentos. Al tocarla se vuelve a bajar.' },
+  { id: 'wa', nombre: 'WhatsApp Business', nota: 'Videos y fotos de los chats', icono: 'chat', color: '#3df5a6', gb: 'Limpiar', si: () => true, va: 'wab', boton: 'Abrir WhatsApp',
+    pasos: [['ajustes', 'Ajustes'], ['pc', 'Almacenamiento y datos'], ['grande', 'Más de 5 MB'], ['basura', 'Eliminar']], p: 'Entra a “Administrar almacenamiento”. Los mensajes se quedan.' },
+  { id: 'nube', nombre: 'iCloud Drive', nota: 'Los archivos siguen en la nube', icono: 'nube', color: '#70e3ff', gb: 'Quitar', si: () => E.base >= 4, boton: 'Elegir iCloud Drive',
+    pasos: [['nube', 'iCloud Drive'], ['ok', 'Abrir']], p: 'Solo quita la copia de este iPhone. Al abrir un archivo se vuelve a bajar.' }
+];
+const hecho = x => HECHO[x.id] && ahora() - HECHO[x.id] < 30 * 86400;
+function listoExtra(x) { HECHO[x.id] = Math.round(ahora()); pide('guardar', { k: 'hecho', v: JSON.stringify(HECHO) }).catch(() => 0); pintaExtra(); }
+function pintaExtra() {
+  const e = $('extra'); if (!D) { e.innerHTML = ''; return; }
+  const l = EXTRA.filter(x => x.si()).sort((a, b) => !!hecho(a) - !!hecho(b));
+  e.innerHTML = `<div class="parte" style="animation:none"><h3><svg class="i" style="color:var(--cian)" viewBox="0 0 24 24">${I.cel}</svg><span>Resto del iPhone</span></h3>` + l.map(x => `<button class="ex${hecho(x) ? ' ya' : ''}" data-x="${x.id}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span>${x.nombre}<small>${x.nota}</small></span><b class="num">${hecho(x) ? ic('ok') : x.gb}</b></button>`).join('') + '</div>';
+  e.querySelectorAll('[data-x]').forEach(b => { b.onclick = () => abreExtra(EXTRA.find(x => x.id === b.dataset.x)); });
+}
+function abreExtra(x) {
+  vibra(); hoja(`<div class="ok" style="background:${x.color};box-shadow:0 0 28px ${x.color}88">${ic(x.icono)}</div><b class="num" style="font-size:27px">${x.nombre}</b><p>${x.p}</p><div class="pasos">${x.pasos.map(q => `<div>${ic(q[0])}${q[1]}</div>`).join(ic('der'))}</div><button class="azul" id="xa">${ic('abrir')}${x.boton}</button>${x.id === 'nube' ? '' : `<button class="mini" id="xl">${ic('ok')}Ya lo hice</button>`}`);
+  if ($('xl')) $('xl').onclick = () => { hoja(); vibra('exito'); listoExtra(x); };
+  $('xa').onclick = async () => {
+    if (x.id !== 'nube') { for (const a of E.base >= 4 ? [x.va, 'ajustes'] : x.id === 'wa' ? ['whatsapp'] : ['almacen', 'ajustes']) if (await pide('abrir', { a }).catch(() => false)) return; return; }
+    hoja(); chapa(ic('nube') + 'Elige iCloud Drive'); const r = await pide('icloud').catch(q => ({ ok: false, e: String(q) })); if (!r || r.cancelado) return;
+    E = await pide('estado'); if (r.n) { vibra('exito'); listoExtra(x); pintar(); chapa(`${ic('ok')}+${tam(r.b)}`); }
+    else { vibra('aviso'); hoja(`<p style="color:#fff;font-weight:650">${r.nube ? 'iOS no dejó quitar las copias' : 'Ahí no había copias de iCloud'}</p><p>No se borró nada.${r.e ? `<br><small>${esc(r.e)}</small>` : ''}</p><button class="azul" onclick="hoja()">OK</button>`); }
+  };
+}
+
+/* ====== Recorte fuerte: dejar solo unas cuantas ====== */
+let TOPE = 500, VIDEOS = true, quedan = null, viendoQuedan = false;
+const FUERA = new Set(), DENTRO = new Set();      /* las que tú cambias a mano en "Ver las que se quedan" (por id) */
+/* Se quedan: tus favoritas siempre; luego las mejores, repartidas por días para no quedarte con 20 del mismo momento.
+   Los videos también se van (menos tus favoritos). Si eliges "Solo pesados", de los ligeros caben hasta 1 de cada 10 lugares */
+let tope_ = 500;
+function eligeQuedan() {
+  const malas = new Set(); for (const id of ['repetidas', 'parecidas']) for (const i of sobran(clase(id))) malas.add(i);
+  const alb = new Set(); for (const [t, l] of D.albumes) if (!APPS.some(a => t.toLowerCase().includes(a)) && t.toLowerCase() !== 'x') for (const i of l) alb.add(i);
+  const q = new Set(), fot = [], vid = [], hoy = ahora();
+  F.forEach((f, i) => {
+    if (f.ido) return; if (f.fav || DENTRO.has(f.id)) { q.add(i); return; } if (FUERA.has(f.id)) return;
+    if (f.video) { if (!VIDEOS && !grabacion(f) && !pesado(f)) vid.push(i); return; }
+    let p = Math.min(3, Math.max(0, f.nitidez) / 10) + (f.ed ? 4 : 0) + (alb.has(i) ? 3 : 0) + 2 * Math.exp(-(hoy - f.t) / (365 * 86400));
+    if (malas.has(i)) p -= 30; if (f.marcas & 4) p -= 12; if (f.deApp) p -= 6; if (f.nitidez >= 0 && f.nitidez < 5) p -= 10; fot.push([p, i]);
+  });
+  fot.sort((a, b) => b[0] - a[0]); const dia = new Map(); for (const x of fot) { const d = Math.floor(F[x[1]].t / 86400), n = dia.get(d) || 0; dia.set(d, n + 1); x[0] -= n * 1.5; } fot.sort((a, b) => b[0] - a[0]);
+  vid.sort((a, b) => F[b].t - F[a].t); for (const i of vid.slice(0, Math.max(0, Math.min(Math.round(tope_ / 10), tope_ - q.size)))) q.add(i);
+  for (const x of fot) { if (q.size >= tope_) break; q.add(x[1]); }
+  return q;
+}
+const seVan = () => { const l = []; F.forEach((f, i) => { if (!f.ido && !f.fav && !quedan.has(i)) l.push(i); }); return l.sort((a, b) => F[b].bytes - F[a].bytes); };
+function pintaFuerte() {
+  const e = $('fuerte'), n = D ? F.reduce((t, f) => t + !f.ido, 0) : 0; if (n <= 300) { e.innerHTML = ''; quedan = null; return; }
+  const ops = [300, 500, 1000].filter(x => x < n); tope_ = ops.includes(TOPE) ? TOPE : ops[ops.length - 1];      /* si ya tienes 500, lo que sigue es 300 */
+  quedan = eligeQuedan(); const van = seVan(); if (!van.length) { e.innerHTML = ''; return; } const hv = F.some(f => f.video && !f.ido && !f.fav), b = pesa(van) * escala(), nv = van.filter(i => F[i].video).length;
+  e.innerHTML = `<div class="fuerte"><h3>${ic('brillo')}<span>Recorte fuerte</span><b class="num">+${tam(b)}</b></h3>
+    <div class="topes">${ops.map(x => `<button data-t="${x}" class="${x === tope_ ? 'on' : ''}" aria-label="Dejar ${x}">Dejar <b class="num">${x.toLocaleString('es-MX')}</b></button>`).join('')}</div>
+    ${hv ? `<div class="topes vid">${[[1, 'Todos los videos'], [0, 'Solo pesados']].map(x => `<button data-v="${x[0]}" class="${!!x[0] === VIDEOS ? 'on' : ''}" aria-label="Quitar ${x[1].toLowerCase()}">${ic(x[0] ? 'video' : 'grande')}${x[1]}</button>`).join('')}</div>` : ''}
+    <div class="vs"><i style="flex:${quedan.size}"></i><u style="flex:${van.length}"></u></div>
+    <div class="vsn"><span>${ic('estrella')}Se quedan <b class="num">${quedan.size.toLocaleString('es-MX')}</b></span><span>Se van <b class="num">${van.length.toLocaleString('es-MX')}</b>${nv ? ` <small>(${nv.toLocaleString('es-MX')} videos)</small>` : ''}</span></div>
+    <button class="borrar" id="fg" aria-label="Recortar a ${tope_}"${borrando || buscando ? ' disabled' : ''}>${ic('basura')}<span>Recortar</span><span class="num" style="flex:none">${tam(b)}</span></button><button class="mini" id="fq">${ic('ver')}Ver las que se quedan</button></div>`;
+  e.querySelectorAll('[data-t]').forEach(x => { x.onclick = () => { TOPE = +x.dataset.t; vibra(); pide('guardar', { k: 'tope', v: String(TOPE) }).catch(() => 0); pintaFuerte(); pintaTodo(); }; });
+  e.querySelectorAll('[data-v]').forEach(x => { x.onclick = () => { VIDEOS = x.dataset.v === '1'; vibra(); pide('guardar', { k: 'videos', v: VIDEOS ? '1' : '0' }).catch(() => 0); pintaFuerte(); pintaTodo(); }; });
+  $('fg').onclick = () => borra(seVan(), CLASES.map(c => c.id)); $('fq').onclick = verQuedan;
+}
+function verQuedan() {
+  viendoQuedan = true; subir = scrollY; $('inicio').classList.remove('on'); $('detalle').classList.add('on'); scrollTo(0, 0); vibra(); arriba();
+  $('atras').hidden = false; $('hueco').hidden = true; $('pie').classList.remove('on'); $('filtros').innerHTML = '<span style="color:var(--gris);font-size:14px">Toca una para que no se quede</span>';
+  const L = $('lista'), l = [...quedan].sort((a, b) => F[b].t - F[a].t); L.dataset.de = ''; L.className = 'r'; L.textContent = ''; const tit = () => { $('titulo').textContent = 'Se quedan ' + l.filter(i => !FUERA.has(F[i].id)).length.toLocaleString('es-MX'); }; tit();
+  for (const i of l) {
+    const f = F[i], d = document.createElement('div'); d.className = 'f'; d.innerHTML = `<img alt="" loading="lazy"><div class="m" role="button">${ic('basura')}</div><div class="k num">${f.fav ? '♥ ' : ''}${tam(f.bytes)}</div>`; const im = d.firstChild; im.onload = () => im.classList.add('ya'); im.src = url(f, 300);
+    d.onclick = () => { if (f.fav) return vibra('aviso'); const x = FUERA.has(f.id); x ? (FUERA.delete(f.id), DENTRO.add(f.id)) : (FUERA.add(f.id), DENTRO.delete(f.id)); d.classList.toggle('si', !x); vibra(); tit(); }; L.append(d);
+  }
+}
+
+/* ====== Cuánto recuperas ====== */
+function filas() {
+  const p = partes(), k = p.k, l = [];
+  for (const c of CLASES) { const s = borrables(c); if (s.length) l.push({ id: c.id, c, l: s, nombre: c.nombre, icono: c.icono, color: c.color, b: pesa(s) * k, n: s.length }); }
+  return l.sort((a, b) => (b.pri || 0) - (a.pri || 0) || b.b - a.b);
+}
+function pintaRecupera() {
+  const R = $('recupera'), l = D ? filas() : []; for (const id of [...SEL]) if (!l.some(x => x.id === id)) SEL.delete(id);
+  if (!D) { R.textContent = ''; return; }
+  const ids = new Set(); for (const c of CLASES) for (const i of borrables(c)) ids.add(i);
+  const p = partes(), tot = pesa(ids) * p.k, max = Math.max(1, ...l.map(x => x.b));
+  if (!buscando) $('estado').innerHTML = tot ? `<div class="rec" role="status" aria-label="Listo"><span>Puedes recuperar<b class="num">${tam(tot)}</b></span>${p.gana ? `<em class="num"><small>Elegido</small>+${tam(p.gana)}</em>` : ''}</div>` : `<div class="pil ok" role="status" aria-label="Listo">${ic('ok')}<span>Todo limpio</span></div>`;
+  const sig = l.find(x => !SEL.has(x.id));
+  R.innerHTML = (sig ? `<div class="tip">${ic('brillo')}<span>${SEL.size ? 'Suma' : 'Empieza por'} <b>${sig.nombre}</b>: +${tam(sig.b)}</span></div>` : '') + l.map(x => {
+    const on = SEL.has(x.id);
+    let mas = '';
+    if (on && x.c) {
+      const viejas = x.c.grupos ? [] : filtrosDe(x.c).slice(1).map(f => [f[0], f[2].filter(i => !F[i].fav)]).filter(f => f[1].length);
+      mas = viejas.map((f, i) => `<button class="bo" data-b="${x.id}" data-f="${i}">${ic('basura')}Solo ${f[0].replace('+', 'de más de ').replace('Pesados', 'los pesados')} · ${tam(pesa(f[1]) * p.k)}</button>`).join('') + `<button data-r="${x.id}" aria-label="Ver ${x.nombre}">${ic('ver')}Ver ${x.n.toLocaleString('es-MX')}</button>`;
+      x.viejas = viejas;
+    }
+    return `<div class="fila${on ? ' on' : ''}"><div class="cuerpo"><button data-s="${x.id}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span><span class="n"><span>${x.nombre}</span></span><span class="riel"><u style="width:${Math.max(2, x.b / max * 100)}%;background:${x.color}"></u></span></span></button>${x.c ? `<button class="ya" data-b="${x.id}" aria-label="Borrar ${x.nombre}"${borrando ? ' disabled' : ''}>${ic('basura')}<span class="num">${tam(x.b)}</span></button>` : `<button class="ya az" id="rf" aria-label="Abrir Fotos">${ic('abrir')}<span class="num">${tam(x.b)}</span></button>`}</div>${mas ? `<div class="mas">${mas}</div>` : ''}</div>`;
+  }).join('');
+  R.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { const id = b.dataset.s; SEL.has(id) ? SEL.delete(id) : SEL.add(id); vibra(); pintaBarra(); pintaParte(); pintaRecupera(); pie(); }; });
+  R.querySelectorAll('[data-b]').forEach(b => { b.onclick = () => { const x = l.find(q => q.id === b.dataset.b); borra(b.dataset.f ? x.viejas[+b.dataset.f][1] : x.l, [x.id]); }; });
+  R.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => entrar(b.dataset.r); });
+}
+
+/* ====== Lo que mide la PC (tamaño de cada app) ====== */
+async function leePC() {
+  if (!(E.base >= 2)) return;
+  try { const t = await pide('archivo', { n: 'pc.json' }), d = t ? JSON.parse(t) : null; if (d && Array.isArray(d.apps) && d.apps.length && (!PC || d.t !== PC.t)) { d.apps.sort((a, b) => b[1] + b[2] - a[1] - a[2]); PC = d; if (!donde) pintar(); } } catch (e) {}
+}
+async function midePC() { vibra(); const b = $('mapps'), t0 = PC && PC.t; if (b) { b.disabled = true; b.textContent = 'Midiendo…'; } if (!(await conVPN())) { pintaApps(); return faltaVPN(); } pidio = 0; pidePC(true); for (let i = 0; i < 40; i++) { await dormir(800); await leePC(); if (PC && PC.t !== t0) return; } pintaApps(); }
+function pidePC(ya) { if (!(E.base >= 2) || (!ya && PC && ahora() - PC.t < 1800) || ahora() - pidio < 60) return; pidio = ahora(); (solo() && E.solo.vpn ? pide('solo', { h: 'mide', d: {} }) : pide('apunta', { n: 'pide.txt', v: String(Math.round(ahora())) })).catch(() => 0); }
+setInterval(() => { if (!document.hidden) leePC(); }, 15000);
+
+/* ====== Inicio ====== */
+function avance(a, t) {
+  const e = $('estado');
+  if (a < 0) e.innerHTML = '<div class="prog va"><i><b></b></i>Comparando</div>';
+  else { let p = e.querySelector('.prog:not(.va)'); if (!p) { e.innerHTML = '<div class="prog"><i><b></b></i><span class="num"></span></div>'; p = e.firstChild; } p.querySelector('b').style.width = (t ? a / t * 100 : 0) + '%'; p.querySelector('span').textContent = t ? a.toLocaleString('es-MX') + ' / ' + t.toLocaleString('es-MX') : '…'; }
+}
+function pintar() {
+  $('permiso').classList.toggle('on', E.permiso === 'falta' || E.permiso === 'no');
+  if (E.permiso === 'falta' || E.permiso === 'no') return pintaPermiso();
+  const el = D ? eliminado() : 0;      /* si de golpe hay mucho más libre, es que ya vaciaste Eliminado */
+  if (el > 1e8) { if (!elimBase || el > elimBase.b * 1.05) { elimBase = { b: el, libre: E.libre }; guardaElim(); } else if (E.libre - elimBase.libre > elimBase.b * .6) vaciado(); }
+  pintaBarra(); pintaFalta(); pintaSiempre(); pintaFuerte(); pintaDep(); pintaTodo(); pintaParte(); pintaApps(); pintaExtra(); pintaRecupera();
+  $('algunas').innerHTML = E.permiso === 'algunas' ? `<button class="aviso" id="ba">${ic('ojo')}<span>Solo veo algunas fotos</span>${ic('ajustes')}</button>` : '';
+  if ($('ba')) $('ba').onclick = () => pide('abrir', { a: 'ajustes' });
+  if (donde) pintaDetalle(); else if (!viendoQuedan) pie();
+}
+function pintaPermiso() {
+  const no = E.permiso === 'no';
+  $('permiso').innerHTML = `<div class="logo"><i></i><b><svg viewBox="0 0 24 24"><path d="M12 2c.8 6.500 3.500 9.200 10 10-6.500.8-9.200 3.500-10 10-.8-6.500-3.500-9.200-10-10 6.500-.8 9.200-3.500 10-10z"/></svg></b></div><h2>Mi espacio</h2><p>${no ? 'Dale acceso a todas tus fotos en Ajustes' : 'Elige “Permitir acceso total”.\nTodo se revisa dentro de tu iPhone.'}</p><button class="azul" id="emp" aria-label="${no ? 'Abrir Ajustes' : 'Empezar'}">${ic(no ? 'ajustes' : 'brillo')}${no ? 'Abrir Ajustes' : 'Empezar'}</button>`;
+  $('emp').onclick = async () => { if (no) return pide('abrir', { a: 'ajustes' }); E = await pide('permiso'); pintar(); if (E.permiso !== 'no' && E.permiso !== 'falta') buscar(); };
+}
+
+/* ====== Detalle ====== */
+let subir = 0, puestas = 0;
+function entrar(id) { subir = scrollY; donde = id; puestas = 0; $('inicio').classList.remove('on'); $('detalle').classList.add('on'); scrollTo(0, 0); $('lista').textContent = ''; vibra(); pintaDetalle(); }
+function salir() { donde = null; viendoQuedan = false; $('detalle').classList.remove('on'); $('inicio').classList.add('on'); pintar(); scrollTo(0, subir); }
+function filtrosDe(c) {
+  const l = C[c.id].flat();
+  if (c.grupos) return [['Dejar solo la mejor', 'estrella', sobran(c).filter(i => !F[i].fav)]];
+  const ya = Date.now() / 1e3, r = [['Todas', 'ok', l]], mes = l.filter(i => F[i].t < ya - 30 * 86400), ano = l.filter(i => F[i].t < ya - 365 * 86400);
+  const gr = c.peso ? l.filter(i => pesado(F[i])) : []; if (gr.length && gr.length < l.length) r.push(['Pesados', 'grande', gr]);
+  if (mes.length && mes.length < l.length) r.push(['+1 mes', 'reloj', mes]);
+  if (ano.length && ano.length < mes.length) r.push(['+1 año', 'reloj', ano]);
+  return r;
+}
+const iguales = (s, l) => s.size === l.length && l.every(i => s.has(i));
+function pintaDetalle() {
+  const c = clase(donde), m = M[c.id];
+  if (!C[c.id].length) return salir();
+  $('titulo').textContent = c.nombre; $('atras').hidden = false; $('hueco').hidden = true;
+  const f = $('filtros'); f.textContent = '';
+  for (const [t, i, l] of filtrosDe(c)) if (l.length) {
+    const p = iguales(m, l), b = document.createElement('button'); b.innerHTML = ic(i) + t; b.setAttribute('aria-label', t);
+    b.style.cssText = p ? `background:${c.color};color:#040914` : `background:${c.color}26;color:${c.color}`;
+    b.onclick = () => { M[c.id] = p ? new Set() : new Set(l); vibra('fuerte'); pintaDetalle(); }; f.append(b);
+  }
+  const L = $('lista');
+  if (!L.firstChild || L.dataset.de !== c.id || L.dataset.n !== String(C[c.id].flat().length)) {
+    L.textContent = ''; L.dataset.de = c.id; L.dataset.n = C[c.id].flat().length; L.className = c.grupos ? '' : 'r' + (c.alta ? ' alta' : ''); puestas = 0; mas(); mas();
+  }
+  L.querySelectorAll('.f').forEach(marca); pie();
+}
+function mas() {
+  if (!donde || viendoQuedan) return; const c = clase(donde), L = $('lista');
+  if (c.grupos) { for (const g of C[c.id].slice(puestas, puestas + 25)) { const d = document.createElement('div'); d.className = 'g'; g.forEach((i, k) => d.append(celda(i, !k, 340))); L.append(d); } puestas += 25; }
+  else { const l = C[c.id][0] || []; for (const i of l.slice(puestas, puestas + 90)) L.append(celda(i, false, 300)); puestas += 90; }
+}
+new IntersectionObserver(e => { if (e[0].isIntersecting) mas(); }, { rootMargin: '1400px' }).observe($('fin'));
+function celda(i, mejor, lado) {
+  const f = F[i], d = document.createElement('div'); d.className = 'f'; d.dataset.i = i; if (mejor) d.dataset.mejor = 1;
+  d.innerHTML = `<img alt="" loading="lazy"><div class="m" role="button">${ic('basura')}</div><div class="k num">${tam(f.bytes)}</div><button class="z" aria-label="Ver grande"><span>${ic(f.video ? 'play' : 'grande')}</span></button>`;
+  const im = d.firstChild; im.onload = () => im.classList.add('ya'); im.src = url(f, lado);
+  d.onclick = () => { const m = M[donde]; m.has(i) ? m.delete(i) : m.add(i); vibra(); marca(d); pintaDetalle(); };
+  d.querySelector('.z').onclick = e => { e.stopPropagation(); f.video ? pide('ver', { ids: [f.id] }) : visor(i); };
+  marca(d); return d;
+}
+function marca(d) {
+  const i = +d.dataset.i, si = M[donde].has(i), mejor = d.dataset.mejor && !si; d.classList.toggle('si', si); d.classList.toggle('mejor', !!mejor);
+  d.querySelector('.m').setAttribute('aria-label', (si ? 'Se borra' : 'Se queda') + (d.dataset.mejor ? ', la mejor' : ''));
+  let s = d.querySelector('.s'); const q = mejor ? 'estrella' : F[i].fav ? 'corazon' : '';
+  if (s && s.dataset.q !== q) { s.remove(); s = null; }
+  if (q && !s) { s = document.createElement('div'); s.className = 's'; s.dataset.q = q; s.style.background = mejor ? '#3df5a6' : '#ff407f'; s.innerHTML = ic(q); d.append(s); }
+  const g = d.parentNode; if (g && g.classList && g.classList.contains('g')) g.classList.toggle('todas', [...g.children].every(x => M[donde].has(+x.dataset.i)));
+}
+
+/* ====== Borrar ====== */
+const elegidos = () => { const s = new Set(); if (D) for (const c of CLASES) if (SEL.has(c.id)) for (const i of borrables(c)) s.add(i); return [...s]; };
+function pie() {
+  const l = donde ? [...M[donde]] : elegidos(), n = l.length; $('pie').classList.toggle('on', n > 0);
+  if (!donde) { arriba(); $('atras').hidden = true; $('hueco').hidden = false; }
+  if (n) { $('borrar').innerHTML = `${ic('basura')}<span>Borrar ${n.toLocaleString('es-MX')}</span><span class="num" style="flex:none">${tam(pesa(l) * escala())}</span>`; $('borrar').setAttribute('aria-label', 'Borrar ' + n); }
+  $('borrar').disabled = borrando || buscando;
+}
+$('borrar').onclick = () => borra(donde ? [...M[donde]] : elegidos(), donde ? [donde] : [...SEL]);
+
+/* ====== Animación: tus fotos vuelan en 3D y el portal se las traga ====== */
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hoyo = {
+  vivo: false, fase: '', cartas: [], fotos: [], t0: 0, meta: 0, va: 0, gb: 0, chis: [],
+  abre(l) {      /* las miniaturas se cargan antes: después de borrar, el iPhone ya no las da */
+    this.vivo = true; this.fase = 'gira'; this.va = 0; this.meta = l.length; this.gb = pesa(l) * escala(); this.listo = null; this.chis = [];
+    const paso = Math.max(1, Math.floor(l.length / 36)); this.fotos = l.filter((_, i) => i % paso === 0).slice(0, 36).map(i => { const im = new Image(); im.src = url(F[i], 200); return im; });
+    const C = $('cartas'); C.textContent = ''; const n = Math.min(quieto ? 5 : 22, Math.max(4, l.length));
+    this.cartas = Array.from({ length: n }, (_, k) => { const d = document.createElement('div'), v = document.createElement('canvas'); d.className = 'carta'; v.width = 156; v.height = 198; d.append(v); C.append(d); const c = { d, v, k, a: k / n * Math.PI * 2 * 2, y: (k / n - .5) * 250, p: -1, z: Math.random() * 6, f: k }; this.viste(c); return c; });
+    const h = $('hoyo'), cv = $('chispas'), q = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * q; cv.height = innerHeight * q; this.cx = cv.getContext('2d'); this.cx.setTransform(q, 0, 0, q, 0, 0);
+    h.className = 'hoyo on'; requestAnimationFrame(() => h.classList.add('ve')); $('hfin').innerHTML = ''; this.pon('Confirma para borrar'); this.t0 = this.ult = performance.now(); requestAnimationFrame(t => this.cuadro(t));
+  },
+  viste(c) {
+    const im = this.fotos[c.f % Math.max(1, this.fotos.length)]; if (!im || c.im === im) return; c.im = im;
+    const dibuja = () => { if (c.im !== im || !im.naturalWidth) return; const v = c.v, k = Math.max(v.width / im.naturalWidth, v.height / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; try { v.getContext('2d').drawImage(im, (v.width - w) / 2, (v.height - h) / 2, w, h); } catch (e) {} };
+    if (im.complete) dibuja(); else im.addEventListener('load', dibuja, { once: true });
+  },
+  pon(t) { $('hgb').textContent = tam(this.gb * (this.meta ? this.va / this.meta : 0)); $('hn').textContent = t || Math.round(this.va).toLocaleString('es-MX') + ' de ' + this.meta.toLocaleString('es-MX'); $('hbar').style.width = (this.meta ? this.va / this.meta * 100 : 0) + '%'; },
+  traga() { this.fase = 'traga'; this.t1 = performance.now(); this.dura = Math.min(7000, 2600 + this.meta * 1.2); this.cartas.forEach((c, i) => { c.p = -i * .11; }); return new Promise(r => { this.listo = r; }); },
+  /* con la PC vaciando la papelera, el contador es el de verdad */
+  real(ya, de) { this.rea = de ? ya / de : 1; },
+  cuadro(t) {
+    if (!this.vivo) return; const dt = Math.min(.12, (t - this.ult) / 1000); this.ult = t; const s = (t - this.t0) / 1000, H = innerHeight, W = innerWidth, abajo = H * .36;
+    let vivas = 0; const tope = this.rea === undefined ? 1 : Math.max(.04, this.rea);
+    if (this.fase === 'traga') { const f = Math.min(1, (t - this.t1) / this.dura), g = f * f * (3 - 2 * f); this.va = Math.max(this.va, this.meta * Math.min(g, tope)); this.pon(this.rea === undefined ? '' : 'Para siempre · ' + Math.round(this.va).toLocaleString('es-MX') + ' de ' + this.meta.toLocaleString('es-MX')); }
+    const queda = this.fase === 'traga' ? 1 - this.va / this.meta : 1;
+    for (const c of this.cartas) {
+      if (this.fase === 'fin') { c.d.style.opacity = 0; continue; }
+      const ang = c.a + s * .75, R = 158 + 14 * Math.sin(s * 1.3 + c.z); let x = Math.sin(ang) * R, z = Math.cos(ang) * R - 60, y = c.y + 12 * Math.sin(s * 1.7 + c.z) - 10, ry = ang * 57.3, rx = 8 * Math.sin(s + c.z), rz = 6 * Math.cos(s * .8 + c.z), e = Math.min(1, s * 1.6 - c.k * .03), o = Math.max(0, e);
+      if (this.fase === 'traga') {
+        c.p += dt * (quieto ? .7 : 1.15);
+        if (c.p >= 1) { this.chispa(W / 2, H * .8); if (queda > .03) { c.p = -.05 - Math.random() * .25; c.f += this.cartas.length; c.a = Math.random() * 6.28; c.y = -150 - Math.random() * 60; this.viste(c); c.nueva = t; } else { c.p = 9; } }
+        if (c.p > 1.5) { c.d.style.opacity = 0; continue; }
+        vivas++; const p = Math.max(0, c.p), q = p * p, g = 1 - q, v = ang + q * 7; x = Math.sin(v) * R * g; z = (Math.cos(v) * R - 60) * g + 30 * q; y = y * (1 - p) + (abajo + 14) * Math.pow(p, 1.7); ry = v * 57.3; rx += p * 90; rz += p * 260; e = Math.max(.06, 1 - .93 * Math.pow(p, 2.2));
+        o = p > .93 ? (1 - p) / .07 : c.nueva ? Math.min(1, (t - c.nueva) / 260) : 1;
+      }
+      c.d.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateY(${ry.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) scale(${Math.max(.02, e).toFixed(3)})`; c.d.style.opacity = o;
+    }
+    const X = this.cx; X.clearRect(0, 0, W, H); X.globalCompositeOperation = 'lighter';
+    if (!quieto && this.chis.length < 130 && this.fase) { const a = Math.random() * 6.28, d = 120 + Math.random() * 130; this.chis.push({ a, d, v: .5 + Math.random(), k: 0, c: ['#ff407f', '#ad73ff', '#70e3ff'][Math.random() * 3 | 0], w: 1 + Math.random() * 2 }); }
+    this.chis = this.chis.filter(q => {
+      if (q.k) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 520 * dt; q.l -= dt * 1.5; if (q.l <= 0) return false; X.globalAlpha = q.l; X.fillStyle = q.c; X.beginPath(); X.arc(q.x, q.y, q.w * q.l + .4, 0, 7); X.fill(); return true; }
+      q.d -= dt * 90 * q.v; q.a += dt * (2 + 160 / Math.max(30, q.d)); if (q.d < 12) return false; X.globalAlpha = Math.min(1, q.d / 90) * .8; X.fillStyle = q.c; X.beginPath(); X.arc(W / 2 + Math.cos(q.a) * q.d, H * .8 + Math.sin(q.a) * q.d * .33, q.w, 0, 7); X.fill(); return true;
+    }); X.globalAlpha = 1;
+    if (this.fase === 'traga' && this.va >= this.meta * .999 && (!vivas || t - this.t1 > this.dura + 3000)) { this.va = this.meta; const r = this.listo; this.fase = 'fin'; this.listo = null; if (r) r(); }
+    requestAnimationFrame(q => this.cuadro(q));
+  },
+  chispa(x, y) { if (quieto) return; if (Math.random() < .5) vibra(); for (let i = 0; i < 12; i++) { const a = -Math.PI * Math.random(), v = 120 + Math.random() * 260; this.chis.push({ k: 1, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: ['#ff407f', '#fff', '#70e3ff', '#ad73ff'][i % 4], w: 2 + Math.random() * 2 }); } },
+  async cierra(txt) { this.fase = 'fin'; this.pon(); $('hfin').innerHTML = `<div class="ok">${ic('ok')}</div><b class="num">+${tam(this.gb)}</b><span>${txt}</span>`; $('hoyo').classList.add('fin'); vibra('exito'); for (let i = 0; i < 5; i++) this.chispa(innerWidth / 2, innerHeight * .46); await new Promise(r => setTimeout(r, 1900)); this.quita(); },
+  quita() { $('hoyo').classList.remove('ve'); this.rea = undefined; setTimeout(() => { this.vivo = false; $('hoyo').className = 'hoyo'; for (const c of this.cartas) { c.im = null; c.v.width = c.v.height = 0; } const cv = $('chispas'); cv.width = cv.height = 0; $('cartas').textContent = ''; this.cartas = []; this.fotos = []; this.chis = []; }, 360); }
+};
+
+/* ====== Para siempre: iOS no deja que una app se salte la papelera, pero tu PC sí puede vaciar lo que acabas de borrar ====== */
+let SIEMPRE = true, PEND = [], purgando = null;      /* PEND: [id, [archivos], bytes] de lo borrado que sigue en Eliminado */
+const puedeSiempre = () => E.base >= 3;
+const guardaPend = () => pide('apunta', { n: 'pendiente.json', v: JSON.stringify(PEND) }).catch(() => false);
+function pintaSiempre() {
+  const e = $('siempre'); if (!D || !puedeSiempre()) { e.innerHTML = ''; return; }
+  e.innerHTML = `<button class="siempre${SIEMPRE ? ' on' : ''}" id="bs" role="switch" aria-checked="${SIEMPRE}" aria-label="Borrar para siempre">${ic('rayo')}<span>Borrar para siempre<small>${SIEMPRE ? 'Sin papelera. No se pueden recuperar.' : 'Se quedan 30 días en Eliminado.'}</small></span><u></u></button>`;
+  $('bs').onclick = () => { SIEMPRE = !SIEMPRE; vibra('fuerte'); pide('guardar', { k: 'siempre', v: SIEMPRE ? '1' : '0' }).catch(() => 0); pintaSiempre(); };
+}
+/* Le pide a la PC quitar justo esos archivos. Si recuperaste alguna foto desde Eliminado, esa ya no va */
+async function purga(avisa) {
+  if (!puedeSiempre() || !PEND.length || purgando) return 'nada';
+  const vivas = new Set(F.filter(f => !f.ido).map(f => f.id)); PEND = PEND.filter(x => !vivas.has(x[0])); if (!PEND.length) { guardaPend(); return 'nada'; }
+  const lote = PEND.slice(0, 6000), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); purgando = id; latido();
+  const yo = solo() && (E.solo.vpn || (!!avisa && await conVPN())), rec = { id, t: Math.round(ahora()), rutas: lote.flatMap(x => x[1]) }, ok = await (yo ? pide('solo', { h: 'purga', d: rec }) : pide('apunta', { n: 'purga.json', v: JSON.stringify(rec) })).catch(() => false); if (!ok) { purgando = null; return 'lleno'; }
+  let ult = ahora(), visto_ = -1;
+  while (true) {
+    await new Promise(r => setTimeout(r, 900)); let d = null; try { d = JSON.parse(await pide('archivo', { n: 'purgado.json' }) || 'null'); } catch (e) {}
+    if (d && d.id === id) { if (d.ya !== visto_) { visto_ = d.ya; ult = ahora(); } if (avisa) avisa(d.ya, d.de); if (d.fin && (d.e || d.mal > d.ya)) { purgando = null; return 'mal'; } if (d.fin) { purgando = null; const q = new Set(lote.map(x => x[0])); PEND = PEND.filter(x => !q.has(x[0])); guardaPend(); const b = lote.reduce((t, x) => t + x[2], 0); let r = b; for (const x of ELIM) { const y = Math.min(r, x.b); x.b -= y; r -= y; } ELIM = ELIM.filter(x => x.b > 1e5); elimBase = null; guardaElim(); return PEND.length ? purga(avisa) : 'ya'; } }
+    if (ahora() - ult > (visto_ < 0 ? (E.prueba ? 8 : 100) : 60)) { purgando = null; pide('apunta', { n: 'purga.json', v: 'null' }).catch(() => 0); return 'sinpc'; }
+  }
+}
+
+/* Borra de un jalón. iOS siempre pregunta una vez: eso no se puede quitar */
+async function borra(l, grupos) {
+  if (!l.length || borrando || buscando) return;
+  const b = pesa(l) * escala(), peso = new Map(l.map(i => [F[i].id, F[i].bytes * escala()])), fijo = SIEMPRE && puedeSiempre() && !(dep && dep.elim); borrando = true; pie(); vibra('fuerte'); hoyo.abre(l);
+  let r; try { r = await pide('borrar', { ids: l.map(i => F[i].id) }); } catch (e) { r = { ok: false, error: String(e) }; }
+  if (r && r.ok) await trasBorrar(r, new Set(l), grupos, peso, b, fijo); else noSePudo(r, l);
+}
+async function trasBorrar(r, fuera, grupos, peso, b, fijo) {
+    const fin = hoyo.traga(); quitar(fuera); for (const g of grupos) SEL.delete(g); ELIM.push({ t: ahora(), b }); elimBase = null; guardaElim();
+    let q = '';
+    if (fijo && Array.isArray(r.rutas) && r.rutas.length) { for (const x of r.rutas) PEND.push([x[0], x[1], peso.get(x[0]) || 0]); guardaPend(); hoyo.real(0, 1); q = await purga((ya, de) => hoyo.real(ya, de)); hoyo.real(1, 1); }
+    await fin; borrando = false; E = await pide('estado'); pidePC(true);
+    await hoyo.cierra(dep && dep.elim ? (solo() ? 'Sigue Eliminados' : 'Sigue tu PC') : q === 'ya' ? 'Para siempre' : q === 'sinpc' ? (solo() ? 'En Eliminado. Falta prender WireGuard' : 'En Eliminado. Tu PC lo vacía cuando esté prendida') : 'Ahora vacía Eliminado'); pintar();
+}
+function noSePudo(r, l) {
+    borrando = false; hoyo.quita(); pie(); if (!donde) { pintaRecupera(); pintaFuerte(); pintaDep(); pintaTodo(); }
+    if (r && !r.cancelado) {
+      const top = [...l].sort((x, y) => F[y].bytes - F[x].bytes).slice(0, l.length > 60 ? 50 : l.length > 10 ? 10 : 0);
+      hoja(`<p style="color:#fff;font-weight:700;font-size:19px">iOS no dejó borrar ${l.length.toLocaleString('es-MX')} de golpe</p><p>${E.libre < 5e8 ? 'Tu iPhone está lleno y no tiene ni para eso.' : ''} ${top.length ? 'Empieza por las más pesadas:' : ''}<br><small>${esc(r.error || '')}</small></p>${top.length ? `<button class="azul" id="pocas" style="background:var(--rosa)">${ic('basura')}Borrar las ${top.length} más pesadas · ${tam(pesa(top) * escala())}</button>` : ''}<button class="mini" onclick="hoja()">Cerrar</button>`);
+      if ($('pocas')) $('pocas').onclick = () => { hoja(); borra(top, []); };
+    }
+}
+let quita = 0;
+function chapa(h) { const c = $('chapa'); c.innerHTML = h; c.setAttribute('aria-label', 'Borrado, ' + c.textContent); c.classList.add('on'); clearTimeout(quita); quita = setTimeout(() => c.classList.remove('on'), 3200); }
+function hoja(h) { const si = !!h; if (si) $('chapa').classList.remove('on'); if (si) $('hoja').innerHTML = h; $('hoja').classList.toggle('on', si); $('velo').classList.toggle('on', si); }
+$('velo').onclick = () => hoja();
+
+/* ====== Ver en grande ====== */
+let viendo = null;
+function visor(i) {
+  viendo = i; const f = F[i], si = M[donde].has(i); $('visor').classList.add('on');
+  const im = $('vimg'); if (im.dataset.i !== String(i)) { im.dataset.i = i; im.src = url(f, 340); const g = new Image(); g.onload = () => { if (viendo === i) im.src = g.src; }; g.src = 'espacio://grande/' + encodeURIComponent(f.id); }
+  $('vt').innerHTML = `${tam(f.bytes)}<small>${new Date(f.t * 1e3).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}</small>`;
+  $('vx').innerHTML = ic('x'); $('vb').innerHTML = ic('basura'); $('vb').className = si ? 'si' : ''; $('vb').setAttribute('aria-label', si ? 'Quitar de la basura' : 'Mandar a la basura');
+}
+$('vx').onclick = () => { viendo = null; $('visor').classList.remove('on'); $('vimg').removeAttribute('src'); $('vimg').dataset.i = ''; pintaDetalle(); };
+$('vb').onclick = () => { const m = M[donde]; m.has(viendo) ? m.delete(viendo) : m.add(viendo); vibra(); visor(viendo); };
+let tx = null, ty = 0;
+addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchend', e => {
+  if (tx === null) return; const dx = e.changedTouches[0].clientX - tx, dy = Math.abs(e.changedTouches[0].clientY - ty), x0 = tx; tx = null;
+  if (dy > 60 || Math.abs(dx) < 60) return;
+  if (viendo !== null) { const l = C[donde].flat().filter(i => !F[i].video), k = l.indexOf(viendo) + (dx < 0 ? 1 : -1); if (l[k] !== undefined) visor(l[k]); }
+  else if ((donde || viendoQuedan) && x0 < 28 && dx > 70) salir();
+}, { passive: true });
+
+/* ====== Arranque ====== */
+$('atras').innerHTML = ic('atras'); $('otra').innerHTML = ic('otra');
+$('atras').onclick = salir; $('otra').onclick = () => { vibra('fuerte'); buscar(true); };
+/* mientras eliges, borras o buscas, una versión nueva espera a que termines */
+window.__ocupada = () => !!donde || viendoQuedan || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || hoyo.vivo || !!purgando || !!quitando || COLA.length > 0 || !!dep || $('hoja').classList.contains('on');
+window.__e = (q, d) => {
+  if (q === 'avance' && buscando) avance(d.a, d.t);
+  if (q === 'ligera' && borrando) { $('hn').textContent = 'Haciendo ligeras ' + d.a.toLocaleString('es-MX') + ' de ' + d.t.toLocaleString('es-MX'); $('hbar').style.width = d.a / d.t * 100 + '%'; if (d.a === d.t) setTimeout(() => { if (hoyo.fase === 'gira') hoyo.pon('Confirma para terminar'); }, 300); }
+  if (q === 'volver') pide('estado').then(e => { E = e; const ve = e.permiso === 'todo' || e.permiso === 'algunas'; pintar(); latido(); leePC(); if (dep && dep.id) miraDep(); if (D) pidePC(); if (ve && (d.cambio || !D) && !borrando && !dep && !$('hoja').classList.contains('on')) buscar(); });
+};
+(async () => {
+  E = await pide('estado');
+  try { const j = JSON.parse(await pide('leer', { k: 'elim' }) || 'null'); if (j) { ELIM = j.l || []; vacio = j.vacio || 0; elimBase = j.base || null; } } catch (e) {}
+  try { const t = +(await pide('leer', { k: 'tope' })); if (t) TOPE = t; SIEMPRE = (await pide('leer', { k: 'siempre' })) !== '0'; VIDEOS = (await pide('leer', { k: 'videos' })) !== '0'; HECHO = JSON.parse(await pide('leer', { k: 'hecho' }) || '{}') || {}; if (E.base >= 3) PEND = JSON.parse(await pide('archivo', { n: 'pendiente.json' }) || '[]') || []; if (E.base >= 5) CHICAS = new Set(JSON.parse(await pide('archivo', { n: 'chicas.json' }) || '[]') || []); } catch (e) {}
+  try { const n = JSON.parse(await pide('leer', { k: 'depno' }) || 'null'); if (Array.isArray(n)) NO = new Set(n); const d = JSON.parse(await pide('leer', { k: 'dep' }) || 'null'); if (d && d.id && ahora() - d.t < 6 * 3600) dep = d; } catch (e) {}
+  pintar(); await pide('lista'); latido(); leePC(); if (dep) { pintaDepV(); miraDep(); }
+  if (E.permiso === 'todo' || E.permiso === 'algunas') buscar();
+})();
+</script>
+</body>
+</html>
