@@ -1,0 +1,15 @@
+[   11.655414] Initializing XFRM netlink socket
+[   11.805901] systemd-fstab-generator[1672]: Checking was requested for "ephemeral0", but it is not a device.
+[   11.805913] systemd-fstab-generator[1672]: x-systemd.device-timeout ignored for ephemeral0
+[   11.824277] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[   12.015367] systemd-fstab-generator[1769]: Checking was requested for "ephemeral0", but it is not a device.
+[   12.015381] systemd-fstab-generator[1769]: x-systemd.device-timeout ignored for ephemeral0
+[   12.242431] systemd-fstab-generator[1907]: Checking was requested for "ephemeral0", but it is not a device.
+[   12.242444] systemd-fstab-generator[1907]: x-systemd.device-timeout ignored for ephemeral0
+[   13.125029] systemd-fstab-generator[2267]: Checking was requested for "ephemeral0", but it is not a device.
+[   13.125041] systemd-fstab-generator[2267]: x-systemd.device-timeout ignored for ephemeral0
+[   13.325628] Adding 3145724k swap on /swapfile.  Priority:-1 extents:22 across:30130172k SS
+[   48.954418] hv_balloon: Max. dynamic memory size: 16384 MB
+[  184.586085] systemd-fstab-generator[5245]: Checking was requested for "ephemeral0", but it is not a device.
+[  184.586099] systemd-fstab-generator[5245]: x-systemd.device-timeout ignored for ephemeral0
+[  232.242699] traps: WPEWebProcess[5936] trap invalid opcode ip:7fb11f8c8169 sp:7fff9f50c590 error:0 in libWPEWebKit-2.0.so.1.7.0[56c8169,7fb11a9d0000+548f000]

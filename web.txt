@@ -1,0 +1,222 @@
+bien partes de la barra 
+bien la barra suma el total 
+bien grupos 
+bien nada ocupado al empezar 
+bien detalle de fotos 
+bien dice qué apps, sin tocar nada 
+bien cada app tiene su pedazo en la barra 
+bien elegir una app mueve la barra 
+bien todas las apps 
+bien nombres raros no rompen 
+bien las protegidas no traen botón 
+bien pregunta por su nombre 
+bien decir que no, no pide nada 
+bien le pide a la PC solo esa 
+bien enseña que la PC trabaja 
+bien avisa que está abierta 
+bien desaparece al terminar 
+bien confirma por nombre las que sí se pueden 
+bien borró las dos y ninguna más 
+bien si la PC no contesta, se cancela 
+bien elegir capturas enseña cuánto recuperas 
+bien espera antes de cambiar de versión 
+bien cancelar no quita nada 
+bien borra solo las viejas, de un toque 
+bien la animación se quita sola 
+bien aparece Eliminado 
+bien dice en grande lo que falta vaciar 
+bien y te lleva a Fotos 
+bien se entera solo de que lo vaciaste 
+bien repetidas marcadas menos la mejor 
+se cayó el navegador, otra vez
+bien partes de la barra 
+bien la barra suma el total 
+bien grupos 
+bien nada ocupado al empezar 
+bien detalle de fotos 
+bien dice qué apps, sin tocar nada 
+bien cada app tiene su pedazo en la barra 
+bien elegir una app mueve la barra 
+bien todas las apps 
+bien nombres raros no rompen 
+bien las protegidas no traen botón 
+bien pregunta por su nombre 
+bien decir que no, no pide nada 
+bien le pide a la PC solo esa 
+bien enseña que la PC trabaja 
+bien avisa que está abierta 
+bien desaparece al terminar 
+bien confirma por nombre las que sí se pueden 
+bien borró las dos y ninguna más 
+bien si la PC no contesta, se cancela 
+bien elegir capturas enseña cuánto recuperas 
+bien espera antes de cambiar de versión 
+bien cancelar no quita nada 
+bien borra solo las viejas, de un toque 
+bien la animación se quita sola 
+bien aparece Eliminado 
+bien dice en grande lo que falta vaciar 
+bien y te lleva a Fotos 
+bien se entera solo de que lo vaciaste 
+bien repetidas marcadas menos la mejor 
+bien Borrar directo en repetidas deja una de cada grupo 
+bien borrar varios juntos 
+bien y se van de la lista 
+bien Eliminado según la PC y fotos en iCloud 
+bien deja máximo 300 
+bien no se queda ningún video pesado 
+bien las favoritas se quedan 
+bien prefiere fotos a capturas 
+bien repartidas en el tiempo 
+bien se pueden ver las que se quedan 
+bien y sacar una a mano 
+bien vuelve al inicio 
+bien si iOS no puede con todas, ofrece las más pesadas 
+bien y borra esas 50 
+bien recorta de un jalón 
+bien ya no estorba al terminar 
+bien el recorte se lleva todos los videos, o solo los pesados si eliges eso 
+bien y se acuerda 
+bien con 500 ya ofrece bajar a 300 
+bien sale el resto del iPhone 
+bien te lleva a Ajustes 
+bien queda palomeado 
+bien cancelar no marca nada 
+bien sin copias lo dice 
+bien dice cuánto quitó 
+bien sin errores 
+bien partes de la barra 
+bien la barra suma el total 
+bien grupos 
+bien nada ocupado al empezar 
+bien detalle de fotos 
+bien dice qué apps, sin tocar nada 
+bien cada app tiene su pedazo en la barra 
+bien elegir una app mueve la barra 
+bien todas las apps 
+bien nombres raros no rompen 
+bien las protegidas no traen botón 
+bien pregunta por su nombre 
+bien decir que no, no pide nada 
+bien le pide a la PC solo esa 
+bien enseña que la PC trabaja 
+bien avisa que está abierta 
+bien desaparece al terminar 
+bien confirma por nombre las que sí se pueden 
+bien borró las dos y ninguna más 
+bien si la PC no contesta, se cancela 
+bien elegir capturas enseña cuánto recuperas 
+bien espera antes de cambiar de versión 
+bien cancelar no quita nada 
+bien borra solo las viejas, de un toque 
+bien la animación se quita sola 
+bien aparece Eliminado 
+bien dice en grande lo que falta vaciar 
+bien y te lleva a Fotos 
+bien se entera solo de que lo vaciaste 
+bien repetidas marcadas menos la mejor 
+bien Borrar directo en repetidas deja una de cada grupo 
+bien borrar varios juntos 
+bien y se van de la lista 
+bien Eliminado según la PC y fotos en iCloud 
+bien deja máximo 300 
+bien no se queda ningún video pesado 
+bien las favoritas se quedan 
+bien prefiere fotos a capturas 
+bien repartidas en el tiempo 
+bien se pueden ver las que se quedan 
+bien y sacar una a mano 
+bien vuelve al inicio 
+bien si iOS no puede con todas, ofrece las más pesadas 
+bien y borra esas 50 
+bien recorta de un jalón 
+bien ya no estorba al terminar 
+bien el recorte se lleva todos los videos, o solo los pesados si eliges eso 
+bien y se acuerda 
+bien con 500 ya ofrece bajar a 300 
+bien sale el resto del iPhone 
+bien te lleva a Ajustes 
+bien queda palomeado 
+bien sin errores 
+bien partes de la barra 
+bien la barra suma el total 
+bien grupos 
+bien nada ocupado al empezar 
+bien detalle de fotos 
+bien pide actualizar para ver apps 
+bien elegir capturas enseña cuánto recuperas 
+bien espera antes de cambiar de versión 
+bien cancelar no quita nada 
+bien borra solo las viejas, de un toque 
+bien la animación se quita sola 
+bien aparece Eliminado 
+bien dice en grande lo que falta vaciar 
+bien y te lleva a Fotos 
+bien se entera solo de que lo vaciaste 
+bien repetidas marcadas menos la mejor 
+bien Borrar directo en repetidas deja una de cada grupo 
+bien borrar varios juntos 
+bien y se van de la lista 
+bien deja máximo 300 
+bien no se queda ningún video pesado 
+bien las favoritas se quedan 
+bien prefiere fotos a capturas 
+bien repartidas en el tiempo 
+bien se pueden ver las que se quedan 
+bien y sacar una a mano 
+bien vuelve al inicio 
+bien si iOS no puede con todas, ofrece las más pesadas 
+bien y borra esas 50 
+bien recorta de un jalón 
+bien ya no estorba al terminar 
+bien el recorte se lleva todos los videos, o solo los pesados si eliges eso 
+bien y se acuerda 
+bien con 500 ya ofrece bajar a 300 
+bien sale el resto del iPhone 
+bien te lleva a Ajustes 
+bien queda palomeado 
+bien sin errores 
+bien sale el interruptor Para siempre, prendido 
+bien decir que no, no hace nada 
+bien si iOS no da permiso, todo se queda igual 
+bien optimiza sin tocar favoritas 
+bien no se repite en las que ya hizo 
+bien la PC vacía también las originales 
+bien la PC quita justo lo borrado 
+bien y ya no pide vaciar nada 
+bien con la PC apagada quedan pendientes y lo dice 
+bien si recuperaste una foto, esa no se toca 
+bien se puede apagar 
+bien sin errores (para siempre) 
+bien Depurar junta todo 
+bien lo de iOS empieza apagado 
+bien y se guarda si lo prendes 
+bien avisa lo que implica 
+bien si dices que no, nada 
+bien si no dejas borrar las fotos, ahí se detiene 
+bien le pide a la PC solo lo elegido 
+bien pide Face ID 
+bien espera a que prenda 
+bien al volver sigue donde iba 
+bien dice cuánto recuperó y qué no se pudo 
+bien y termina 
+bien sin copias atoradas ya no sale ese paso 
+bien si la PC está apagada lo dice y no queda pedido 
+bien sin errores (depurar) 
+bien sin llave ofrece activarlo 
+bien dice los tres pasos 
+bien lleva a App Store 
+bien lleva a prenderla 
+bien dice dónde tocar 
+bien lleva a Ajustes 
+bien enseña el número 
+bien ya quedó 
+bien Depurar sin PC: solo lo que puede 
+bien mide las apps sola 
+bien quita la app sin PC 
+bien se lo pide a sí mismo 
+bien ya no habla de la PC 
+bien si falta la VPN lo dice 
+bien la papelera se vacía sin PC 
+bien sin errores (sin PC) 
+TODO BIEN
