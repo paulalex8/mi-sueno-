@@ -644,7 +644,7 @@ const hoyo = {
   /* con la PC vaciando la papelera, el contador es el de verdad */
   real(ya, de) { this.rea = de ? ya / de : 1; },
   cuadro(t) {
-    if (!this.vivo) return; const dt = Math.min(.05, (t - this.ult) / 1000); this.ult = t; const s = (t - this.t0) / 1000, H = innerHeight, W = innerWidth, abajo = H * .36;
+    if (!this.vivo) return; const dt = Math.min(.12, (t - this.ult) / 1000); this.ult = t; const s = (t - this.t0) / 1000, H = innerHeight, W = innerWidth, abajo = H * .36;
     let vivas = 0; const tope = this.rea === undefined ? 1 : Math.max(.04, this.rea);
     if (this.fase === 'traga') { const f = Math.min(1, (t - this.t1) / this.dura), g = f * f * (3 - 2 * f); this.va = Math.max(this.va, this.meta * Math.min(g, tope)); this.pon(this.rea === undefined ? '' : 'Para siempre · ' + Math.round(this.va).toLocaleString('es-MX') + ' de ' + this.meta.toLocaleString('es-MX')); }
     const queda = this.fase === 'traga' ? 1 - this.va / this.meta : 1;
@@ -666,7 +666,7 @@ const hoyo = {
       if (q.k) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 520 * dt; q.l -= dt * 1.5; if (q.l <= 0) return false; X.globalAlpha = q.l; X.fillStyle = q.c; X.beginPath(); X.arc(q.x, q.y, q.w * q.l + .4, 0, 7); X.fill(); return true; }
       q.d -= dt * 90 * q.v; q.a += dt * (2 + 160 / Math.max(30, q.d)); if (q.d < 12) return false; X.globalAlpha = Math.min(1, q.d / 90) * .8; X.fillStyle = q.c; X.beginPath(); X.arc(W / 2 + Math.cos(q.a) * q.d, H * .8 + Math.sin(q.a) * q.d * .33, q.w, 0, 7); X.fill(); return true;
     }); X.globalAlpha = 1;
-    if (this.fase === 'traga' && this.va >= this.meta * .999 && !vivas) { this.va = this.meta; const r = this.listo; this.fase = 'fin'; this.listo = null; if (r) r(); }
+    if (this.fase === 'traga' && this.va >= this.meta * .999 && (!vivas || t - this.t1 > this.dura + 3000)) { this.va = this.meta; const r = this.listo; this.fase = 'fin'; this.listo = null; if (r) r(); }
     requestAnimationFrame(q => this.cuadro(q));
   },
   chispa(x, y) { if (quieto) return; if (Math.random() < .5) vibra(); for (let i = 0; i < 12; i++) { const a = -Math.PI * Math.random(), v = 120 + Math.random() * 260; this.chis.push({ k: 1, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: ['#ff407f', '#fff', '#70e3ff', '#ad73ff'][i % 4], w: 2 + Math.random() * 2 }); } },
