@@ -1,0 +1,11 @@
+127.0.0.1 - - [23/Dec/2026 05:15:12] code 404, message File not found
+127.0.0.1 - - [23/Dec/2026 05:15:12] "GET /nada/pagina.json HTTP/1.1" 404 -
+127.0.0.1 - - [23/Dec/2026 05:15:59] code 404, message File not found
+127.0.0.1 - - [23/Dec/2026 05:15:59] "GET /nada/pagina.json HTTP/1.1" 404 -
+127.0.0.1 - - [23/Dec/2026 05:21:07] "GET /nueva/pagina.json HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 05:21:07] "GET /nueva/pagina-900001.html HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 05:21:17] "GET /nueva/pagina.json HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 05:21:22] "GET /mala/pagina.json HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 05:21:22] "GET /mala/pagina-900002.html HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 05:21:43] code 404, message File not found
+127.0.0.1 - - [23/Dec/2026 05:21:44] "GET /nada/pagina.json HTTP/1.1" 404 -

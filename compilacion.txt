@@ -1,0 +1,7 @@
+((26, 2), 'iPhone 16', '06AAB959-2B6C-4DF0-98E2-359877513300')
+** BUILD SUCCEEDED **
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Encoger.swift:1:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Encoger.swift:174:42: warning: capture of 'entra' with non-sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Encoger.swift:175:44: warning: capture of 'salida' with non-sendable type 'AVAssetReaderOutput' in a '@Sendable' closure
+codigo=0
+Xcode 16.4
