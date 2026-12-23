@@ -1,6 +1,6 @@
 module prueba
 
-go 1.27.5
+go 1.24.0
 
 require golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
 
