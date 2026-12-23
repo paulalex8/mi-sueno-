@@ -4,8 +4,8 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), motor = process.argv[2] || 'webkit', sal = process.argv[3] || '/tmp/web'; fs.mkdirSync(sal, { recursive: true });
 const im = n => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(AQUI, '../muestras', n)).toString('base64');
 const imgs = ['astro.jpg', 'cafe.jpg', 'gato1.jpg', 'cohete.jpg', 'monedas.jpg', 'chat1_copia.jpg'].map(im);
-const nav = await pw[motor].launch(motor === 'chromium' ? { executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {});
-let mal = 0; const ok = (q, si, d) => { if (!si) mal++; console.log(si ? 'bien' : 'MAL ', q, si ? '' : JSON.stringify(d)); };
+const abre = () => pw[motor].launch(motor === 'chromium' ? { executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {});
+let nav; let mal = 0; const ok = (q, si, d) => { if (!si) mal++; console.log(si ? 'bien' : 'MAL ', q, si ? '' : JSON.stringify(d)); };
 const limpio = t => t.replace(/\s+/g, ' ').trim();
 
 async function recorre(BASE, PER) {
@@ -141,6 +141,9 @@ async function siempre() {
   await val(() => { const i = F.findIndex(f => PEND.some(x => x[0] === f.id)); window.__rec = F[i].id; F[i].ido = false; }); await pc(true); await val(() => purga()); a = await val(() => ({ pend: PEND.length, si: __quitadas.some(r => r.includes(__rec.split('/')[0] + '.')) })); ok('si recuperaste una foto, esa no se toca', a.pend === 0 && !a.si, a);
   await p.click('#bs'); ok('se puede apagar', (await p.getAttribute('#bs', 'aria-checked')) === 'false' && (await val(() => __f.siempre)) === '0'); ok('sin errores (para siempre)', !errs.length, errs); await c.close();
 }
-await recorre(5, 'falta'); await recorre(2, 'todo'); await recorre(1, 'todo'); await siempre();
- await nav.close();
+// cada recorrido en un navegador nuevo; si el navegador (no la página) se cae, se repite una vez
+for (const f of [() => recorre(5, 'falta'), () => recorre(2, 'todo'), () => recorre(1, 'todo'), siempre]) for (let v = 0; ; v++) {
+  const m0 = mal; nav = await abre();
+  try { await f(); await nav.close(); break; } catch (e) { await nav.close().catch(() => 0); if (v || !/has been closed|crashed/i.test(String(e))) throw e; mal = m0; console.log('se cayó el navegador, otra vez'); }
+}
 console.log(mal ? 'FALLÓ ' + mal : 'TODO BIEN'); process.exit(mal ? 1 : 0);
