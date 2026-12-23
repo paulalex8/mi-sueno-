@@ -98,10 +98,7 @@ async function recorre(BASE, PER) {
   }
   ok('sin errores', !errs.length, errs); await c.close();
 }
-/* Borrar para siempre: base 3 y una PC de mentiras que vacía la papelera */
-async function siempre() {
-  const BASE = 5, PER = 'todo', c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(({ imgs, BASE, PER }) => {
+const INICIO = ({ imgs, BASE, PER }) => {
     const N = 3000, fotos = []; const t0 = Date.now() / 1e3;
     for (let i = 0; i < N; i++) { const v = i % 40 === 0, cap = i % 5 === 1; fotos.push(['ID' + i + '/L0/001', v ? 1 : 0, cap ? 4 : 0, v ? 3e7 + i * 5e4 : 1.8e6 + (i % 97) * 2e4, cap ? 1179 : 3024, cap ? 2556 : 4032, Math.round(t0 - i * 9e4), v ? 12.3 : 0, i % 50 === 7 ? 1 : 0, 0, i % 60 === 3 ? 2.1 : 14, 120, 220, 40, v && i % 80 === 0 ? 'RPReplay_Final' + i : 'IMG_' + i + '.HEIC']); }
     const rep = []; for (let k = 0; k < 60; k++) rep.push([k * 10 + 2, k * 10 + 4, ...(k % 3 ? [] : [k * 10 + 5])]);
@@ -125,7 +122,11 @@ async function siempre() {
     } } } };
     const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
     Object.defineProperty(HTMLImageElement.prototype, 'src', { get() { return d.get.call(this); }, set(v) { const m = /ID(\d+)/.exec(decodeURIComponent(v)); d.set.call(this, m ? imgs[m[1] % imgs.length] : v); } });
-  }, { imgs, BASE, PER });
+  };
+/* Borrar para siempre: base 3 y una PC de mentiras que vacía la papelera */
+async function siempre() {
+  const BASE = 5, PER = 'todo', c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(INICIO, { imgs, BASE, PER });
   const val = f => p.evaluate(f), foto = q => p.screenshot({ path: path.join(sal, 'b3-' + q + '.png') }), fin = async () => { await p.waitForTimeout(150); await p.waitForFunction(() => !hoyo.vivo && !borrando, null, { timeout: 60000 }); await p.waitForTimeout(200); };
   const pc = on => val(on ? () => { window.__quitadas = window.__quitadas || []; window.__pcv = setInterval(() => { const d = JSON.parse(__f['purga.json'] || 'null'); if (!d || !d.id) return; const v = JSON.parse(__f['purgado.json'] || 'null'); if (v && v.id === d.id && v.fin) return; const ya = Math.min(d.rutas.length, (v && v.id === d.id ? v.ya : 0) + Math.ceil(d.rutas.length / 5)); if (ya === d.rutas.length) __quitadas.push(...d.rutas); __f['purgado.json'] = JSON.stringify({ id: d.id, ya, de: d.rutas.length, mal: 0, fin: ya === d.rutas.length }); }, 700); } : () => clearInterval(window.__pcv));
   await p.goto('file://' + path.join(AQUI, '../web/pagina.html')); await p.waitForSelector('[aria-label=Listo]'); await p.waitForTimeout(600);
@@ -141,8 +142,27 @@ async function siempre() {
   await val(() => { const i = F.findIndex(f => PEND.some(x => x[0] === f.id)); window.__rec = F[i].id; F[i].ido = false; }); await pc(true); await val(() => purga()); a = await val(() => ({ pend: PEND.length, si: __quitadas.some(r => r.includes(__rec.split('/')[0] + '.')) })); ok('si recuperaste una foto, esa no se toca', a.pend === 0 && !a.si, a);
   await p.click('#bs'); ok('se puede apagar', (await p.getAttribute('#bs', 'aria-checked')) === 'false' && (await val(() => __f.siempre)) === '0'); ok('sin errores (para siempre)', !errs.length, errs); await c.close();
 }
+/* Depurar: la app hace lo suyo y una PC de mentiras hace lo demás, con reinicio y todo */
+async function depurar() {
+  const c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(INICIO, { imgs, BASE: 4, PER: 'todo' }); await p.addInitScript(() => { __pc.dep = 1; __pc.cpl = 20.37e9; });
+  const val = (f, x) => p.evaluate(f, x), foto = q => p.screenshot({ path: path.join(sal, 'd-' + q + '.png') }), res = async (paso, r, mas) => { await val(([paso, r, mas]) => { const d = JSON.parse(__f['depura.json']); __f['depurado.json'] = JSON.stringify({ id: d.id, paso, r, antes: 7e9, ...mas }); }, [paso, r, mas || {}]); await p.waitForTimeout(1100); };
+  await p.goto('file://' + path.join(AQUI, '../web/pagina.html')); await p.waitForSelector('[aria-label=Listo]'); await p.waitForTimeout(700);
+  let t = limpio(await p.innerText('#dep')); ok('Depurar junta todo', /Fotos de más/.test(t) && /Copias de iCloud.*20\.4 GB/.test(t) && /Reserva de iOS/.test(t) && !(await p.innerText('#todo')), t); await foto('1-tarjeta');
+  ok('lo de iOS empieza apagado', (await p.getAttribute('[data-d=ios]', 'aria-checked')) === 'false'); await p.click('[data-d=ios]'); ok('y se guarda si lo prendes', (await val(() => __f.depno)) === '[]');
+  await p.click('#dgo'); await p.waitForTimeout(450); await foto('2-confirma'); t = limpio(await p.innerText('#hoja')); ok('avisa lo que implica', /no se recupera/.test(t) && /respaldan/.test(t) && /seguridad/.test(t) && /código/.test(t), t); await p.click('#dn'); await p.waitForTimeout(350); ok('si dices que no, nada', !(await val(() => __f['depura.json'] || window.__borradas)));
+  await val(() => { __cancela = true; }); await p.click('#dgo'); await p.waitForTimeout(400); await p.click('#ds'); await p.waitForTimeout(1500); await p.waitForFunction(() => !hoyo.vivo && !borrando); ok('si no dejas borrar las fotos, ahí se detiene', !(await val(() => __f['depura.json'])) && !(await val(() => !!dep))); await val(() => { __cancela = false; });
+  await p.click('#dgo'); await p.waitForTimeout(400); await p.click('#ds'); await p.waitForTimeout(400); await p.waitForFunction(() => !hoyo.vivo && !borrando && dep && dep.id, null, { timeout: 60000 }); await p.waitForTimeout(500); let q = await val(() => ({ d: JSON.parse(__f['depura.json']), oc: __ocupada() })); ok('le pide a la PC solo lo elegido', q.d.pasos.join() === 'eliminados,nube,ios,reinicio' && q.oc, q); await foto('3-buscando');
+  await res('eliminados', {}); await res('cara', {}); ok('pide Face ID', /Mira tu iPhone/.test(await p.innerText('#depv'))); await foto('4-cara'); await res('nube', { eliminados: 'listo' }); await foto('5-va');
+  await res('fin', { eliminados: 'listo', nube: 'listo', ios: 'no: no encontre «Automática»' }, { fin: true, reinicia: true, despues: 41e9 }); ok('espera a que prenda', /Reiniciando/.test(await p.innerText('#depv'))); await foto('6-reinicia');
+  const g = await val(() => __f); await p.addInitScript(g => { Object.assign(window.__f, g); }, g); await p.reload(); await p.waitForTimeout(900); ok('al volver sigue donde iba', /Reiniciando/.test(await p.innerText('#depv'))); await res('fin', { eliminados: 'listo', nube: 'listo', ios: 'no: no encontre «Automática»', reinicio: 'listo' }, { fin: true, despues: 42.5e9 }); await val(() => __libre(42.5e9)); t = limpio(await p.innerText('#depv')); ok('dice cuánto recuperó y qué no se pudo', /\+4\d\.\d GB|\+35\.5 GB/.test(t) && /no encontre/.test(t), t); await foto('7-fin');
+  await p.click('#dfin'); await p.waitForSelector('[aria-label=Listo]'); await p.waitForTimeout(700); q = await val(() => ({ dep: __f.dep, on: document.getElementById('depv').classList.contains('on') })); ok('y termina', q.dep === 'null' && !q.on, q);
+  await val(() => { const o = Date.now; __pc.cpl = 0; PC.cpl = 0; pintar(); }); ok('sin copias atoradas ya no sale ese paso', !(await p.$('[data-d=nube]')));
+  await val(() => { NO = new Set(['fotos', 'ios', 'nube']); pintaDep(); }); await p.click('#dgo'); await p.waitForTimeout(400); await p.click('#ds'); await p.waitForTimeout(500); await val(() => { const o = Date.now; Date.now = () => o() + 200e3; }); await p.waitForTimeout(1500); t = limpio(await p.innerText('#hoja')); ok('si la PC está apagada lo dice y no queda pedido', /no contestó/.test(t) && (await val(() => __f['depura.json'])) === 'null', t);
+  ok('sin errores (depurar)', !errs.length, errs); await c.close();
+}
 // cada recorrido en un navegador nuevo; si el navegador (no la página) se cae, se repite una vez
-for (const f of [() => recorre(5, 'falta'), () => recorre(2, 'todo'), () => recorre(1, 'todo'), siempre]) for (let v = 0; ; v++) {
+for (const f of [() => recorre(5, 'falta'), () => recorre(2, 'todo'), () => recorre(1, 'todo'), siempre, depurar]) for (let v = 0; ; v++) {
   const m0 = mal; nav = await abre();
   try { await f(); await nav.close(); break; } catch (e) { await nav.close().catch(() => 0); if (v || !/has been closed|crashed/i.test(String(e))) throw e; mal = m0; console.log('se cayó el navegador, otra vez'); }
 }

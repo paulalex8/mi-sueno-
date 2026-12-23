@@ -105,6 +105,17 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 .todo{background:linear-gradient(160deg,#0d3a3a,#0c1c3a);border:2px solid var(--verde);border-radius:22px;padding:16px;margin-top:12px}.todo h3{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:17px}.todo h3 svg{color:var(--ambar)}.todo h3 span{flex:1}.todo h3 b{font-size:27px;color:var(--verde)}
 .tres{display:flex;gap:8px;margin-bottom:14px}.tres div{flex:1;text-align:center;background:#ffffff12;border-radius:16px;padding:11px 4px 9px}.tres svg{display:block;margin:0 auto 4px;font-size:19px}.tres b{display:block;color:#fff;font-size:20px;line-height:1.15}.tres span{font-size:12.5px;color:var(--gris);font-weight:600}
 .todo .borrar{background:var(--verde);color:#04241a;box-shadow:0 0 26px #3df5a655}
+.dep{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 100% 0,#1c5a8f 0,#0c1c3a 62%);border:2px solid var(--cian);border-radius:24px;padding:16px;margin-top:12px}
+.dep h3{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:18px}.dep h3 span{flex:1}.dep h3 b{font-size:26px;color:var(--verde)}.dep h3 svg{color:var(--cian)}
+.dp{display:flex;align-items:center;gap:12px;width:100%;padding:9px 0;text-align:left}.dp+.dp{border-top:1px solid #ffffff14}.dp .ico{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:17px;flex:none;transition:opacity .2s}
+.dp>span:nth-child(2){flex:1;font-weight:700;font-size:15.5px}.dp small{display:block;font-weight:500;color:var(--gris);font-size:12.5px;margin-top:1px}.dp>b{font-size:15px;white-space:nowrap}
+.dp i{width:28px;height:28px;border-radius:50%;border:2.5px solid #4a5f8a;display:grid;place-items:center;flex:none;font-size:14px;color:var(--fondo)}.dp i svg{opacity:0;stroke-width:3.2}.dp.on i{background:var(--verde);border-color:var(--verde)}.dp.on i svg{opacity:1}.dp:not(.on) .ico,.dp:not(.on)>b{opacity:.4}
+.dep .borrar{margin-top:12px;background:linear-gradient(90deg,#1f9eff,#3df5a6);color:#04142a;box-shadow:0 0 28px #3df5a655}
+.depv{position:fixed;inset:0;z-index:55;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--arr) + 20px) 26px calc(var(--aba) + 26px);background:radial-gradient(90% 60% at 50% 30%,#10396a,#040914 70%);text-align:center}.depv.on{display:flex}
+.aro{position:relative;width:190px;height:190px;display:grid;place-items:center;margin-bottom:22px}.aro svg.a{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.aro circle{fill:none;stroke-width:9;stroke:#ffffff14}.aro circle+circle{stroke:var(--verde);stroke-linecap:round;transition:stroke-dashoffset .6s;filter:drop-shadow(0 0 8px #3df5a6aa)}
+.aro b{font-size:34px;line-height:1;white-space:nowrap}.aro .gr{font-size:64px;color:var(--cian);animation:late 1.4s infinite ease-in-out}@keyframes late{50%{transform:scale(1.12);opacity:.7}}
+.depv h2{font:700 25px ui-rounded,-apple-system,system-ui;margin:0 0 6px}.depv>p{margin:0 0 20px;color:var(--gris);min-height:20px}.dl{width:100%;max-width:340px;background:#ffffff0d;border-radius:20px;padding:6px 16px;margin-bottom:22px}
+.dl div{display:flex;align-items:center;gap:12px;padding:11px 0;text-align:left;font-weight:650;color:var(--gris)}.dl div+div{border-top:1px solid #ffffff12}.dl span{flex:1}.dl small{display:block;font-weight:500;font-size:12px;color:var(--ambar)}.dl .ya{color:#fff}.dl .ya>svg:last-child{color:var(--verde)}.dl .no>svg:last-child{color:var(--ambar)}.dl .va{color:#fff}.dl em{width:17px;height:17px;border-radius:50%;border:2.5px solid #5c6f94;border-top-color:var(--cian);animation:gira .8s linear infinite}
 .siempre{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--placa)}
 .siempre span{flex:1;font-weight:700;font-size:15.5px}.siempre small{display:block;font-weight:500;color:var(--gris);font-size:13px;margin-top:2px}.siempre svg.i{color:var(--ambar);font-size:20px}
 .siempre u{width:52px;height:32px;border-radius:99px;background:#33456b;position:relative;transition:background .25s;flex:none}.siempre u:after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.2,.85,.2,1)}
@@ -191,6 +202,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
   <div class="cab" id="cab"><b class="num" id="libre">—</b><span id="total"></span></div>
   <div class="disco" id="disco"></div>
   <div class="leyenda" id="leyenda"></div>
+  <div id="dep"></div>
   <div id="todo"></div>
   <div id="falta"></div>
   <div id="siempre"></div>
@@ -210,6 +222,7 @@ svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 <div class="chapa num" id="chapa" role="status"></div>
 <div class="hoyo" id="hoyo" aria-hidden="true"><canvas id="chispas"></canvas><div class="escena" id="escena"><div class="portal" id="portal"><i></i><i></i><i></i><b></b></div><div class="cartas" id="cartas"></div></div>
   <div class="marca"><b class="num" id="hgb"></b><span id="hn"></span><div class="hbar"><i id="hbar"></i></div></div><div class="hfin" id="hfin"></div></div>
+<div class="depv" id="depv" role="status"></div>
 <div class="velo" id="velo"></div>
 <div class="hoja" id="hoja"></div>
 <div class="permiso" id="permiso"></div>
@@ -459,7 +472,7 @@ function plan() {
 function pintaTodo() {
   const e = $('todo'); if (!D || donde) { if (!D) e.innerHTML = ''; return; }
   const p = plan(), b = p.bq + p.bc, i = c => c.toLocaleString('es-MX');
-  if (!p.quita.length && !p.chica.length) { e.innerHTML = ''; return; }
+  if (puedeDepurar() || (!p.quita.length && !p.chica.length)) { e.innerHTML = ''; return; }
   e.innerHTML = `<div class="todo"><h3>${ic('rayo')}<span>Optimizar todo</span><b class="num">+${tam(b)}</b></h3><div class="tres">${p.quita.length ? `<div style="color:#ff7da6">${ic('basura')}<b class="num">${i(p.quita.length)}</b><span>se van</span></div>` : ''}${p.chica.length ? `<div style="color:var(--cian)">${ic('chico')}<b class="num">${i(p.chica.length)}</b><span>más ligeras</span></div>` : ''}<div style="color:var(--verde)">${ic('estrella')}<b class="num">${i(F.reduce((t, f) => t + !f.ido, 0) - p.quita.length)}</b><span>se quedan</span></div></div><button class="borrar" id="to" aria-label="Optimizar todo"${borrando || buscando ? ' disabled' : ''}>${ic('rayo')}<span>Optimizar todo</span><span class="num" style="flex:none">${tam(b)}</span></button></div>`;
   $('to').onclick = () => {
     const q = plan(), nv = q.quita.filter(x => F[x].video).length; vibra();
@@ -470,7 +483,7 @@ function pintaTodo() {
 async function optimiza(q) {
   if (borrando || buscando) return;
   if (E.base < 5) return borra(q.quita, CLASES.map(c => c.id));
-  const k = escala(), todas = [...q.quita, ...q.chica], peso = new Map(todas.map(i => [F[i].id, F[i].bytes * k])), fijo = SIEMPRE && puedeSiempre();
+  const k = escala(), todas = [...q.quita, ...q.chica], peso = new Map(todas.map(i => [F[i].id, F[i].bytes * k])), fijo = SIEMPRE && puedeSiempre() && !(dep && dep.elim);
   borrando = true; pie(); vibra('fuerte'); hoyo.abre(todas); hoyo.gb = q.bq + q.bc; hoyo.pon(q.chica.length ? 'Haciendo más ligeras' : 'Confirma para borrar');
   let r; try { r = await pide('optimizar', { ids: q.chica.map(i => F[i].id), quita: q.quita.map(i => F[i].id), cfg: E.prueba ? { ...LIGERO, ahorro: .95 } : LIGERO }); } catch (e) { r = { ok: false, error: String(e) }; }
   if (r && r.iguales) for (const x of r.iguales) CHICAS.add(x);
@@ -480,6 +493,71 @@ async function optimiza(q) {
     if (!fuera.size) { borrando = false; hoyo.quita(); pintar(); return chapa(ic('ok') + 'Ya estaba todo ligero'); }
     const b = pesa(q.quita) * k + (r.ahorro || 0) * k; hoyo.gb = b; hoyo.meta = fuera.size; await trasBorrar(r, fuera, CLASES.map(c => c.id), peso, pesa([...fuera]) * k, fijo); buscar();
   } else { guardaChicas(); noSePudo(r, q.quita); }
+}
+
+/* ====== Depurar: todo de un jalón. Lo de las fotos lo hace la app; lo que iOS solo deja hacer en la pantalla, lo hace tu PC ====== */
+const puedeDepurar = () => E.base >= 2 && !!(PC && PC.dep);
+let NO = new Set(['ios']), dep = null;      /* los que apagaste; lo de iOS empieza apagado porque después las actualizaciones las pones tú */
+function pasosDep() {
+  const p = plan(), n = p.quita.length + p.chica.length, e = partes().elim0, atora = PC.cpl || 0, ya = HECHO.ios && ahora() - HECHO.ios < 90 * 86400;
+  return [
+    n && { id: 'fotos', nombre: 'Fotos de más', nota: (p.quita.length ? p.quita.length.toLocaleString('es-MX') + ' se van' : '') + (p.quita.length && p.chica.length ? ' · ' : '') + (p.chica.length ? p.chica.length.toLocaleString('es-MX') + ' más ligeras' : ''), icono: 'foto', color: '#ff7da6', b: p.bq + p.bc, p },
+    { id: 'eliminados', nombre: 'Vaciar Eliminados', nota: 'Para siempre', icono: 'basura', color: '#ffb021', b: e },
+    atora > 2e8 && { id: 'nube', nombre: 'Copias de iCloud', nota: 'Atoradas. Apaga su respaldo', icono: 'nube', color: '#70e3ff', b: atora },
+    !ya && { id: 'ios', nombre: 'Reserva de iOS', nota: 'Tú actualizas', icono: 'cel', color: '#ad73ff', b: 0, t: 'hasta 10 GB' },
+    { id: 'reinicio', nombre: 'Reiniciar', nota: 'Suelta la caché', icono: 'otra', color: '#3df5a6', b: 0 }
+  ].filter(Boolean);
+}
+function pintaDep() {
+  const e = $('dep'); if (!D || donde) { if (!D) e.innerHTML = ''; return; }
+  if (E.base < 2) { e.innerHTML = `<div class="dep"><h3>${ic('rayo')}<span>Depurar todo el iPhone</span></h3><p style="margin:4px 0 12px;color:#c9d6f0">Toca <b>UPDATE</b> en AltStore una vez.</p><button class="azul" id="dalt">${ic('abrir')}Abrir AltStore</button></div>`; $('dalt').onclick = () => pide('abrir', { a: 'altstore' }).catch(() => 0); return; }
+  if (!puedeDepurar()) { e.innerHTML = ''; return; }
+  const l = pasosDep(), si = l.filter(x => !NO.has(x.id)), b = si.reduce((t, x) => t + x.b, 0);
+  e.innerHTML = `<div class="dep"><h3>${ic('rayo')}<span>Depurar</span><b class="num">${b > 1e6 ? '+' + tam(b) : ''}</b></h3>${l.map(x => `<button class="dp${NO.has(x.id) ? '' : ' on'}" data-d="${x.id}" role="switch" aria-checked="${!NO.has(x.id)}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span>${x.nombre}<small>${x.nota}</small></span><b class="num">${x.t || (x.b > 1e6 ? tam(x.b) : '')}</b><i>${ic('ok')}</i></button>`).join('')}<button class="borrar" id="dgo" aria-label="Depurar"${!si.length || borrando || buscando || dep ? ' disabled' : ''}>${ic('rayo')}<span>Depurar</span>${ic('der')}</button></div>`;
+  e.querySelectorAll('[data-d]').forEach(q => { q.onclick = () => { const id = q.dataset.d; NO.has(id) ? NO.delete(id) : NO.add(id); vibra(); pide('guardar', { k: 'depno', v: JSON.stringify([...NO]) }).catch(() => 0); pintaDep(); }; });
+  $('dgo').onclick = () => {
+    const s = pasosDep().filter(x => !NO.has(x.id)), hay = q => s.some(x => x.id === q), t = s.reduce((q, x) => q + x.b, 0), av = [];
+    if (hay('fotos') || hay('eliminados')) av.push(['basura', 'Lo borrado no se recupera']); if (hay('nube')) av.push(['nube', 'Las fotos nuevas ya no se respaldan en iCloud']); if (hay('ios')) av.push(['cel', 'Las actualizaciones, también las de seguridad, las instalas tú']); if (hay('reinicio')) av.push(['candado', 'Al prender, pon tu código']);
+    vibra(); hoja(`<div class="ok" style="background:var(--cian);box-shadow:0 0 28px #70e3ff88">${ic('rayo')}</div><b class="num" style="font-size:34px">${t > 1e6 ? '+' + tam(t) : 'Depurar'}</b><div class="dl" style="margin:12px auto 18px">${av.map(a => `<div class="ya">${ic(a[0])}<span>${a[1]}</span></div>`).join('')}</div><button class="azul" id="ds" aria-label="Sí, depurar">${ic('rayo')}Sí, depurar</button><button class="mini" id="dn">Mejor no</button>`);
+    $('dn').onclick = () => hoja(); $('ds').onclick = () => { hoja(); depura(s); };
+  };
+}
+async function depura(s) {
+  if (dep || borrando || buscando) return; const f = s.find(x => x.id === 'fotos'), antes = E.libre;
+  if (f) {      /* primero las fotos: iOS pregunta una vez. Si dices que no, aquí se acaba */
+    const q = f.p, n = F.filter(x => x.ido).length, m = F.length; dep = { fotos: true, elim: s.some(x => x.id === 'eliminados') };
+    await (E.base >= 5 ? optimiza(q) : borra(q.quita, CLASES.map(c => c.id))); dep = null;
+    if (F.length === m && F.filter(x => x.ido).length === n) return pintar();
+  }
+  const l = s.filter(x => x.id !== 'fotos'); if (!l.length) return pintar();
+  dep = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), l: [...(f ? [{ id: 'fotos', nombre: f.nombre, icono: f.icono }] : []), ...l.map(x => ({ id: x.id, nombre: x.nombre, icono: x.icono }))], antes, t: ahora(), v: null, hizo: !!f };
+  latido(); pintaDepV(); const ok = await pide('apunta', { n: 'depura.json', v: JSON.stringify({ id: dep.id, t: Math.round(ahora()), pasos: l.map(x => x.id) }) }).catch(() => false);
+  if (!ok) { dep = null; $('depv').classList.remove('on'); return hoja('<p style="color:#fff;font-weight:650">No se pudo avisar a tu PC</p><button class="azul" onclick="hoja()">OK</button>'); }
+  pide('guardar', { k: 'dep', v: JSON.stringify(dep) }).catch(() => 0); miraDep();
+}
+const sinDep = () => { dep = null; pide('guardar', { k: 'dep', v: 'null' }).catch(() => 0); };
+let mirando = false;
+async function miraDep() {
+  if (mirando) return; mirando = true;
+  while (dep && dep.id) {
+    let d = null; try { d = JSON.parse(await pide('archivo', { n: 'depurado.json' }) || 'null'); } catch (e) {}
+    if (!dep) break;
+    if (d && d.id === dep.id) { const nuevo = JSON.stringify(d) !== JSON.stringify(dep.v); dep.v = d; if (nuevo) pintaDepV(); if (d.fin && !(d.reinicia && ahora() - dep.t < 900 && d.r.reinicio !== 'listo')) { finDep(); break; } }
+    else if (!document.hidden && ahora() - dep.t > (E.prueba ? 8 : 130)) { pide('apunta', { n: 'depura.json', v: 'null' }).catch(() => 0); sinDep(); $('depv').classList.remove('on'); hoja('<p style="color:#fff;font-weight:650">Tu PC no contestó</p><p>Préndela y déjala en el mismo Wi‑Fi. Lo de tu iPhone no cambió.</p><button class="azul" onclick="hoja()">OK</button>'); pintar(); break; }
+    await new Promise(r => setTimeout(r, 900));
+  }
+  mirando = false;
+}
+const PORQUE = e => esc(String(e).replace(/^no: ?/, '')) || 'No se pudo';
+function pintaDepV(gana) {
+  if (!dep) return; const v = dep.v || {}, r = v.r || {}, L = 2 * Math.PI * 88, l = dep.l, hechos = l.filter(x => (x.id === 'fotos' && dep.hizo) || r[x.id]).length, fin = gana !== undefined, cara = v.paso === 'cara', rein = v.fin && v.reinicia && !fin;
+  $('depv').innerHTML = `<div class="aro"><svg class="a" viewBox="0 0 190 190"><circle cx="95" cy="95" r="88"/><circle cx="95" cy="95" r="88" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - (fin ? 1 : Math.max(.04, hechos / l.length)))}"/></svg>${fin ? `<b class="num">${gana > 1e6 ? '+' + tam(gana) : ic('ok')}</b>` : `<span class="gr">${ic(cara ? 'ver' : rein ? 'otra' : dep.v ? 'cel' : 'pc')}</span>`}</div><h2>${fin ? (gana > 1e6 ? 'Recuperado' : 'Listo') : cara ? 'Mira tu iPhone' : rein ? 'Reiniciando' : dep.v ? 'Tu PC está depurando' : 'Buscando tu PC'}</h2><p>${fin ? 'Libres: ' + tam(E.libre) : cara ? 'Face ID abre Eliminados' : rein ? 'Al prender, pon tu código' : dep.v ? 'No toques la pantalla' : 'Déjala prendida en el mismo Wi‑Fi'}</p><div class="dl">${l.map(x => { const q = x.id === 'fotos' ? (dep.hizo ? 'listo' : '') : r[x.id], mal = q && q !== 'listo' && q !== 'ya', va = !q && !fin && (v.paso === x.id || (cara && x.id === 'eliminados')); return `<div class="${mal ? 'no' : q ? 'ya' : va ? 'va' : ''}">${ic(x.icono)}<span>${x.nombre}${mal ? `<small>${PORQUE(q)}</small>` : ''}</span>${mal ? ic('x') : q ? ic('ok') : va ? '<em></em>' : ''}</div>`; }).join('')}</div>${fin ? `${v.e ? `<p>${PORQUE(v.e)}</p>` : ''}<button class="azul" id="dfin" aria-label="Terminar" style="max-width:340px">${ic('ok')}Listo</button>` : ''}`;
+  $('depv').classList.add('on'); if ($('dfin')) $('dfin').onclick = () => { $('depv').classList.remove('on'); sinDep(); pintar(); pidePC(true); };
+}
+async function finDep() {
+  E = await pide('estado'); const v = dep.v, r = v.r || {}; if (r.ios === 'listo' || r.ios === 'ya') { HECHO.ios = Math.round(ahora()); pide('guardar', { k: 'hecho', v: JSON.stringify(HECHO) }).catch(() => 0); }
+  if (r.eliminados === 'listo' || r.eliminados === 'ya') { vaciado(); PEND = []; guardaPend(); } if (PC && (r.nube === 'listo' || r.nube === 'ya')) PC.cpl = 0;
+  vibra('exito'); pintaDepV(Math.max(0, (v.despues || 0) - (v.antes || 0), E.libre - dep.antes));
 }
 
 /* ====== El resto del iPhone: lo que iOS solo te deja hacer a ti. Aquí va cada cosa con sus pasos y el botón que te lleva ====== */
@@ -606,7 +684,7 @@ function pintar() {
   if (E.permiso === 'falta' || E.permiso === 'no') return pintaPermiso();
   const el = D ? eliminado() : 0;      /* si de golpe hay mucho más libre, es que ya vaciaste Eliminado */
   if (el > 1e8) { if (!elimBase || el > elimBase.b * 1.05) { elimBase = { b: el, libre: E.libre }; guardaElim(); } else if (E.libre - elimBase.libre > elimBase.b * .6) vaciado(); }
-  pintaBarra(); pintaFalta(); pintaSiempre(); pintaFuerte(); pintaTodo(); pintaParte(); pintaApps(); pintaExtra(); pintaRecupera();
+  pintaBarra(); pintaFalta(); pintaSiempre(); pintaFuerte(); pintaDep(); pintaTodo(); pintaParte(); pintaApps(); pintaExtra(); pintaRecupera();
   $('algunas').innerHTML = E.permiso === 'algunas' ? `<button class="aviso" id="ba">${ic('ojo')}<span>Solo veo algunas fotos</span>${ic('ajustes')}</button>` : '';
   if ($('ba')) $('ba').onclick = () => pide('abrir', { a: 'ajustes' });
   if (donde) pintaDetalle(); else if (!viendoQuedan) pie();
@@ -758,7 +836,7 @@ async function purga(avisa) {
 /* Borra de un jalón. iOS siempre pregunta una vez: eso no se puede quitar */
 async function borra(l, grupos) {
   if (!l.length || borrando || buscando) return;
-  const b = pesa(l) * escala(), peso = new Map(l.map(i => [F[i].id, F[i].bytes * escala()])), fijo = SIEMPRE && puedeSiempre(); borrando = true; pie(); vibra('fuerte'); hoyo.abre(l);
+  const b = pesa(l) * escala(), peso = new Map(l.map(i => [F[i].id, F[i].bytes * escala()])), fijo = SIEMPRE && puedeSiempre() && !(dep && dep.elim); borrando = true; pie(); vibra('fuerte'); hoyo.abre(l);
   let r; try { r = await pide('borrar', { ids: l.map(i => F[i].id) }); } catch (e) { r = { ok: false, error: String(e) }; }
   if (r && r.ok) await trasBorrar(r, new Set(l), grupos, peso, b, fijo); else noSePudo(r, l);
 }
@@ -767,10 +845,10 @@ async function trasBorrar(r, fuera, grupos, peso, b, fijo) {
     let q = '';
     if (fijo && Array.isArray(r.rutas) && r.rutas.length) { for (const x of r.rutas) PEND.push([x[0], x[1], peso.get(x[0]) || 0]); guardaPend(); hoyo.real(0, 1); q = await purga((ya, de) => hoyo.real(ya, de)); hoyo.real(1, 1); }
     await fin; borrando = false; E = await pide('estado'); pidePC(true);
-    await hoyo.cierra(q === 'ya' ? 'Para siempre' : q === 'sinpc' ? 'En Eliminado. Tu PC lo vacía cuando esté prendida' : 'Ahora vacía Eliminado'); pintar();
+    await hoyo.cierra(dep && dep.elim ? 'Sigue tu PC' : q === 'ya' ? 'Para siempre' : q === 'sinpc' ? 'En Eliminado. Tu PC lo vacía cuando esté prendida' : 'Ahora vacía Eliminado'); pintar();
 }
 function noSePudo(r, l) {
-    borrando = false; hoyo.quita(); pie(); if (!donde) { pintaRecupera(); pintaFuerte(); pintaTodo(); }
+    borrando = false; hoyo.quita(); pie(); if (!donde) { pintaRecupera(); pintaFuerte(); pintaDep(); pintaTodo(); }
     if (r && !r.cancelado) {
       const top = [...l].sort((x, y) => F[y].bytes - F[x].bytes).slice(0, l.length > 60 ? 50 : l.length > 10 ? 10 : 0);
       hoja(`<p style="color:#fff;font-weight:700;font-size:19px">iOS no dejó borrar ${l.length.toLocaleString('es-MX')} de golpe</p><p>${E.libre < 5e8 ? 'Tu iPhone está lleno y no tiene ni para eso.' : ''} ${top.length ? 'Empieza por las más pesadas:' : ''}<br><small>${esc(r.error || '')}</small></p>${top.length ? `<button class="azul" id="pocas" style="background:var(--rosa)">${ic('basura')}Borrar las ${top.length} más pesadas · ${tam(pesa(top) * escala())}</button>` : ''}<button class="mini" onclick="hoja()">Cerrar</button>`);
@@ -805,17 +883,18 @@ addEventListener('touchend', e => {
 $('atras').innerHTML = ic('atras'); $('otra').innerHTML = ic('otra');
 $('atras').onclick = salir; $('otra').onclick = () => { vibra('fuerte'); buscar(true); };
 /* mientras eliges, borras o buscas, una versión nueva espera a que termines */
-window.__ocupada = () => !!donde || viendoQuedan || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || hoyo.vivo || !!purgando || !!quitando || COLA.length > 0 || $('hoja').classList.contains('on');
+window.__ocupada = () => !!donde || viendoQuedan || borrando || buscando || viendo !== null || SEL.size + SELA.size > 0 || hoyo.vivo || !!purgando || !!quitando || COLA.length > 0 || !!dep || $('hoja').classList.contains('on');
 window.__e = (q, d) => {
   if (q === 'avance' && buscando) avance(d.a, d.t);
   if (q === 'ligera' && borrando) { $('hn').textContent = 'Haciendo ligeras ' + d.a.toLocaleString('es-MX') + ' de ' + d.t.toLocaleString('es-MX'); $('hbar').style.width = d.a / d.t * 100 + '%'; if (d.a === d.t) setTimeout(() => { if (hoyo.fase === 'gira') hoyo.pon('Confirma para terminar'); }, 300); }
-  if (q === 'volver') pide('estado').then(e => { E = e; const ve = e.permiso === 'todo' || e.permiso === 'algunas'; pintar(); latido(); leePC(); if (D) pidePC(); if (ve && (d.cambio || !D) && !borrando && !$('hoja').classList.contains('on')) buscar(); });
+  if (q === 'volver') pide('estado').then(e => { E = e; const ve = e.permiso === 'todo' || e.permiso === 'algunas'; pintar(); latido(); leePC(); if (dep && dep.id) miraDep(); if (D) pidePC(); if (ve && (d.cambio || !D) && !borrando && !$('hoja').classList.contains('on')) buscar(); });
 };
 (async () => {
   E = await pide('estado');
   try { const j = JSON.parse(await pide('leer', { k: 'elim' }) || 'null'); if (j) { ELIM = j.l || []; vacio = j.vacio || 0; elimBase = j.base || null; } } catch (e) {}
   try { const t = +(await pide('leer', { k: 'tope' })); if (t) TOPE = t; SIEMPRE = (await pide('leer', { k: 'siempre' })) !== '0'; VIDEOS = (await pide('leer', { k: 'videos' })) !== '0'; HECHO = JSON.parse(await pide('leer', { k: 'hecho' }) || '{}') || {}; if (E.base >= 3) PEND = JSON.parse(await pide('archivo', { n: 'pendiente.json' }) || '[]') || []; if (E.base >= 5) CHICAS = new Set(JSON.parse(await pide('archivo', { n: 'chicas.json' }) || '[]') || []); } catch (e) {}
-  pintar(); await pide('lista'); latido(); leePC();
+  try { const n = JSON.parse(await pide('leer', { k: 'depno' }) || 'null'); if (Array.isArray(n)) NO = new Set(n); const d = JSON.parse(await pide('leer', { k: 'dep' }) || 'null'); if (d && d.id && ahora() - d.t < 6 * 3600) dep = d; } catch (e) {}
+  pintar(); await pide('lista'); latido(); leePC(); if (dep) { pintaDepV(); miraDep(); }
   if (E.permiso === 'todo' || E.permiso === 'algunas') buscar();
 })();
 </script>
