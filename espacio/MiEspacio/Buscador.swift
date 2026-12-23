@@ -124,7 +124,7 @@ final class Buscador: @unchecked Sendable {
     private static let sabePeso = PHAssetResource.instancesRespond(to: NSSelectorFromString("fileSize"))
         || class_getInstanceVariable(PHAssetResource.self, "_fileSize") != nil
 
-    private static func peso(_ a: PHAsset) -> (bytes: Int64, nombre: String) {
+    static func peso(_ a: PHAsset) -> (bytes: Int64, nombre: String) {
         let rs = PHAssetResource.assetResources(for: a)
         var t: Int64 = 0
         if sabePeso { for r in rs { t += (r.value(forKey: "fileSize") as? NSNumber)?.int64Value ?? 0 } }

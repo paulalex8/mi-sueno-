@@ -98,6 +98,27 @@ final class Pruebas: XCTestCase {
         }
     }
 
+    /// Optimizar todo: la foto y el video pesados deben volver más ligeros, con su fecha y su lugar, y la original irse
+    func test1zOptimizar() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nada/"
+        app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/pre-optimizar.json"
+        app.launch()
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 180), "busca")
+        sleep(2)
+        let t = app.webViews.buttons["Optimizar todo"].firstMatch
+        XCTAssertTrue(t.waitForExistence(timeout: 10), "botón Optimizar todo")
+        acerca(t, app); foto("9a-todo"); t.tap(); sleep(2); foto("9b-confirma")
+        app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/pos-optimizar.json"
+        hay(app, "Sí, optimizar").tap(); sleep(1); foto("9c-ligeras")
+        XCTAssertTrue(aviso(["Delete", "Eliminar"], app, espera: 240), "un solo permiso, cuando ya están hechas")
+        for k in 0..<3 { usleep(900_000); foto("9d-animacion\(k)") }
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 120), "vuelve a buscar")
+        app.terminate(); app.launch()
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 120), "abre otra vez")
+        sleep(3); foto("9e-despues")
+    }
+
     func test2SeActualizaSola() throws {
         let app = XCUIApplication()
         app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nueva/"

@@ -21,3 +21,6 @@ iOS no deja que una app vea a las demás. La PC lo mide por Wi-Fi (`Documentos\\
 
 ## Resto del iPhone
 `EXTRA` en la página: lo que iOS solo deja hacer a la persona (IA de Apple, apps sin usar, chats de WhatsApp) con sus pasos y el botón que lleva ahí. iCloud Drive sí lo hace la app (base 4, mensaje `icloud`): quita la copia local de lo que ya está completo en la nube, sin borrar nada.
+
+## Optimizar todo
+`plan()` decide qué se va y qué se hace ligero; `LIGERO` son los ajustes (lado máximo, calidad, Mbps de video). `Encoger.swift` (base 5) hace la copia HEIC/HEVC, la abre para revisarla y solo entonces la mete y quita la original, en un mismo cambio de la fototeca: si dices que no, nada cambia. `revisa-ligeras.py` lo comprueba en el simulador antes de publicar.

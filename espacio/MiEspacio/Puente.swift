@@ -9,7 +9,7 @@ import WebKit
 @MainActor
 final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     static let shared = Puente()
-    nonisolated static let base = 4
+    nonisolated static let base = 5
     nonisolated static let fondo = UIColor(red: 0.016, green: 0.035, blue: 0.078, alpha: 1)
 
     private var web: WKWebView?
@@ -123,6 +123,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             return (estado(), nil)
         case "buscar": return (await buscar(d["cfg"] as? [String: Any] ?? [:], forzar: d["forzar"] as? Bool ?? false), nil)
         case "borrar": return (await borrar(ids), nil)
+        case "optimizar": return (await optimizar(ids, d["quita"] as? [String] ?? [], d["cfg"] as? [String: Any] ?? [:]), nil)
         case "favorito":
             let si = d["si"] as? Bool ?? true
             return (await cambiar { for a in Self.assets(ids) { PHAssetChangeRequest(for: a).isFavorite = si } }, nil)
@@ -250,6 +251,58 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         return r
     }
 
+    /// Hace ligeras las que te quedas y quita lo que sobra, todo en un solo permiso de iOS.
+    /// Si dices que no, o si algo falla, la fototeca se queda exactamente como estaba.
+    private func optimizar(_ ids: [String], _ quita: [String], _ cfg: [String: Any]) async -> [String: Any] {
+        let c = Encogedor.Ajuste(cfg), van = Self.assets(ids).filter { $0.canPerform(.delete) && !$0.isFavorite }, sobra = Self.assets(quita)
+        UIApplication.shared.isIdleTimerDisabled = true
+        let fondo = UIApplication.shared.beginBackgroundTask()
+        defer { UIApplication.shared.isIdleTimerDisabled = false; UIApplication.shared.endBackgroundTask(fondo); Encogedor.limpiar() }
+        Encogedor.limpiar()
+        var l: [Encogedor.Nueva] = [], iguales: [String] = [], lleno = false
+        for (i, a) in van.enumerated() {
+            let libre = (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity ?? 0
+            if libre < 300_000_000 { lleno = true; break }      // las que falten se hacen en la siguiente vuelta
+            if let n = await Encogedor.una(a, c) { l.append(n) } else { iguales.append(a.localIdentifier) }
+            avisar("ligera", ["a": i + 1, "t": van.count])
+        }
+        let todas = l.map(\.a) + sobra
+        guard !todas.isEmpty else { return ["ok": true, "n": 0, "iguales": iguales, "cambiadas": [String](), "nuevas": [String](), "rutas": [Any](), "ahorro": 0, "lleno": lleno] }
+        let rutas = todas.map { [$0.localIdentifier, Self.archivos($0)] as [Any] }
+        let albumes = l.map { n -> [PHAssetCollection] in
+            var r: [PHAssetCollection] = []
+            PHAssetCollection.fetchAssetCollectionsContaining(n.a, with: .album, options: nil).enumerateObjects { x, _, _ in if x.canPerform(.addContent) { r.append(x) } }
+            return r
+        }
+        let nuevas = Lista()
+        var r = await cambiar {
+            nuevas.l = []
+            for (n, al) in zip(l, albumes) {
+                let q = PHAssetCreationRequest.forAsset(), o = PHAssetResourceCreationOptions()
+                o.originalFilename = n.nombre
+                q.addResource(with: n.a.mediaType == .video ? .video : .photo, fileURL: n.u, options: o)
+                q.creationDate = n.a.creationDate
+                q.location = n.a.location
+                q.isHidden = n.a.isHidden
+                if let p = q.placeholderForCreatedAsset {
+                    nuevas.l.append(p.localIdentifier)
+                    for x in al { PHAssetCollectionChangeRequest(for: x)?.addAssets([p] as NSArray) }
+                }
+            }
+            PHAssetChangeRequest.deleteAssets(todas as NSArray)
+        }
+        r["n"] = todas.count
+        r["iguales"] = iguales
+        r["lleno"] = lleno
+        if r["ok"] as? Bool == true {
+            r["cambiadas"] = l.map(\.a.localIdentifier)
+            r["nuevas"] = nuevas.l
+            r["ahorro"] = l.reduce(Int64(0)) { $0 + $1.antes - $1.ahora }
+            r["rutas"] = rutas.filter { !(($0[1] as? [String]) ?? []).isEmpty }
+        }
+        return r
+    }
+
     private static func archivos(_ a: PHAsset) -> [String] {
         func dato(_ k: String) -> String? { a.responds(to: NSSelectorFromString(k)) ? a.value(forKey: k) as? String : nil }
         guard let d = dato("directory"), let f = dato("filename"), d.hasPrefix("DCIM/"), !f.isEmpty else { return [] }
@@ -352,6 +405,8 @@ final class Carpetas: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentation
         return (n, b, nube, e)
     }
 }
+
+final class Lista: @unchecked Sendable { var l: [String] = [] }
 
 /// Se entera de si agregaste o quitaste fotos mientras tanto
 final class Vigia: NSObject, PHPhotoLibraryChangeObserver, @unchecked Sendable {
