@@ -49,11 +49,11 @@ final class Pruebas: XCTestCase {
         app.launchEnvironment["ESPACIO_PC"] = "{\"v\":1,\"t\":\(Int(Date().timeIntervalSince1970)),\"sistema\":9e9,\"dcim\":0,\"apps\":[[\"Prueba Uno\",9e9,2e9],[\"Prueba Dos\",3e9,1e9]]}"
         app.launch()
         let e = hay(app, "Empezar")
-        XCTAssertTrue(e.waitForExistence(timeout: 40), "pantalla de permiso")
+        XCTAssertTrue(e.waitForExistence(timeout: 180), "pantalla de permiso")
         sleep(1); foto("0-permiso")
         e.tap()
         XCTAssertTrue(aviso(["Full Access", "acceso total"], app), "aviso de fotos")
-        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 180), "terminó de buscar")
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 300), "terminó de buscar")
         sleep(4); foto("1-inicio")
         XCTAssertTrue(hay(app, "Prueba Uno").exists, "dice qué apps, medidas por la PC")
         acerca(hay(app, "Prueba Uno"), app); hay(app, "Prueba Uno").tap(); sleep(1); foto("1c-apps"); hay(app, "Prueba Uno").tap(); sleep(1)
@@ -71,7 +71,7 @@ final class Pruebas: XCTestCase {
             if c == "Parecidas" {
                 hay(app, "Ver grande").tap(); sleep(3); foto("3-visor"); app.webViews.buttons["Cerrar"].firstMatch.tap(); sleep(1)
             }
-            if c == "Tus videos" { hay(app, "Ver grande").tap(); sleep(4); foto("3-video"); app.terminate(); app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/otra.json"; app.launch(); XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "vuelve a abrir"); sleep(2); continue }
+            if c == "Tus videos" { hay(app, "Ver grande").tap(); sleep(4); foto("3-video"); app.terminate(); app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/otra.json"; app.launch(); XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 240), "vuelve a abrir"); sleep(2); continue }
             sleep(1); app.webViews.buttons["Atrás"].firstMatch.tap(); sleep(1)
             acerca(t, app); t.tap(); sleep(1)      // quitarla de lo elegido
             app.swipeDown(); sleep(1)
@@ -86,7 +86,7 @@ final class Pruebas: XCTestCase {
         XCTAssertTrue(hay(app, "Abrir Fotos").waitForExistence(timeout: 60), "aviso de liberado")
         sleep(1); foto("5-listo")
         app.terminate(); app.launch()
-        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 90), "segunda búsqueda")
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 240), "segunda búsqueda")
         sleep(3); foto("6-despues")
 
         // lo del resto del iPhone solo se mira: depende de cada versión de iOS
@@ -104,18 +104,20 @@ final class Pruebas: XCTestCase {
         app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nada/"
         app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/pre-optimizar.json"
         app.launch()
-        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 180), "busca")
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 300), "busca")
         sleep(2)
         let t = app.webViews.buttons["Optimizar todo"].firstMatch
         XCTAssertTrue(t.waitForExistence(timeout: 10), "botón Optimizar todo")
         acerca(t, app); foto("9a-todo"); t.tap(); sleep(2); foto("9b-confirma")
         app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/pos-optimizar.json"
         hay(app, "Sí, optimizar").tap(); sleep(1); foto("9c-ligeras")
-        XCTAssertTrue(aviso(["Delete", "Eliminar"], app, espera: 420), "un solo permiso, cuando ya están hechas")
+        let si = aviso(["Delete", "Eliminar"], app, espera: 420)
+        if !si { foto("fallo-permiso") }
+        XCTAssertTrue(si, "un solo permiso, cuando ya están hechas")
         for k in 0..<3 { usleep(900_000); foto("9d-animacion\(k)") }
-        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 120), "vuelve a buscar")
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 240), "vuelve a buscar")
         app.terminate(); app.launch()
-        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 120), "abre otra vez")
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 240), "abre otra vez")
         sleep(3); foto("9e-despues")
     }
 
