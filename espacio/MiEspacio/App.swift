@@ -11,6 +11,7 @@ struct MiEspacioApp: App {
                 .ignoresSafeArea()
                 .background(Color(uiColor: Puente.fondo).ignoresSafeArea())
                 .preferredColorScheme(.dark)
+                .onOpenURL { if $0.scheme == "miespacio", $0.host == "camara" { Puente.shared.camara() } }
         }
     }
 }

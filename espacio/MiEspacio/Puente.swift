@@ -9,7 +9,7 @@ import WebKit
 @MainActor
 final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     static let shared = Puente()
-    nonisolated static let base = 5
+    nonisolated static let base = 6
     nonisolated static let fondo = UIColor(red: 0.016, green: 0.035, blue: 0.078, alpha: 1)
 
     private var web: WKWebView?
@@ -50,6 +50,13 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         if let r = ProcessInfo.processInfo.environment["ESPACIO_PC"], let u = Self.recado("pc.json") { try? r.write(to: u, atomically: true, encoding: .utf8) }
         #endif
         NotificationCenter.default.addObserver(self, selector: #selector(activa), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(duerme), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        Telefono.shared.vivas = { Self.vivas() }
+        Telefono.shared.importa()
+        Telefono.shared.trasReinicio()
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["ESPACIO_CAMARA"] != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.camara() } }
+        #endif
         reloj = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in Task { @MainActor in self?.actualizar(cada: 300) } }
         // Candado: la página no puede mandar nada a internet, ni aunque una versión futura lo intentara
         let reglas = #"[{"trigger":{"url-filter":"^http"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ws"},"action":{"type":"block"}},{"trigger":{"url-filter":"^ftp"},"action":{"type":"block"}}]"#
@@ -93,8 +100,27 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         }
     }
 
+    @objc private func duerme() { Telefono.shared.suelta() }
+
+    /// Tu PC pide la cámara (abriendo miespacio://camara). Al arrancar en frío puede que la pantalla todavía no esté
+    func camara(_ v: Int = 0) {
+        if Self.arriba() != nil { return Camara.abre() }
+        if v < 20 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self.camara(v + 1) } }
+    }
+
+    /// Todo lo que Fotos enseña ahora mismo, para nunca borrar un archivo de una foto viva
+    nonisolated private static func vivas() -> Set<String> {
+        let o = PHFetchOptions()
+        o.includeHiddenAssets = true
+        o.includeAllBurstAssets = true
+        var s = Set<String>()
+        PHAsset.fetchAssets(with: o).enumerateObjects { a, _, _ in for r in archivos(a) { s.insert(Telefono.raiz(r)) } }
+        return s
+    }
+
     @objc private func activa() {
         actualizar(cada: 60)
+        Telefono.shared.importa()
         avisar("volver", ["cambio": vigia.cambio])
     }
 
@@ -133,7 +159,9 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             // solo estos sitios: la página no puede abrir enlaces que ella invente
             let sitios = ["fotos": ["photos-navigation://album?name=recently-deleted", "photos-redirect://"], "ajustes": [UIApplication.openSettingsURLString], "archivos": ["shareddocuments://"],
                           "almacen": ["App-prefs:General&path=STORAGE_MGMT", "App-prefs:root=General&path=STORAGE_MGMT", "App-prefs:"],
-                          "siri": ["App-prefs:SIRI", "App-prefs:root=SIRI", "App-prefs:"], "wab": ["whatsapp-smb://", "whatsapp://"], "whatsapp": ["whatsapp://"], "telegram": ["tg://"], "altstore": ["altstore://"]]
+                          "siri": ["App-prefs:SIRI", "App-prefs:root=SIRI", "App-prefs:"], "wab": ["whatsapp-smb://", "whatsapp://"], "whatsapp": ["whatsapp://"], "telegram": ["tg://"], "altstore": ["altstore://"],
+                          "vpn": ["localdevvpn://enable?scheme=miespacio"], "vpntienda": ["itms-apps://apps.apple.com/app/id6755608044", "https://apps.apple.com/app/id6755608044"],
+                          "desarrollador": ["App-prefs:Privacy&path=DEVELOPER_MODE", "App-prefs:root=Privacy&path=DEVELOPER_MODE", "App-prefs:Privacy", "App-prefs:"]]
             for s in sitios[d["a"] as? String ?? ""] ?? [] {
                 if let u = URL(string: s), await UIApplication.shared.open(u) { return (true, nil) }
             }
@@ -159,6 +187,17 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         case "apunta":
             guard let u = Self.recado(d["n"]), let v = d["v"] as? String, v.utf8.count < 1_000_000 else { return (false, nil) }
             return ((try? v.write(to: u, atomically: true, encoding: .utf8)) != nil, nil)
+        // Sin PC: lo mismo que hace ella, pero lo hace el iPhone hablando consigo mismo
+        case "solo":
+            let t = Telefono.shared
+            switch d["h"] as? String ?? "" {
+            case "empareja": Emparejador.shared.empieza(); return (Emparejador.shared.estado(), nil)
+            case "cancela": Emparejador.shared.para(); return (true, nil)
+            case "emparejando": return (Emparejador.shared.estado(), nil)
+            case "olvida": t.pon(llave: nil); return (true, nil)
+            case let h: return (t.toma(h, d["d"] as? [String: Any] ?? [:]), nil)
+            }
+        case "camara": Camara.abre(); return (true, nil)
         case "recordar": return (await recordar(d), nil)
         case "actualizar": Pagina.shared.revisar(cada: 0) { [weak self] hay in if hay { self?.cargar() } }; return (true, nil)
         default: return (nil, "no conozco " + q)
@@ -186,7 +225,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         #if targetEnvironment(simulator)
         prueba = true
         #endif
-        return ["permiso": p, "total": v?.volumeTotalCapacity ?? 0, "libre": libre, "base": Self.base, "version": Pagina.shared.version, "ios": UIDevice.current.systemVersion, "prueba": prueba]
+        return ["permiso": p, "total": v?.volumeTotalCapacity ?? 0, "libre": libre, "base": Self.base, "version": Pagina.shared.version, "ios": UIDevice.current.systemVersion, "prueba": prueba, "solo": Telefono.shared.estado()]
     }
 
     private func buscar(_ cfg: [String: Any], forzar: Bool) async -> String {
@@ -303,7 +342,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         return r
     }
 
-    private static func archivos(_ a: PHAsset) -> [String] {
+    nonisolated private static func archivos(_ a: PHAsset) -> [String] {
         func dato(_ k: String) -> String? { a.responds(to: NSSelectorFromString(k)) ? a.value(forKey: k) as? String : nil }
         guard let d = dato("directory"), let f = dato("filename"), d.hasPrefix("DCIM/"), !f.isEmpty else { return [] }
         let raiz = d + "/" + (f as NSString).deletingPathExtension

@@ -23,6 +23,13 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
         ENABLE_BITCODE: NO
+        SWIFT_OBJC_BRIDGING_HEADER: MiEspacio/Indice.h
+        OTHER_LDFLAGS: "-lc++ -lsqlite3"
+    dependencies:
+      - framework: IDevice.xcframework      # se baja al compilar, con su suma fija (ver biblioteca.sh)
+        embed: false
+      - sdk: SystemConfiguration.framework
+      - sdk: Security.framework
   Pruebas:
     type: bundle.ui-testing
     platform: iOS
