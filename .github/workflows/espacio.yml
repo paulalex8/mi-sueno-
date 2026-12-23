@@ -58,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15, macos-26]
+        mac: [macos-15-intel, macos-26]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 100
     concurrency: { group: 'espacio-base-${{ matrix.mac }}', cancel-in-progress: false }      # un cambio de pantalla no interrumpe a la base
