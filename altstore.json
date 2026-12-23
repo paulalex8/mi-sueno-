@@ -1,0 +1,41 @@
+{
+ "name": "Apps de Paul",
+ "identifier": "com.paulalex8.fuente",
+ "subtitle": "Mi salud",
+ "iconURL": "https://paulalex8.github.io/mi-sueno-/salud/icon-512.png",
+ "website": "https://paulalex8.github.io/mi-sueno-/salud/",
+ "tintColor": "b14cff",
+ "apps": [
+  {
+   "name": "Mi salud",
+   "bundleIdentifier": "com.paulalex8.misalud",
+   "developerName": "Paul",
+   "subtitle": "Sueño, sol y salud siempre",
+   "localizedDescription": "Sueño, rayos UV, caminar con ruta, aire, calor, peso, cafeína y tiempo sentado. Mide aunque la pantalla esté bloqueada.",
+   "iconURL": "https://paulalex8.github.io/mi-sueno-/salud/icon-512.png",
+   "tintColor": "b14cff",
+   "versions": [
+    {
+     "version": "1.13",
+     "buildVersion": "13",
+     "date": "2026-12-23T21:45:55Z",
+     "downloadURL": "https://raw.githubusercontent.com/paulalex8/mi-sueno-/app/MiSalud.ipa",
+     "size": 374355,
+     "minOSVersion": "16.0",
+     "localizedDescription": "Versión 13"
+    }
+   ],
+   "appPermissions": {
+    "entitlements": [],
+    "privacy": {
+     "NSLocationWhenInUseUsageDescription": "Mi salud usa tu ubicación para saber si estás en casa, en la calle al sol o en auto, y para dibujar tu ruta.",
+     "NSLocationAlwaysAndWhenInUseUsageDescription": "Elige \"Siempre\" para que Mi salud siga midiendo tu sol, tu ruta y tus pasos aunque la pantalla esté bloqueada.",
+     "NSCameraUsageDescription": "Mi salud usa la cámara solo cuando tú tomas una foto de tu comida para anotar sus calorías.",
+     "NSMotionUsageDescription": "Mi salud usa el sensor de movimiento para contar tus pasos y saber si caminas, vas en auto o estás quieto.",
+     "NSLocationTemporaryUsageDescriptionDictionary": "Mi salud necesita tu ubicación exacta para dibujar tu ruta y saber si estás en casa sin margen de error."
+    }
+   }
+  }
+ ],
+ "news": []
+}
