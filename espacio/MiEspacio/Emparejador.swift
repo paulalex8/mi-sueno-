@@ -71,7 +71,9 @@ final class Emparejador: NSObject, NetServiceDelegate {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["p.codigo"])
         switch r {
         case let .success(d): Telefono.shared.pon(llave: d); fase = "listo"
-        case let .failure(e): fase = cancelado ? "" : "mal"; error = cancelado ? "" : (e as? Telefono.Falla)?.m ?? "\(e)"
+        case let .failure(e):
+            if fase == "mal" { break }      // ya se dijo por qué
+            fase = cancelado ? "" : "mal"; error = cancelado ? "" : (e as? Telefono.Falla)?.m ?? "\(e)"
         }
     }
 
