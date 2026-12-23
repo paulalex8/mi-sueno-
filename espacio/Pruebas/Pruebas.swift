@@ -125,6 +125,24 @@ final class Pruebas: XCTestCase {
         sleep(3); foto("9e-despues")
     }
 
+    /// Sin PC: el iPhone vacía Eliminados hablando consigo mismo. El otro lado es de mentira, pero las fotos y su lista son las del simulador
+    func test1zzSinPC() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nada/"
+        app.launchEnvironment["ESPACIO_TEL"] = "{\"afc\":18101,\"apps\":18102,\"reinicio\":18103}"
+        app.launch()
+        if hay(app, "Empezar").waitForExistence(timeout: 15) { hay(app, "Empezar").tap(); aviso(["Full Access", "acceso total"], app) }
+        XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 300), "busca")
+        sleep(3); foto("a1-sinpc")
+        XCTAssertTrue(hay(app, "Vaciar Eliminados").waitForExistence(timeout: 20), "Depurar sin PC")
+        for t in ["Reiniciar", "Fotos de más"] { let q = hay(app, t); if q.exists { acerca(q, app); q.tap(); sleep(1) } }
+        let d = app.webViews.buttons["Depurar"].firstMatch
+        acerca(d, app); foto("a2-elegido"); d.tap(); sleep(2); foto("a3-confirma")
+        hay(app, "Sí, depurar").tap(); sleep(1); foto("a4-va")
+        espera(app, "Terminar", 120, "terminó sin PC")
+        foto("a5-fin")
+    }
+
     func test2SeActualizaSola() throws {
         let app = XCUIApplication()
         app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nueva/"

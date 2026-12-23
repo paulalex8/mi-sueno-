@@ -161,8 +161,42 @@ async function depurar() {
   await val(() => { NO = new Set(['fotos', 'ios', 'nube']); pintaDep(); }); await p.click('#dgo'); await p.waitForTimeout(400); await p.click('#ds'); await p.waitForTimeout(500); await val(() => { const o = Date.now; Date.now = () => o() + 200e3; }); await p.waitForTimeout(1500); t = limpio(await p.innerText('#hoja')); ok('si la PC está apagada lo dice y no queda pedido', /no contestó/.test(t) && (await val(() => __f['depura.json'])) === 'null', t);
   ok('sin errores (depurar)', !errs.length, errs); await c.close();
 }
+// sin PC: la llave, LocalDevVPN y los mismos recados, pero contestados por el propio iPhone
+async function sinPC() {
+  const c = await nav.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.setDefaultTimeout(9000); p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(INICIO, { imgs, BASE: 6, PER: 'todo' });
+  await p.addInitScript(() => {
+    __pc = null; window.__solo = { llave: false, vpn: false }; window.__emp = { fase: '', codigo: '', e: '' }; window.__rec = []; window.__vpnhay = true;
+    const h = window.webkit.messageHandlers.e, o = h.postMessage; window.webkit = { messageHandlers: { e: { postMessage: async m => {
+      if (m.q === 'estado') return { ...await o(m), solo: { ...__solo }, prueba: true };
+      if (m.q === 'abrir' && m.a === 'vpn') { if (!__vpnhay) return false; setTimeout(() => { __solo.vpn = true; }, 700); return true; }
+      if (m.q === 'solo') { if (m.h === 'empareja') { __emp = { fase: 'busca', codigo: '', e: '' }; return __emp; } if (m.h === 'emparejando') return { ...__emp }; if (m.h === 'cancela') { __emp.fase = ''; return true; } __rec.push([m.h, m.d]);
+        if (m.h === 'mide') setTimeout(() => { __pc = { v: 1, t: Date.now() / 1e3, solo: 1, dep: 1, cpl: 0, dcim: 0, apps: [['TikTok', 9e8, 5e8, 'com.x.0'], ['Uber', 2e8, 1e8, 'com.x.1']] }; }, 300);
+        if (m.h === 'quitar') setTimeout(() => { __f['quitado.json'] = JSON.stringify({ id: m.d.id, ok: true, e: '' }); __pc = { ...__pc, t: __pc.t + .1, apps: __pc.apps.filter(a => a[3] !== m.d.bid) }; }, 200);
+        if (m.h === 'purga') setTimeout(() => { __f['purgado.json'] = JSON.stringify({ id: m.d.id, ya: m.d.rutas.length, de: m.d.rutas.length, mal: 0, fin: true }); }, 200);
+        return true; }
+      return o(m); } } } };
+  });
+  const val = (f, x) => p.evaluate(f, x), foto = q => p.screenshot({ path: path.join(sal, 's-' + q + '.png') });
+  await p.goto('file://' + path.join(AQUI, '../web/pagina.html')); await p.waitForSelector('[aria-label=Listo]'); await p.waitForTimeout(700);
+  let t = limpio(await p.innerText('#dep')); ok('sin llave ofrece activarlo', /Activar sin PC/.test(t), t); await foto('1-activar'); await p.click('#dsin'); await p.waitForTimeout(450); await foto('2-pasos'); t = limpio(await p.innerText('#hoja')); ok('dice los dos pasos', /LocalDevVPN/.test(t) && /Emparejar/.test(t), t);
+  await p.click('#sti'); ok('lleva a App Store', (await val(() => __ab)) === 'vpntienda'); await p.click('#sem'); await p.waitForTimeout(500); await foto('3-ajustes'); ok('dice dónde tocar', /Modo de desarrollador/.test(await p.innerText('#hoja'))); await p.click('#saj'); ok('lleva a Ajustes', (await val(() => __ab)) === 'desarrollador');
+  await val(() => { __emp = { fase: 'codigo', codigo: '428913', e: '' }; }); await p.waitForTimeout(1000); await foto('4-numero'); ok('enseña el número', /428913/.test(await p.innerText('#hoja')));
+  await val(() => { __emp = { fase: 'listo', codigo: '', e: '' }; __solo.llave = true; }); await p.waitForTimeout(1200); await foto('5-listo'); ok('ya quedó', /Ya no necesitas la PC/.test(await p.innerText('#hoja'))); await p.click('#hoja .azul'); await p.waitForTimeout(500);
+  t = limpio(await p.innerText('#dep')); ok('Depurar sin PC: solo lo que puede', /Fotos de más/.test(t) && /Vaciar Eliminados/.test(t) && /Reiniciar/.test(t) && !/iCloud|Reserva|sin PC/.test(t), t); await foto('6-tarjeta');
+  await val(() => $('mapps').scrollIntoView()); await p.click('#mapps'); await p.waitForFunction(() => PC && PC.apps.length === 2, null, { timeout: 9000 }); t = limpio(await p.innerText('#apps')); ok('mide las apps sola', /TikTok 1\.4 GB/.test(t), t);
+  await val(() => { __solo.vpn = false; }); await p.click('[data-a="1"]'); await p.click('#qa'); await p.waitForTimeout(450); await p.click('#qs'); await p.waitForFunction(() => PC.apps.length === 1, null, { timeout: 12000 }); let q = await val(() => __rec.filter(r => r[0] === 'quitar')); ok('quita la app sin PC, prendiendo antes la VPN', q.length === 1 && q[0][1].bid === 'com.x.1' && !(await val(() => __f['quitar.json'])), q);
+  await val(() => { __solo.vpn = false; NO = new Set(['reinicio']); pintaDep(); }); await p.click('#dgo'); await p.waitForTimeout(400); await foto('7-confirma'); await p.click('#ds'); await p.waitForFunction(() => dep && dep.id && !hoyo.vivo && !borrando && __rec.some(r => r[0] === 'depura'), null, { timeout: 60000 });
+  q = await val(() => __rec.find(r => r[0] === 'depura')[1]); ok('se lo pide a sí mismo', q.pasos.join() === 'eliminados' && Math.abs(q.t - Date.now() / 1e3) < 20 && !(await val(() => __f['depura.json'])), q); await p.waitForTimeout(300); t = limpio(await p.innerText('#depv')); ok('ya no habla de la PC', /Depurando/.test(t) && !/PC/.test(t), t); await foto('8-va');
+  await val(id => { __libre(9e9); __f['depurado.json'] = JSON.stringify({ id, fin: true, r: { eliminados: 'listo' }, antes: 5e9, despues: 9e9, e: '', solo: 1 }); }, q.id); await p.waitForSelector('#dfin'); await p.waitForTimeout(300); await foto('9-fin'); await p.click('#dfin'); await p.waitForTimeout(500);
+  // con LocalDevVPN sin instalar lo dice, y no se queda atorado
+  await val(() => { __solo.vpn = false; __vpnhay = false; __pc = null; PC = null; NO = new Set(['fotos', 'reinicio']); pintaDep(); }); await p.click('#dgo'); await p.waitForTimeout(400); await p.click('#ds'); await p.waitForTimeout(800); t = limpio(await p.innerText('#hoja')); ok('si falta la VPN lo dice', /Prende LocalDevVPN/.test(t) && !(await val(() => !!dep)), t); await foto('10-falta'); await p.click('#hoja .mini'); await p.waitForTimeout(400);
+  // borrar para siempre también
+  await val(() => { __vpnhay = true; SIEMPRE = true; pintaSiempre(); borra([3, 4], []); }); await p.waitForFunction(() => __rec.some(r => r[0] === 'purga') && !hoyo.vivo && !borrando, null, { timeout: 30000 }); q = await val(() => ({ r: __rec.find(r => r[0] === 'purga')[1].rutas.length, p: PEND.length })); ok('la papelera se vacía sin PC', q.r === 2 && q.p === 0, q);
+  ok('sin errores (sin PC)', !errs.length, errs); await c.close();
+}
 // cada recorrido en un navegador nuevo; si el navegador (no la página) se cae, se repite, hasta 5 veces
-for (const f of [() => recorre(5, 'falta'), () => recorre(2, 'todo'), () => recorre(1, 'todo'), siempre, depurar]) for (let v = 0; ; v++) {
+for (const f of [() => recorre(5, 'falta'), () => recorre(2, 'todo'), () => recorre(1, 'todo'), siempre, depurar, sinPC]) for (let v = 0; ; v++) {
   const m0 = mal; nav = await abre();
   try { await f(); await nav.close(); break; } catch (e) { await nav.close().catch(() => 0); if (v >= 5 || !/has been closed|crashed/i.test(String(e))) throw e; mal = m0; console.log('se cayó el navegador, otra vez'); }
 }
