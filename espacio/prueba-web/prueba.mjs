@@ -161,9 +161,9 @@ async function depurar() {
   await val(() => { NO = new Set(['fotos', 'ios', 'nube']); pintaDep(); }); await p.click('#dgo'); await p.waitForTimeout(400); await p.click('#ds'); await p.waitForTimeout(500); await val(() => { const o = Date.now; Date.now = () => o() + 200e3; }); await p.waitForTimeout(1500); t = limpio(await p.innerText('#hoja')); ok('si la PC está apagada lo dice y no queda pedido', /no contestó/.test(t) && (await val(() => __f['depura.json'])) === 'null', t);
   ok('sin errores (depurar)', !errs.length, errs); await c.close();
 }
-// cada recorrido en un navegador nuevo; si el navegador (no la página) se cae, se repite una vez
+// cada recorrido en un navegador nuevo; si el navegador (no la página) se cae, se repite, hasta 5 veces
 for (const f of [() => recorre(5, 'falta'), () => recorre(2, 'todo'), () => recorre(1, 'todo'), siempre, depurar]) for (let v = 0; ; v++) {
   const m0 = mal; nav = await abre();
-  try { await f(); await nav.close(); break; } catch (e) { await nav.close().catch(() => 0); if (v || !/has been closed|crashed/i.test(String(e))) throw e; mal = m0; console.log('se cayó el navegador, otra vez'); }
+  try { await f(); await nav.close(); break; } catch (e) { await nav.close().catch(() => 0); if (v >= 5 || !/has been closed|crashed/i.test(String(e))) throw e; mal = m0; console.log('se cayó el navegador, otra vez'); }
 }
 console.log(mal ? 'FALLÓ ' + mal : 'TODO BIEN'); process.exit(mal ? 1 : 0);

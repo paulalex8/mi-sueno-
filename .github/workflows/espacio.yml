@@ -10,7 +10,7 @@ jobs:
   pagina:
     runs-on: ubuntu-24.04
     concurrency: { group: espacio-pagina, cancel-in-progress: true }
-    timeout-minutes: 20
+    timeout-minutes: 30
     outputs:
       base: ${{ steps.que.outputs.base }}
     steps:

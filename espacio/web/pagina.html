@@ -517,7 +517,7 @@ function pintaDep() {
   e.querySelectorAll('[data-d]').forEach(q => { q.onclick = () => { const id = q.dataset.d; NO.has(id) ? NO.delete(id) : NO.add(id); vibra(); pide('guardar', { k: 'depno', v: JSON.stringify([...NO]) }).catch(() => 0); pintaDep(); }; });
   $('dgo').onclick = () => {
     const s = pasosDep().filter(x => !NO.has(x.id)), hay = q => s.some(x => x.id === q), t = s.reduce((q, x) => q + x.b, 0), av = [];
-    if (hay('fotos') || hay('eliminados')) av.push(['basura', 'Lo borrado no se recupera']); if (hay('nube')) av.push(['nube', 'Las fotos nuevas ya no se respaldan en iCloud']); if (hay('ios')) av.push(['cel', 'Las actualizaciones, también las de seguridad, las instalas tú']); if (hay('reinicio')) av.push(['candado', 'Al prender, pon tu código']);
+    if (hay('fotos') || hay('eliminados')) av.push(['basura', 'Lo borrado no se recupera']); if (hay('nube')) av.push(['nube', 'Las fotos nuevas ya no se respaldan en iCloud. Las que solo están en iCloud dejan de verse aquí']); if (hay('ios')) av.push(['cel', 'Las actualizaciones, también las de seguridad, las instalas tú']); if (hay('reinicio')) av.push(['candado', 'Al prender, pon tu código']);
     vibra(); hoja(`<div class="ok" style="background:var(--cian);box-shadow:0 0 28px #70e3ff88">${ic('rayo')}</div><b class="num" style="font-size:34px">${t > 1e6 ? '+' + tam(t) : 'Depurar'}</b><div class="dl" style="margin:12px auto 18px">${av.map(a => `<div class="ya">${ic(a[0])}<span>${a[1]}</span></div>`).join('')}</div><button class="azul" id="ds" aria-label="Sí, depurar">${ic('rayo')}Sí, depurar</button><button class="mini" id="dn">Mejor no</button>`);
     $('dn').onclick = () => hoja(); $('ds').onclick = () => { hoja(); depura(s); };
   };
