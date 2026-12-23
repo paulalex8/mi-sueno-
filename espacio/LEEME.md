@@ -24,3 +24,14 @@ iOS no deja que una app vea a las demás. La PC lo mide por Wi-Fi (`Documentos\\
 
 ## Optimizar todo
 `plan()` decide qué se va y qué se hace ligero; `LIGERO` son los ajustes (lado máximo, calidad, Mbps de video). `Encoger.swift` (base 5) hace la copia HEIC/HEVC, la abre para revisarla y solo entonces la mete y quita la original, en un mismo cambio de la fototeca: si dices que no, nada cambia. `revisa-ligeras.py` lo comprueba en el simulador antes de publicar.
+
+## Sin PC (base 6)
+`Telefono.swift` hace en el iPhone lo mismo que la PC: medir apps, quitar una app confirmada, vaciar Eliminados y reiniciar. LocalDevVPN (App Store) le da la vuelta a la conexión (10.7.0.1) y una llave propia, guardada en el llavero, prueba que el iPhone está emparejado. La librería es idevice (MIT); `biblioteca.sh` la baja con su suma fija.
+
+- La llave se hace de dos maneras: la PC la deja en `Documents/llave.plist` (`Documentos\\AltServer\\llave.py`), o el iPhone se empareja solo (`Emparejador.swift`, Ajustes › Privacidad y seguridad › Modo de desarrollador).
+- La página le habla con el mensaje `solo` y recibe la respuesta en los mismos archivos que usa la PC.
+- `Lector`/`Indice.c` leen la lista de Fotos por pedazos, sin copiarla. Solo se borra lo que la lista dice que está en Eliminado y que Fotos no enseña; si la lista no cuadra con los archivos, no se borra nada.
+- Pruebas: `Pruebas/telefono-falso.py` hace de iPhone; `revisa-sinpc.py` comprueba que no falte ninguna foto viva.
+
+## Cámara en la PC (base 6)
+`miespacio://camara` abre `Camara.swift`: se ve en la pantalla, iOS prende su punto verde y se cierra sola si nadie mira. Manda JPEG cifrado (ChaCha20-Poly1305) con una clave nueva cada vez, que deja en `Documents/camara.json`; solo la lee la PC emparejada. El otro lado es `camara.py` de Mi Celular.

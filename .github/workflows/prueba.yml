@@ -4,16 +4,17 @@ on:
     branches: [espacio-prueba]
 permissions:
   contents: write
-concurrency: { group: ensayo, cancel-in-progress: true }
+concurrency: { group: 'ensayo-${{ github.run_number }}' }
 jobs:
   ensayo:
-    runs-on: macos-26
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Compilar
         run: |
-          mkdir -p /tmp/e; cd espacio; bash biblioteca.sh; brew install xcodegen >/dev/null 2>&1 || true
+          mkdir -p /tmp/e; X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; cd espacio; bash biblioteca.sh; brew install xcodegen >/dev/null 2>&1 || true
           python3 ficha.py web/pagina.html 1 MiEspacio pagina.html
           xcodegen generate > /tmp/e/c.log 2>&1; xcodebuild -version >> /tmp/e/c.log
           set +e
@@ -54,8 +55,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-ensayo
+          mkdir -p /tmp/bit && cd /tmp/bit && git init -q -b espacio-ensayo-${{ matrix.mac }}
           (grep -E "swift:[0-9]+:[0-9]+: (error|warning)|error:|^Undefined|^ld:|\"_|BUILD|codigo=|sim=|^Xcode |bien|MAL|estado|Error|json|MiEspacio|pruebas=|vivas" /tmp/e/c.log | cut -c1-300 | sort -u | head -120; echo ---; grep -E "error:|^Undefined|BUILD" /tmp/e/s.log | sort -u | head -30; tail -40 /tmp/e/c.log | cut -c1-300) > compilacion.txt
           cp /tmp/e/*.jpg /tmp/e/registro.txt . 2>/dev/null || true; ( grep -E 'swift:[0-9]+:[0-9]*:? ?error|TEST |XCTAssert|failed|passed|error:' /tmp/e/prueba.log | cut -c1-300 | sort -u | head -40; grep -E '^    t =' /tmp/e/prueba.log | cut -c1-160 | tail -30 ) > prueba.txt 2>/dev/null || true; for f in /tmp/e/*.png; do [ -f "$f" ] && sips -Z 900 -s format jpeg "$f" --out "$(basename "${f%.png}").jpg" >/dev/null; done
           echo "${{ github.run_number }} ${{ job.status }}" > estado.txt; git add -A && git -c user.name=mi-espacio -c user.email=noreply@github.com commit -qm "ensayo ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-ensayo
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" espacio-ensayo-${{ matrix.mac }}
