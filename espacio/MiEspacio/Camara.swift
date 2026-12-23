@@ -140,7 +140,7 @@ final class Ojo: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchec
         sal.alwaysDiscardsLateVideoFrames = true
         sal.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
         sal.setSampleBufferDelegate(self, queue: cola)
-        cola.async { s.beginConfiguration(); if s.canAddOutput(self.sal) { s.addOutput(self.sal) }; self.pon(); s.sessionPreset = [.hd1920x1080, .hd1280x720].first { s.canSetSessionPreset($0) } ?? .high; s.commitConfiguration(); s.startRunning() }   // el preset se elige ya con la cámara puesta (si no, 1080p no entra)
+        cola.async { s.beginConfiguration(); if s.canAddOutput(self.sal) { s.addOutput(self.sal) }; self.pon(); s.sessionPreset = [.hd4K3840x2160, .hd1920x1080, .hd1280x720].first { s.canSetSessionPreset($0) } ?? .high; s.commitConfiguration(); s.startRunning() }   // el preset se elige ya con la cámara puesta (si no, 1080p no entra)
         #endif
     }
     func apaga() { reloj?.cancel(); reloj = nil; cuadro = nil; let s = sesion; cola.async { if let c = self.cam, c.hasTorch { try? c.lockForConfiguration(); c.torchMode = .off; c.unlockForConfiguration() }; s?.stopRunning() } }
@@ -192,7 +192,7 @@ final class Manda: @unchecked Sendable {
     private let clave = SymmetricKey(size: .bits256), pinta = CIContext(options: [.cacheIntermediates: false])
     private let l = NSLock(); private var _viendo = false
     private(set) var viendo: Bool { get { l.lock(); defer { l.unlock() }; return _viendo } set { l.lock(); let c = _viendo != newValue; _viendo = newValue; l.unlock(); if c { cambio?(newValue) } } }
-    private var calidad = 0.72, lado = 1440.0
+    private var calidad = 0.85, lado = 1800.0
 
     static var ficha: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("camara.json") }
 
@@ -277,7 +277,7 @@ final class Manda: @unchecked Sendable {
         if o["a"] as? String == "ok" {
             guard !q.vuelan.isEmpty else { return }
             let t = Date().timeIntervalSince(q.vuelan.removeFirst())
-            if t > 0.2 { calidad = max(0.28, calidad - 0.05); if calidad < 0.34 { lado = max(640, lado - 100) } } else if t < 0.1 { calidad = min(0.9, calidad + 0.015); if calidad > 0.64 { lado = min(1920, lado + 60) } }
+            if t > 0.22 { calidad = max(0.3, calidad - 0.06); if calidad < 0.42 { lado = max(640, lado - 160) } } else if t < 0.12 { calidad = min(0.92, calidad + 0.02); if calidad > 0.7 { lado = min(2160, lado + 120) } }
         } else { orden?(o) }
     }
 
