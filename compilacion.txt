@@ -1,0 +1,15 @@
+-rw-r--r--  1 runner  staff  2205383 Dec 23 18:55 MiEspacio.ipa
+** BUILD SUCCEEDED **
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/build/MiEspacio.build/Release-iphoneos/MiEspacio.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Camara.swift:213:20: warning: reference to captured var 'ya' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Camara.swift:214:105: warning: mutation of captured var 'ya' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Camara.swift:214:41: warning: mutation of captured var 'ya' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Emparejador.swift:9:36: warning: conformance of 'Emparejador' to protocol 'NetServiceDelegate' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Encoger.swift:174:42: warning: capture of 'entra' with non-Sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+/Users/runner/work/mi-sueno-/mi-sueno-/espacio/MiEspacio/Encoger.swift:175:44: warning: capture of 'salida' with non-Sendable type 'AVAssetReaderOutput' in a '@Sendable' closure
+codigo=0
+note: Emplaced /Users/runner/work/mi-sueno-/mi-sueno-/espacio/build/Release-iphoneos/MiEspacio.app/AppIcon76x76@2x~ipad.png (in target 'MiEspacio' from project 'MiEspacio')
+Xcode 26.6
+---
+** BUILD SUCCEEDED **
+---
