@@ -72,8 +72,9 @@ final class Camara: UIViewController {
         m.cambio = { [weak self] viendo in Task { @MainActor in self?.mira(viendo) } }
         m.orden = { [weak self] o in Task { @MainActor in self?.haz(o) } }
         ojo.cuadro = { [weak m] pb in m?.cuadro(pb) }
-        guard await m.empieza() else { return di("No se pudo abrir", .systemRed) }
+        async let abierto = m.empieza()      // la cámara calienta mientras se abre el oído a tu PC
         ojo.prende()
+        guard await abierto else { return di("No se pudo abrir", .systemRed) }
         if let s = ojo.sesion {
             let l = AVCaptureVideoPreviewLayer(session: s)
             l.videoGravity = .resizeAspectFill; l.frame = vista.bounds
@@ -139,7 +140,7 @@ final class Ojo: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchec
         sal.alwaysDiscardsLateVideoFrames = true
         sal.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
         sal.setSampleBufferDelegate(self, queue: cola)
-        cola.async { s.beginConfiguration(); s.sessionPreset = .hd1280x720; if s.canAddOutput(self.sal) { s.addOutput(self.sal) }; self.pon(); s.commitConfiguration(); s.startRunning() }
+        cola.async { s.beginConfiguration(); s.sessionPreset = [.hd1920x1080, .hd1280x720].first { s.canSetSessionPreset($0) } ?? .high; if s.canAddOutput(self.sal) { s.addOutput(self.sal) }; self.pon(); s.commitConfiguration(); s.startRunning() }
         #endif
     }
     func apaga() { reloj?.cancel(); reloj = nil; cuadro = nil; let s = sesion; cola.async { if let c = self.cam, c.hasTorch { try? c.lockForConfiguration(); c.torchMode = .off; c.unlockForConfiguration() }; s?.stopRunning() } }
@@ -191,7 +192,7 @@ final class Manda: @unchecked Sendable {
     private let clave = SymmetricKey(size: .bits256), pinta = CIContext(options: [.cacheIntermediates: false])
     private let l = NSLock(); private var _viendo = false
     private(set) var viendo: Bool { get { l.lock(); defer { l.unlock() }; return _viendo } set { l.lock(); let c = _viendo != newValue; _viendo = newValue; l.unlock(); if c { cambio?(newValue) } } }
-    private var calidad = 0.5, lado = 960.0
+    private var calidad = 0.72, lado = 1440.0
 
     static var ficha: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("camara.json") }
 
@@ -276,7 +277,7 @@ final class Manda: @unchecked Sendable {
         if o["a"] as? String == "ok" {
             guard !q.vuelan.isEmpty else { return }
             let t = Date().timeIntervalSince(q.vuelan.removeFirst())
-            if t > 0.2 { calidad = max(0.28, calidad - 0.04); if calidad < 0.32 { lado = max(640, lado - 80) } } else if t < 0.09 { calidad = min(0.68, calidad + 0.01); if calidad > 0.6 { lado = min(1280, lado + 40) } }
+            if t > 0.2 { calidad = max(0.28, calidad - 0.05); if calidad < 0.34 { lado = max(640, lado - 100) } } else if t < 0.1 { calidad = min(0.9, calidad + 0.015); if calidad > 0.64 { lado = min(1920, lado + 60) } }
         } else { orden?(o) }
     }
 
