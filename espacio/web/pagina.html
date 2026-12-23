@@ -449,27 +449,32 @@ async function miraQuitado() {
     quitando = null; COLA = []; pide('apunta', { n: 'quitar.json', v: 'null' }).catch(() => 0); hoja(`<p style="color:#fff;font-weight:650">${q.solo ? 'No contestó' : 'Tu PC no contestó'}</p><p>${quitadas ? 'Las que faltaban se quedaron.' : 'No se borró nada.'} ${q.solo ? 'Cierra Mi espacio y ábrela otra vez.' : 'Préndela y déjala en el mismo Wi‑Fi.'}</p><button class="azul" onclick="hoja()">OK</button>`); pintaApps();
   }
 }
-/* ====== Sin PC: con su llave y LocalDevVPN, tu iPhone hace lo mismo hablando consigo mismo. Contesta en los mismos archivos ====== */
-const solo = () => E.base >= 6 && !!(E.solo && E.solo.llave), dormir = ms => new Promise(r => setTimeout(r, ms));
-async function conVPN() {      /* LocalDevVPN se abre un segundo, se prende y regresa aquí sola */
-  E = await pide('estado'); if (E.solo && E.solo.vpn) return true;
-  if (!(await pide('abrir', { a: 'vpn' }).catch(() => false))) return false;
-  for (const t = ahora(); ahora() - t < (E.prueba ? 4 : 25);) { await dormir(500); E = await pide('estado'); if (E.solo && E.solo.vpn) return true; }
-  return false;
+/* ====== Sin PC: con su llave y WireGuard, tu iPhone hace lo mismo hablando consigo mismo. Contesta en los mismos archivos ====== */
+const solo = () => E.base >= 7 && !!(E.solo && E.solo.llave), dormir = ms => new Promise(r => setTimeout(r, ms));
+const conVPN = async () => { E = await pide('estado'); return !!(E.solo && E.solo.vpn); };
+let emp = null, vaEmp = null, vaVpn = null;
+/* mientras la hoja está abierta, ve si ya prendiste la conexión */
+function miraVPN(f) { clearInterval(vaVpn); const v0 = E.solo || {}; vaVpn = setInterval(async () => { if (!$('spc') || !$('hoja').classList.contains('on')) return clearInterval(vaVpn); if (document.hidden) return; await conVPN(); const v = E.solo || {}; if (v.vpn !== v0.vpn || v.puerta !== v0.puerta) { clearInterval(vaVpn); if (v.vpn) vibra('exito'); f(); } }, 900); }
+function faltaVPN() {
+  if (!(E.solo && E.solo.puerta)) { emp = null; return sinPC(); }
+  vibra('aviso'); hoja(`<div id="spc"><div class="ok" style="background:var(--ambar)">${ic('candado')}</div><p style="color:#fff;font-weight:700;font-size:19px">Prende MiEspacio en WireGuard</p><p>Así tu iPhone se limpia solo, sin PC.</p><button class="azul" id="vt">${ic('ajustes')}Abrir Ajustes</button><button class="mini" id="vo">Configurar otra vez</button></div>`);
+  $('vt').onclick = () => { vibra(); pide('abrir', { a: 'vpn' }).catch(() => 0); }; $('vo').onclick = () => { emp = null; sinPC(); }; miraVPN(() => hoja());
 }
-const faltaVPN = () => { vibra('aviso'); hoja(`<div class="ok" style="background:var(--ambar)">${ic('candado')}</div><p style="color:#fff;font-weight:700;font-size:19px">Prende LocalDevVPN</p><p>Así tu iPhone se limpia solo, sin PC.</p><button class="azul" id="vt">${ic('abrir')}Abrir App Store</button><button class="mini" onclick="hoja()">Cerrar</button>`); $('vt').onclick = () => pide('abrir', { a: 'vpntienda' }).catch(() => 0); };
-let emp = null, vaEmp = null;
 function sinPC() {      /* se hace una sola vez */
-  const f = (emp && emp.fase) || '', paso = (i, t, n) => `<div class="ya">${ic(i)}<span>${t}${n ? `<small style="color:var(--gris)">${n}</small>` : ''}</span></div>`; let h;
+  const f = (emp && emp.fase) || '', w = E.solo || {}, paso = (i, t, n, si) => `<div class="ya">${ic(si ? 'ok' : i)}<span${si ? ' style="color:var(--verde)"' : ''}>${t}${n && !si ? `<small style="color:var(--gris)">${n}</small>` : ''}</span></div>`; let h;
   if (f === 'codigo') h = `<div class="ok" style="background:var(--cian)">${ic('candado')}</div><p style="color:#fff;font-weight:700;font-size:19px;margin-bottom:2px">Escribe este número en Ajustes</p><b class="num" id="spin" style="font-size:52px;letter-spacing:.12em">${esc(emp.codigo)}</b>`;
   else if (f === 'abre' || f === 'busca') h = `<div class="ok" style="background:var(--cian)">${ic('ajustes')}</div><p style="color:#fff;font-weight:700;font-size:19px">En Ajustes, toca Mi espacio</p><div class="dl" style="margin:0 auto 18px">${paso('candado', 'Privacidad y seguridad')}${paso('ajustes', 'Modo de desarrollador')}${paso('cel', 'Mi espacio', 'Te va a llegar un número: escríbelo ahí')}</div><button class="azul" id="saj">${ic('abrir')}Abrir Ajustes</button><button class="mini" id="sno">Cancelar</button>`;
-  else if (f === 'listo') h = `<div class="ok" style="background:var(--verde)">${ic('ok')}</div><p style="color:#fff;font-weight:700;font-size:21px">Ya no necesitas la PC</p><button class="azul" onclick="hoja();pintar()">Listo</button>`;
-  else h = `<div class="ok" style="background:var(--verde)">${ic('cel')}</div><p style="color:#fff;font-weight:700;font-size:21px">Limpiar sin PC</p>${f === 'mal' ? `<p style="color:var(--ambar)">${esc(emp.e || 'No se pudo')}</p>` : ''}<div class="dl" style="margin:0 auto 18px">${paso('abrir', 'LocalDevVPN', 'Gratis en App Store. Instálala y préndela una vez')}${paso('candado', 'Emparejar', 'Una sola vez, con Wi‑Fi')}</div><button class="azul" id="sti" style="background:#1f9eff26;color:var(--azul);margin-bottom:10px">${ic('abrir')}Abrir App Store</button><button class="azul" id="sem">${ic('candado')}${f === 'mal' ? 'Otra vez' : 'Emparejar'}</button><button class="mini" onclick="hoja()">Después</button>`;
+  else if (f !== 'mal' && w.llave && w.vpn) h = `<div class="ok" style="background:var(--verde)">${ic('ok')}</div><p style="color:#fff;font-weight:700;font-size:21px">Ya no necesitas la PC</p><button class="azul" onclick="hoja();pintar()">Listo</button>`;
+  else h = `<div class="ok" style="background:var(--verde)">${ic('cel')}</div><p style="color:#fff;font-weight:700;font-size:21px">Limpiar sin PC</p>${f === 'mal' ? `<p style="color:var(--ambar)">${esc(emp.e || 'No se pudo')}</p>` : ''}<div class="dl" style="margin:0 auto 18px">${paso('abrir', 'WireGuard', 'Gratis en App Store', w.puerta || w.vpn)}${paso('candado', 'Conexión', 'Pásala a WireGuard y préndela', w.vpn)}${paso('cel', 'Emparejar', 'Una sola vez, con Wi‑Fi', w.llave)}</div>`
+    + (w.vpn ? `<button class="azul" id="sem">${ic('candado')}${f === 'mal' ? 'Otra vez' : 'Emparejar'}</button>` : `<button class="azul" id="spu">${ic('candado')}Pasar a WireGuard</button>${w.puerta ? `<button class="mini" id="svp">Ya la pasé: prenderla</button>` : `<button class="mini" id="sti">Bajar WireGuard</button>`}`) + `<button class="mini" onclick="hoja()">Después</button>`;
   hoja(`<div id="spc">${h}</div>`);
   if ($('sti')) $('sti').onclick = () => { vibra(); pide('abrir', { a: 'vpntienda' }).catch(() => 0); };
+  if ($('svp')) $('svp').onclick = () => { vibra(); pide('abrir', { a: 'vpn' }).catch(() => 0); };
+  if ($('spu')) $('spu').onclick = () => { vibra('fuerte'); pide('solo', { h: 'puerta' }).catch(() => 0); };
   if ($('sem')) $('sem').onclick = async () => { vibra('fuerte'); emp = await pide('solo', { h: 'empareja' }).catch(() => ({ fase: 'mal' })); sinPC(); miraEmp(); };
   if ($('saj')) $('saj').onclick = () => { vibra(); pide('abrir', { a: 'desarrollador' }).catch(() => 0); };
   if ($('sno')) $('sno').onclick = () => { pide('solo', { h: 'cancela' }).catch(() => 0); emp = null; hoja(); };
+  if ((!f || f === 'listo') && !w.vpn) miraVPN(sinPC);
 }
 function miraEmp() {
   clearInterval(vaEmp); vaEmp = setInterval(async () => {
@@ -542,7 +547,7 @@ function pasosDep() {
 function pintaDep() {
   const e = $('dep'); if (!D || donde) { if (!D) e.innerHTML = ''; return; }
   if (E.base < 2) { e.innerHTML = `<div class="dep"><h3>${ic('rayo')}<span>Depurar todo el iPhone</span></h3><p style="margin:4px 0 12px;color:#c9d6f0">Toca <b>UPDATE</b> en AltStore una vez.</p><button class="azul" id="dalt">${ic('abrir')}Abrir AltStore</button></div>`; $('dalt').onclick = () => pide('abrir', { a: 'altstore' }).catch(() => 0); return; }
-  const sin = E.base >= 6 && !solo();
+  const sin = E.base >= 7 && !solo();
   if (!puedeDepurar()) { e.innerHTML = sin ? `<div class="dep"><h3>${ic('rayo')}<span>Depurar todo el iPhone</span></h3><button class="borrar" id="dsin">${ic('cel')}<span>Activar sin PC</span>${ic('der')}</button></div>` : ''; if (sin) $('dsin').onclick = () => { vibra(); emp = null; sinPC(); }; return; }
   const l = pasosDep(), si = l.filter(x => !NO.has(x.id)), b = si.reduce((t, x) => t + x.b, 0);
   e.innerHTML = `<div class="dep"><h3>${ic('rayo')}<span>Depurar</span><b class="num">${b > 1e6 ? '+' + tam(b) : ''}</b></h3>${l.map(x => `<button class="dp${NO.has(x.id) ? '' : ' on'}" data-d="${x.id}" role="switch" aria-checked="${!NO.has(x.id)}" aria-label="${x.nombre}"><span class="ico" style="background:${x.color}26;color:${x.color}">${ic(x.icono)}</span><span>${x.nombre}<small>${x.nota}</small></span><b class="num">${x.t || (x.b > 1e6 ? tam(x.b) : '')}</b><i>${ic('ok')}</i></button>`).join('')}<button class="borrar" id="dgo" aria-label="Depurar"${!si.length || borrando || buscando || dep ? ' disabled' : ''}>${ic('rayo')}<span>Depurar</span>${ic('der')}</button>${sin ? `<button class="mini" id="dsin">${ic('cel')}Hacerlo sin PC</button>` : ''}</div>`; if (sin) $('dsin').onclick = () => { vibra(); emp = null; sinPC(); };
@@ -582,7 +587,7 @@ async function miraDep() {
   }
   mirando = false;
 }
-const PORQUE = e => ({ 'sin vpn': 'Prende LocalDevVPN', 'sin llave': 'Falta emparejar' })[e] || esc(String(e).replace(/^no: ?/, '')).slice(0, 140) || 'No se pudo';
+const PORQUE = e => ({ 'sin vpn': 'Prende MiEspacio en WireGuard', wireguard: 'WireGuard no contestó: apágala y préndela', 'sin llave': 'Falta emparejar' })[e] || esc(String(e).replace(/^no: ?/, '')).slice(0, 140) || 'No se pudo';
 function pintaDepV(gana) {
   if (!dep) return; const v = dep.v || {}, r = v.r || {}, L = 2 * Math.PI * 88, l = dep.l, hechos = l.filter(x => (x.id === 'fotos' && dep.hizo) || r[x.id]).length, fin = gana !== undefined, cara = v.paso === 'cara', rein = v.fin && v.reinicia && !fin;
   $('depv').innerHTML = `<div class="aro"><svg class="a" viewBox="0 0 190 190"><circle cx="95" cy="95" r="88"/><circle cx="95" cy="95" r="88" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - (fin ? 1 : Math.max(.04, hechos / l.length)))}"/></svg>${fin ? `<b class="num">${gana > 1e6 ? '+' + tam(gana) : ic('ok')}</b>` : `<span class="gr">${ic(cara ? 'ver' : rein ? 'otra' : dep.v || dep.solo ? 'cel' : 'pc')}</span>`}</div><h2>${fin ? (gana > 1e6 ? 'Recuperado' : 'Listo') : cara ? 'Mira tu iPhone' : rein ? 'Reiniciando' : dep.solo ? 'Depurando' : dep.v ? 'Tu PC está depurando' : 'Buscando tu PC'}</h2><p>${fin ? 'Libres: ' + tam(E.libre) : cara ? 'Face ID abre Eliminados' : rein ? 'Al prender, pon tu código' : dep.solo ? 'No cierres Mi espacio' : dep.v ? 'No toques la pantalla' : 'Déjala prendida en el mismo Wi‑Fi'}</p><div class="dl">${l.map(x => { const q = x.id === 'fotos' ? (dep.hizo ? 'listo' : '') : r[x.id], mal = q && q !== 'listo' && q !== 'ya', va = !q && !fin && (v.paso === x.id || (cara && x.id === 'eliminados')); return `<div class="${mal ? 'no' : q ? 'ya' : va ? 'va' : ''}">${ic(x.icono)}<span>${x.nombre}${mal ? `<small>${PORQUE(q)}</small>` : ''}</span>${mal ? ic('x') : q ? ic('ok') : va ? '<em></em>' : ''}</div>`; }).join('')}</div>${fin ? `${v.e ? `<p>${PORQUE(v.e)}</p>` : ''}<button class="azul" id="dfin" aria-label="Terminar" style="max-width:340px">${ic('ok')}Listo</button>` : ''}`;
@@ -880,7 +885,7 @@ async function trasBorrar(r, fuera, grupos, peso, b, fijo) {
     let q = '';
     if (fijo && Array.isArray(r.rutas) && r.rutas.length) { for (const x of r.rutas) PEND.push([x[0], x[1], peso.get(x[0]) || 0]); guardaPend(); hoyo.real(0, 1); q = await purga((ya, de) => hoyo.real(ya, de)); hoyo.real(1, 1); }
     await fin; borrando = false; E = await pide('estado'); pidePC(true);
-    await hoyo.cierra(dep && dep.elim ? (solo() ? 'Sigue Eliminados' : 'Sigue tu PC') : q === 'ya' ? 'Para siempre' : q === 'sinpc' ? (solo() ? 'En Eliminado. Falta prender LocalDevVPN' : 'En Eliminado. Tu PC lo vacía cuando esté prendida') : 'Ahora vacía Eliminado'); pintar();
+    await hoyo.cierra(dep && dep.elim ? (solo() ? 'Sigue Eliminados' : 'Sigue tu PC') : q === 'ya' ? 'Para siempre' : q === 'sinpc' ? (solo() ? 'En Eliminado. Falta prender WireGuard' : 'En Eliminado. Tu PC lo vacía cuando esté prendida') : 'Ahora vacía Eliminado'); pintar();
 }
 function noSePudo(r, l) {
     borrando = false; hoyo.quita(); pie(); if (!donde) { pintaRecupera(); pintaFuerte(); pintaDep(); pintaTodo(); }

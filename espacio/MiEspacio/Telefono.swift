@@ -4,7 +4,7 @@ import IDevice
 import Security
 #endif
 
-/// El iPhone hablando consigo mismo, como lo haría tu PC. LocalDevVPN le da la vuelta a la conexión y la llave prueba que tú lo emparejaste.
+/// El iPhone hablando consigo mismo, como lo haría tu PC. WireGuard y `Eco` le dan la vuelta a la conexión y la llave prueba que tú lo emparejaste.
 /// Contesta los mismos recados que la PC (pc.json, purgado.json, quitado.json, depurado.json), así la página no nota la diferencia.
 /// Usa idevice, de Jackson Coxson (licencia MIT, en Licencias.txt). Nada de esto sale del iPhone.
 final class Telefono: @unchecked Sendable {
@@ -67,7 +67,7 @@ final class Telefono: @unchecked Sendable {
 
     // MARK: Conexión
 
-    /// LocalDevVPN prendida: su interfaz es 10.7.x.x
+    /// La conexión de WireGuard prendida: su interfaz es 10.7.x.x
     static var vpn: Bool {
         var l: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&l) == 0 else { return false }
@@ -84,9 +84,9 @@ final class Telefono: @unchecked Sendable {
 
     func estado() -> [String: Any] {
         #if targetEnvironment(simulator) || os(Linux)
-        if simulado != nil { return ["llave": true, "vpn": true] }
+        if simulado != nil { return ["llave": true, "vpn": true, "puerta": true] }
         #endif
-        return ["llave": llave != nil, "vpn": Self.vpn]
+        return ["llave": llave != nil, "vpn": Self.vpn, "puerta": UserDefaults.standard.bool(forKey: "puerta")]
     }
 
     static func ve(_ e: UnsafeMutablePointer<IdeviceFfiError>?) throws {
@@ -110,16 +110,19 @@ final class Telefono: @unchecked Sendable {
         rsd = nil; ad = nil
     }
     /// Al salir de la app iOS corta la conexión: mejor soltarla y abrir otra al volver
-    func suelta() { cola.async { self.cierra() } }
+    func suelta() { cola.async { self.cierra(); Eco.shared.apaga() } }
 
     private func tunel() throws -> (OpaquePointer, OpaquePointer) {
         if let a = ad, let r = rsd { return (a, r) }
         guard let d = llave else { throw Falla(m: "sin llave") }
         guard Self.vpn else { throw Falla(m: "sin vpn") }
+        guard Eco.shared.prende() else { throw Falla(m: "puerto ocupado") }
+        let saludos = Eco.shared.cuenta.saludos
         let h = try Self.abre(d)
         defer { rp_pairing_file_free(h) }
         var a: OpaquePointer?, r: OpaquePointer?
-        try Self.direccion(Self.ip, Self.puerto) { p, n in try Self.nombre.withCString { try Self.ve(tunnel_create_rppairing(p, n, $0, h, nil, nil, &a, &r)) } }
+        do { try Self.direccion(Self.ip, Self.puerto) { p, n in try Self.nombre.withCString { try Self.ve(tunnel_create_rppairing(p, n, $0, h, nil, nil, &a, &r)) } } }
+        catch { if Eco.shared.cuenta.saludos == saludos, Eco.shared.cuenta.vueltas == 0 { throw Falla(m: "wireguard") }; throw error }
         guard let a, let r else { throw Falla(m: "sin túnel") }
         ad = a; rsd = r
         if let nueva = try? Self.datos(h), nueva != d { c.lock(); _llave = nueva; c.unlock(); Llavero.guarda(nueva) }
@@ -216,7 +219,7 @@ final class Telefono: @unchecked Sendable {
 
     static func protegida(_ b: String) -> Bool {
         let b = b.lowercased()
-        return b.hasPrefix("com.paulalex8.") || b.hasPrefix("com.apple.") || b.contains("altstore") || b.contains("rileytestut") || b.contains("localdevvpn")
+        return b.hasPrefix("com.paulalex8.") || b.hasPrefix("com.apple.") || b.contains("altstore") || b.contains("rileytestut") || b.contains("wireguard")
     }
 
     private func mide() throws {
@@ -497,18 +500,18 @@ final class Lector {
 /// La llave vive en el llavero de este iPhone: no se copia a otros ni entra en respaldos
 enum Llavero {
     #if canImport(Security)
-    private static let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "miespacio.telefono", kSecAttrAccount as String: "llave"]
-    static func lee() -> Data? {
+    private static func q(_ n: String) -> [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "miespacio.telefono", kSecAttrAccount as String: n] }
+    static func lee(_ n: String = "llave") -> Data? {
         var r: CFTypeRef?
-        return SecItemCopyMatching(q.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &r) == errSecSuccess ? r as? Data : nil
+        return SecItemCopyMatching(q(n).merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &r) == errSecSuccess ? r as? Data : nil
     }
-    static func guarda(_ d: Data?) {
-        SecItemDelete(q as CFDictionary)
-        if let d { SecItemAdd(q.merging([kSecValueData as String: d, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]) { $1 } as CFDictionary, nil) }
+    static func guarda(_ d: Data?, _ n: String = "llave") {
+        SecItemDelete(q(n) as CFDictionary)
+        if let d { SecItemAdd(q(n).merging([kSecValueData as String: d, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]) { $1 } as CFDictionary, nil) }
     }
     #else
-    nonisolated(unsafe) static var d: Data?
-    static func lee() -> Data? { d }
-    static func guarda(_ x: Data?) { d = x }
+    nonisolated(unsafe) static var d: [String: Data] = [:]
+    static func lee(_ n: String = "llave") -> Data? { d[n] }
+    static func guarda(_ x: Data?, _ n: String = "llave") { d[n] = x }
     #endif
 }

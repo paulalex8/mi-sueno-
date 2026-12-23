@@ -9,7 +9,7 @@ import WebKit
 @MainActor
 final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     static let shared = Puente()
-    nonisolated static let base = 6
+    nonisolated static let base = 7
     nonisolated static let fondo = UIColor(red: 0.016, green: 0.035, blue: 0.078, alpha: 1)
 
     private var web: WKWebView?
@@ -55,6 +55,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         Telefono.shared.importa()
         Telefono.shared.trasReinicio()
         #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["ESPACIO_ECO"] != nil, let u = Self.recado("eco.txt") { try? Eco.shared.claves.conf.write(to: u, atomically: true, encoding: .utf8); Eco.shared.prende() }
         if ProcessInfo.processInfo.environment["ESPACIO_CAMARA"] != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.camara() } }
         #endif
         reloj = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in Task { @MainActor in self?.actualizar(cada: 300) } }
@@ -160,7 +161,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             let sitios = ["fotos": ["photos-navigation://album?name=recently-deleted", "photos-redirect://"], "ajustes": [UIApplication.openSettingsURLString], "archivos": ["shareddocuments://"],
                           "almacen": ["App-prefs:General&path=STORAGE_MGMT", "App-prefs:root=General&path=STORAGE_MGMT", "App-prefs:"],
                           "siri": ["App-prefs:SIRI", "App-prefs:root=SIRI", "App-prefs:"], "wab": ["whatsapp-smb://", "whatsapp://"], "whatsapp": ["whatsapp://"], "telegram": ["tg://"], "altstore": ["altstore://"],
-                          "vpn": ["localdevvpn://enable?scheme=miespacio"], "vpntienda": ["itms-apps://apps.apple.com/app/id6755608044", "https://apps.apple.com/app/id6755608044"],
+                          "vpn": ["App-prefs:General&path=VPN", "App-prefs:VPN", "App-prefs:"], "vpntienda": ["itms-apps://apps.apple.com/app/id1441195209", "https://apps.apple.com/app/id1441195209"],
                           "desarrollador": ["App-prefs:Privacy&path=DEVELOPER_MODE", "App-prefs:root=Privacy&path=DEVELOPER_MODE", "App-prefs:Privacy", "App-prefs:"]]
             for s in sitios[d["a"] as? String ?? ""] ?? [] {
                 if let u = URL(string: s), await UIApplication.shared.open(u) { return (true, nil) }
@@ -195,6 +196,7 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             case "cancela": Emparejador.shared.para(); return (true, nil)
             case "emparejando": return (Emparejador.shared.estado(), nil)
             case "olvida": t.pon(llave: nil); return (true, nil)
+            case "puerta": return (await puerta(), nil)
             case let h: return (t.toma(h, d["d"] as? [String: Any] ?? [:]), nil)
             }
         case "camara": Camara.abre(); return (true, nil)
@@ -202,6 +204,23 @@ final class Puente: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         case "actualizar": Pagina.shared.revisar(cada: 0) { [weak self] hay in if hay { self?.cargar() } }; return (true, nil)
         default: return (nil, "no conozco " + q)
         }
+    }
+
+    /// Le pasa a WireGuard la conexión de tu iPhone consigo mismo. Nace aquí y solo sirve dentro de este iPhone
+    private func puerta() async -> Bool {
+        guard let a = Self.arriba() else { return false }
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("MiEspacio.conf")
+        guard (try? Eco.shared.claves.conf.write(to: u, atomically: true, encoding: .utf8)) != nil else { return false }
+        let v = UIActivityViewController(activityItems: [u], applicationActivities: nil)
+        v.excludedActivityTypes = [.airDrop, .message, .mail, .copyToPasteboard, .print, .assignToContact, .addToReadingList]
+        let ok = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            var ya = false
+            v.completionWithItemsHandler = { _, si, _, _ in if !ya { ya = true; c.resume(returning: si) } }
+            a.present(v, animated: true)
+        }
+        if ok { UserDefaults.standard.set(true, forKey: "puerta") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { try? FileManager.default.removeItem(at: u) }
+        return ok
     }
 
     private static func recado(_ n: Any?) -> URL? {
