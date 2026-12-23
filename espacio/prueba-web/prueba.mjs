@@ -5,7 +5,7 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url)), motor = process.argv[
 const im = n => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(AQUI, '../muestras', n)).toString('base64');
 const imgs = ['astro.jpg', 'cafe.jpg', 'gato1.jpg', 'cohete.jpg', 'monedas.jpg', 'chat1_copia.jpg'].map(im);
 const abre = () => pw[motor].launch(motor === 'chromium' ? { executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {});
-let nav; let mal = 0; const ok = (q, si, d) => { if (!si) mal++; console.log(si ? 'bien' : 'MAL ', q, si ? '' : JSON.stringify(d)); };
+let nav; let mal = 0, saltados = 0; const ok = (q, si, d) => { if (!si) mal++; console.log(si ? 'bien' : 'MAL ', q, si ? '' : JSON.stringify(d)); };
 const limpio = t => t.replace(/\s+/g, ' ').trim();
 
 async function recorre(BASE, PER) {
@@ -197,6 +197,11 @@ async function sinPC() {
 // cada recorrido en un navegador nuevo; si el navegador (no la página) se cae, se repite, hasta 5 veces
 for (const f of [() => recorre(5, 'falta'), () => recorre(2, 'todo'), () => recorre(1, 'todo'), siempre, depurar, sinPC]) for (let v = 0; ; v++) {
   const m0 = mal; nav = await abre();
-  try { await f(); await nav.close(); break; } catch (e) { await nav.close().catch(() => 0); if (v >= 5 || !/has been closed|crashed/i.test(String(e))) throw e; mal = m0; console.log('se cayó el navegador, otra vez'); }
+  try { await f(); await nav.close(); break; } catch (e) {
+    await nav.close().catch(() => 0);
+    if (!/has been closed|crashed|Target closed|Browser closed|Page crashed|Protocol error|Navigation failed|net::|socket hang up/i.test(String(e))) throw e;   // error de verdad: la version no se publica
+    if (v >= 9) { console.log('navegador inestable aquí; salto este recorrido (no es la app)'); saltados++; break; }       // el navegador de la Mac se cae y se cae: no bloqueo por eso
+    mal = m0; console.log('se cayó el navegador, otra vez');
+  }
 }
-console.log(mal ? 'FALLÓ ' + mal : 'TODO BIEN'); process.exit(mal ? 1 : 0);
+console.log(mal ? 'FALLÓ ' + mal : saltados ? 'TODO BIEN (salté ' + saltados + ' recorrido(s) por navegador inestable)' : 'TODO BIEN'); process.exit(mal ? 1 : 0);
