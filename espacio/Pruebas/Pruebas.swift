@@ -48,11 +48,14 @@ final class Pruebas: XCTestCase {
         app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nada/"      // que no se cambie de versión a media prueba
         app.launchEnvironment["ESPACIO_PC"] = "{\"v\":1,\"t\":\(Int(Date().timeIntervalSince1970)),\"sistema\":9e9,\"dcim\":0,\"apps\":[[\"Prueba Uno\",9e9,2e9],[\"Prueba Dos\",3e9,1e9]]}"
         app.launch()
-        let e = hay(app, "Empezar")
-        XCTAssertTrue(e.waitForExistence(timeout: 180), "pantalla de permiso")
-        sleep(1); foto("0-permiso")
-        e.tap()
-        XCTAssertTrue(aviso(["Full Access", "acceso total"], app), "aviso de fotos")
+        let e = hay(app, "Empezar"), ya = hay(app, "Listo"), fin = Date(timeIntervalSinceNow: 180)
+        while !e.exists, !ya.exists, Date() < fin { sleep(2) }
+        if !ya.exists {      // en un segundo intento el permiso ya está dado
+            XCTAssertTrue(e.exists, "pantalla de permiso")
+            sleep(1); foto("0-permiso")
+            e.tap()
+            XCTAssertTrue(aviso(["Full Access", "acceso total"], app), "aviso de fotos")
+        }
         XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 300), "terminó de buscar")
         sleep(4); foto("1-inicio")
         XCTAssertTrue(hay(app, "Prueba Uno").exists, "dice qué apps, medidas por la PC")
@@ -104,6 +107,7 @@ final class Pruebas: XCTestCase {
         app.launchEnvironment["ESPACIO_WEB"] = "http://127.0.0.1:8899/nada/"
         app.launchEnvironment["ESPACIO_VOLCAR"] = "/tmp/espacio/pre-optimizar.json"
         app.launch()
+        if hay(app, "Empezar").waitForExistence(timeout: 15) { hay(app, "Empezar").tap(); aviso(["Full Access", "acceso total"], app) }      // por si la primera prueba no alcanzó a darlo
         XCTAssertTrue(hay(app, "Listo").waitForExistence(timeout: 300), "busca")
         sleep(2)
         let t = app.webViews.buttons["Optimizar todo"].firstMatch
