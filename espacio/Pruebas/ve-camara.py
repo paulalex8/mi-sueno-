@@ -12,7 +12,7 @@ async def main():
         q, d = await c.siguiente()
         if q == b'J': n += 1; b += len(d); ult = d; await c.ya_vi()
         else: volteada = json.loads(d).get('frente'); print('estado', d.decode())
-        if n == 40: await c.manda({'a': 'voltear'})
+        if q == b'J' and n == 40: await c.manda({'a': 'voltear'})
     assert ult[:2] == b'\xff\xd8' and volteada is True, 'cuadro o volteo'
     open(sys.argv[4], 'wb').write(ult); print(f'bien: {n / (time.time() - t):.1f} cuadros por segundo, {b / n / 1000:.0f} KB cada uno')
     # otra ventana la toma: la primera se suelta
