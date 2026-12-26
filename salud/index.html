@@ -526,7 +526,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-23-off';
+const VSUB = '2026-12-26-alexa';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -1578,6 +1578,16 @@ function tramosSueno(k) {
   }
   return out.map(([a, b]) => [Math.max(a, s0), Math.min(b, s1, Date.now())]).filter(([a, b]) => b > a);
 }
+/* "Alexa, prende consola" → prendido; "Alexa, apaga consola" → apagado. Sin "apaga", cuenta hasta 6 h. Lista: [[seg, 'on'|'off']] */
+const consolaRangos = L => {
+  const R = []; let a = null;
+  for (const [t, m] of (Array.isArray(L) ? L : []).filter(x => Array.isArray(x)).slice().sort((x, y) => x[0] - y[0])) {
+    if (m === 'on') { if (a == null) a = t; } else if (m === 'off' && a != null) { R.push([a, t]); a = null; }
+  }
+  if (a != null) R.push([a, Math.min(a + 6 * 3600, Date.now() / 1000)]);
+  return R.map(([x, y]) => [x * 1000, Math.min(y, x + 8 * 3600) * 1000]);
+};
+const xboxRangos = () => consolaRangos(get('salud-consola')).concat((get('salud-sueno-ajuste') || []).filter(x => Array.isArray(x) && x[2] === 'x').map(x => [+x[0], +x[1]]));
 function sentadoDia(k) {
   /* Sentado = estás en tu casa (lo dice la ubicación de tu iPhone) y la PC o el Xbox están en uso.
      Fuera de casa no cuenta aunque se queden prendidos; si das pasos, tampoco. */
@@ -1589,11 +1599,14 @@ function sentadoDia(k) {
   const ON = (get('salud-pc-on') || []).filter(x => Array.isArray(x) && x[1] * 1000 >= s0 && x[0] * 1000 < fin);
   for (const x of ON) nom[x[0] * 1000] = nom[x[0] * 1000] || 'PC';
   const ev = Object.keys(nom).map(Number).filter(t => t >= s0 - 10 * 60000 && t < fin).sort((a, b) => a - b);
-  if (!ev.length && !hayPasos() && !tramosSueno(k).length) return null;
+  const XR = xboxRangos().filter(([a, b]) => b > s0 && a < fin);
+  if (!ev.length && !XR.length && !hayPasos() && !tramosSueno(k).length) return null;
   const M = new Array(1440).fill(null), mi = t => Math.floor((t - s0) / 60000), lim = Math.min(1440, Math.ceil((fin - s0) / 60000));
   /* cada marca cubre los 10 min antes (y las de la bandeja, que llegan cada 5 min, también los 5 min después) */
   for (const t of ev) for (let m = Math.max(0, mi(t) - 10); m < Math.min(lim, mi(t) + (band.has(t) ? 5 : 1)); m++) M[m] = nom[t];
   for (const x of ON) for (let m = Math.max(0, mi(x[0] * 1000)); m < Math.min(lim, mi(x[1] * 1000) + 1); m++) if (!M[m]) M[m] = 'PC';
+  /* Xbox por Alexa ("prende/apaga consola") o corregido a mano en la barra de Sueño */
+  for (const [a, b] of XR) for (let m = Math.max(0, mi(a)); m < Math.min(lim, Math.ceil((b - s0) / 60000)); m++) M[m] = 'Xbox';
   /* dónde estabas: lo dice Mi sol, con la ubicación del iPhone primero */
   let T = null; try { T = $('v-sol').contentWindow.miSolTramos(k); } catch (e) {}
   if (T) for (const x of T) if (x[2] !== 'casa') for (let m = Math.max(0, mi(x[0])); m < Math.min(lim, Math.ceil((x[1] - s0) / 60000)); m++) M[m] = 'fuera';
@@ -1602,7 +1615,7 @@ function sentadoDia(k) {
   for (let m = 0; m < lim; m++) if (A[m] >= 15 && M[m] !== 'fuera') M[m] = 'mueve';
   const cnt = { PC: 0, Xbox: 0, fuera: 0, mueve: 0, duerme: 0 }; let racha = 0, cur = 0, rachas = 0;
   for (let m = 0; m < 1440; m++) { const c = M[m]; if (c) cnt[c]++; if (c === 'PC' || c === 'Xbox') { cur++; racha = Math.max(racha, cur); if (cur === 61) rachas++; } else cur = 0; }
-  const ini = Math.min(ev.length ? ev[0] - 10 * 60000 : fin, ...Array.from(A.keys()).filter(m => A[m] > 0 && m >= 300).slice(0, 1).map(m => s0 + m * 60000));
+  const ini = Math.min(ev.length ? ev[0] - 10 * 60000 : fin, ...XR.map(r => Math.max(s0, r[0])), ...Array.from(A.keys()).filter(m => A[m] > 0 && m >= 300).slice(0, 1).map(m => s0 + m * 60000));
   return { M, cnt, sent: cnt.PC + cnt.Xbox, racha, rachas, ini, sinUbi: !T };
 }
 const nivelSent = (d, k) => { if (!d) return 0; const hrs = d.sent / 60, esc = k === today() ? Math.max(.4, Math.min(1, (Date.now() - d.ini) / (16 * 36e5))) : 1; return hrs > 8 * esc || d.racha > 120 ? 2 : hrs > 6 * esc || d.racha > 60 ? 1 : 0; };
@@ -1630,6 +1643,7 @@ function xbAMotor(borrar) {
   const k = get('salud-xbl'); try { if (k || borrar) nat.postMessage({ motor: { xbl: k || '' } }); nat.postMessage({ motor: { xbHola: 1 } }); } catch (e) {}
 }
 window.__miSaludMotor = o => {
+  if (o && Array.isArray(o.consola)) { const seen = new Set(), U = []; for (const x of (get('salud-consola') || []).concat(o.consola)) if (Array.isArray(x) && !seen.has(x[0] + x[1])) { seen.add(x[0] + x[1]); U.push([x[0], x[1]]); } U.sort((a, b) => a[0] - b[0]); put('salud-consola', U); if (tab === 'sentado' || tab === 'panel') draw(tab); }
   if (!o || !o.xbox) return;
   const X = o.xbox; put('salud-xbox-st', { on: X.on, t: X.t, err: X.err || '', clave: !!X.clave, at: Date.now() });
   if (Array.isArray(X.x) && X.x.length) { const cut = Date.now() / 1000 - 10 * 86400, U = [...new Set((get('salud-xbox') || []).concat(X.x))].filter(t => t > cut).sort((a, b) => a - b); put('salud-xbox', U); }
@@ -1644,6 +1658,8 @@ function xbCard() {
   const ul = t => !t ? '' : DK(new Date(t)) === today() ? ft(t) : new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + ft(t);
   const xe = !k ? ['#8a7f99', 'Sin conectar'] : S.err === 'app' ? ['#f2a900', 'Actualiza la app en AltStore'] : S.err === 'clave' ? ['#e0332e', 'Clave incorrecta'] : S.err === 'límite' ? ['#f2a900', 'En pausa unos minutos'] : !S.at ? ['#8a7f99', ES_IOS ? 'Revisando…' : 'Lo revisa tu iPhone'] : S.on ? ['#2fbf71', 'Prendido ahora'] : ['#8a7f99', 'Apagado'];
   let h = `<div class="card xbC"><div class="dh"><span class="es">🎮 Xbox <i style="background:${xe[0]}"></i></span><small class="mut">${xe[1]}${x ? ' · ' + ul(x * 1000) : ''}</small></div>`;
+  const CO = (get('salud-consola') || []).at(-1), coOn = CO && CO[1] === 'on' && Date.now() / 1000 - CO[0] < 6 * 3600;
+  h += `<div class="dh" style="margin-top:8px"><span class="es">🗣️ Alexa <i style="background:${coOn ? '#2fbf71' : '#8a7f99'}"></i></span><small class="mut">${CO ? (CO[1] === 'on' ? 'Prende consola · ' : 'Apaga consola · ') + ul(CO[0] * 1000) : 'Sin avisos todavía'}</small></div>`;
   h += `<div class="dh" style="margin-top:8px"><span class="es">🖥️ PC <i style="background:${P.on ? '#22d3ee' : '#8a7f99'}"></i></span><small class="mut">${P.on ? 'Prendida ahora' : P.ult ? 'Última vez ' + ul(P.ult) : 'Sin datos'}</small></div>`;
   if (!k || S.err === 'clave' || XBED) h += `<p class="mut" style="margin-top:10px">Pega tu clave de xbl.io (API Key).</p><div class="form"><input id="xbIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Clave de OpenXBL"><button class="btn sec" id="xbOk">Guardar</button></div>`;
   else h += `<div class="cBtns pill" style="margin-top:10px"><button class="chipB" id="xbEd">🔑 Cambiar clave</button></div>`;
@@ -2291,8 +2307,20 @@ async function pcXbox(sec) {
     }
   } catch (e) {}
 }
+/* Alexa: un interruptor virtual "Consola" (URL Switch) abre ntfy.sh/<tema>-consola/publish?message=on|off */
+async function consola() {
+  try {
+    const E = await enlaceJ(); if (!E || !E.t) return;
+    const add = (await buzon(E.t + '-consola', '13h')).map(m => [m.time, /off|apag/i.test(m.message || '') ? 'off' : /on|prend|enciend/i.test(m.message || '') ? 'on' : null]).filter(x => x[1]);
+    const antes = get('salud-consola') || [], cut = Date.now() / 1000 - 10 * 86400, seen = new Set(), U = [];
+    for (const x of antes.concat(add)) if (Array.isArray(x) && x[0] > cut && !seen.has(x[0] + x[1])) { seen.add(x[0] + x[1]); U.push([x[0], x[1]]); }
+    U.sort((a, b) => a[0] - b[0]);
+    if (JSON.stringify(U) !== JSON.stringify(antes)) { put('salud-consola', U); if (tab === 'sentado' || tab === 'panel') draw(tab); else badges(); }
+  } catch (e) {}
+}
+setTimeout(consola, 5000); setInterval(consola, 120000);
 setInterval(() => { if (document.hidden) return; espejoManda(); espejoRecibe(); pcUso(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { espejoRecibe(true); pcUso(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { espejoRecibe(true); pcUso(true); consola(); } });
 setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000);
 
 /* ===================== SINCRONÍA EN VIVO: iPhone ⇄ PC =====================
@@ -2301,7 +2329,7 @@ setTimeout(() => { espejoManda(true); espejoRecibe(true); pcUso(true); }, 15000)
    Se conecta a 3 servidores a la vez (si uno falla, siguen los otros) y cada aparato deja una foto completa
    guardada, para ponerse al día en cuanto se vuelve a abrir. */
 const SY_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://public.cloud.shiftr.io'];
-const SY_UNION = /^(mi-sueno-v2|sol-fondo|sol-lugares|sol-expo|sol-estados|salud-pasos-dias|salud-pasos-vivo|salud-ruta-vivo|salud-pc-uso|salud-xbox)$/;
+const SY_UNION = /^(mi-sueno-v2|sol-fondo|sol-lugares|sol-expo|sol-estados|salud-pasos-dias|salud-pasos-vivo|salud-ruta-vivo|salud-pc-uso|salud-xbox|salud-consola)$/;
 const SY_NO = /^(salud-wx-|mi-sueno-llave|salud-espejo|salud-pc-secreto|salud-sync|salud-tab|salud-diag|mi-salud-pasado|salud-llego|sol-pos|sol-data|sol-geo|salud-fotos)/;
 const syOk = k => ES_SI.test(k) && !SY_NO.test(k);
 let SY = null, syAplicando = false, syPend = new Set(), syTimer = 0, syIds = new Set(), syUlt = {}, syUltEnvio = {}, syEstado = '', syRT = 0;
@@ -2512,7 +2540,7 @@ const syEnVivo = () => SY && SY.clients.some(c => c.connected);
 setTimeout(syArranca, 1500);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-23-off';
+const VER = '2026-12-26-alexa';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

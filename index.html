@@ -96,6 +96,7 @@ text{font:500 11.5px Oxanium,system-ui,sans-serif;fill:#8fadc2;text-anchor:middl
 .tr em{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.07) 5px 10px)}
 .tr s{position:absolute;top:0;bottom:0;width:2px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.75) 0 5px,transparent 5px 10px);z-index:1}
 .tr i{position:absolute;top:0;bottom:0;background:var(--zo)}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acc[hidden]{display:none}.acc button{font:700 14px Outfit,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:9px 14px}.ua{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:16px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05)}.ua i{width:38px;height:38px;border-radius:9px;overflow:hidden;display:grid;place-items:center;background:var(--line);font:700 16px Oxanium,system-ui,sans-serif;font-style:normal;color:var(--ink)}.ua img{width:100%;height:100%;display:block;object-fit:cover}.ua small{display:block;color:var(--mute);font-size:12px}.ua b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ua time{font:600 14px Oxanium,system-ui,sans-serif;color:var(--mute);text-align:right;white-space:nowrap}.ua em{display:block;font-style:normal;color:var(--ink)}
 .lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:var(--ink)}.lg span{display:flex;align-items:center;gap:7px}.lg i{width:12px;height:12px;border-radius:4px;background:var(--zs)}.lg .u{background:var(--zu)}.lg .o{background:var(--zo)}.lg .x{background:#2fbf71}.lg .p{background:#22d3ee}
 .bx{position:relative;height:20px;margin-top:6px;font-size:13px;color:var(--mute)}
 .tip{position:absolute;z-index:3;top:-14px;transform:translateX(-50%);background:#e6edf3;color:#06101f;font-weight:700;font-size:14px;padding:6px 10px;border-radius:10px;white-space:nowrap;pointer-events:none}
@@ -446,9 +447,18 @@ let ev = [], mine = new Set();
    salud-xbox lo mide la app del iPhone cada 3 min (OpenXBL); salud-pc-uso llega de tu PC (si no hay, cuenta la PC prendida). */
 let EXM = new Map();
 const leeL = k => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+/* Correcciones a mano desde la barra: [inicio, fin, 'x' Xbox | 'd' despierto] en ms. Mandan sobre lo detectado. */
+const AJ = 'salud-sueno-ajuste';
+const ajustes = () => leeL(AJ).filter(x => Array.isArray(x) && +x[1] > +x[0] && (x[2] === 'x' || x[2] === 'd'));
 function extras() {
   EXM = new Map(); const out = [], cut = (Date.now() - KEEP) / 1000;
   const mete = (s, nm) => { if (!Number.isFinite(s) || s < cut) return; const m = Math.round(s / 60); if (EXM.has(m)) return; EXM.set(m, nm); out.push(m * 60000); };
+  for (const [a, b, k] of ajustes()) for (let s = Math.ceil(a / 60000) * 60; s <= b / 1000; s += 60) mete(s, k === 'x' ? 'Xbox' : 'Despierto');
+  /* "Alexa, prende consola" … "Alexa, apaga consola" (sin "apaga", hasta 6 h) */
+  { let a = null; const R = [];
+    for (const [t, m] of leeL('salud-consola').filter(x => Array.isArray(x)).sort((x, y) => x[0] - y[0])) { if (m === 'on') { if (a == null) a = t; } else if (m === 'off' && a != null) { R.push([a, t]); a = null; } }
+    if (a != null) R.push([a, Math.min(a + 6 * 3600, Date.now() / 1000)]);
+    for (const [x, y] of R) for (let s = Math.ceil(x / 60) * 60; s <= Math.min(y, x + 8 * 3600); s += 60) mete(s, 'Xbox'); }
   for (const s of leeL('salud-xbox')) mete(+s, 'Xbox');
   const uso = leeL('salud-pc-uso');
   if (uso.length) for (const s of uso) mete(+s, 'PC');
@@ -474,10 +484,21 @@ function lastApps(n, now) {
     if (ev[i] > lim) continue;
     if (!any) any = ev[i];
     const nm = nameAt(ev[i]);
-    if (!nm || nm === SELF || byOpening(nm, ev[i])) continue;
+    if (!nm || nm === SELF || nm === 'Despierto' || byOpening(nm, ev[i])) continue;
     if (!out.has(nm)) { out.set(nm, ev[i]); if (out.size === 5) break; }
   }
   return { list: [...out], any };
+}
+/* La última app antes de dormir: cuál, desde qué hora y hasta cuándo seguiste en el celular */
+function ultimaApp(n) {
+  if (!n || n.gap || n.old) return '';
+  const on = n.blocks.filter(b => b.on); if (!on.length) return '';
+  const lim = on.reduce((p, c) => (c.e - c.s > p.e - p.s ? c : p)).s, A = lastApps(n, Date.now());
+  if (!A.list.length && !A.any) return '';
+  const NO = /^(Xbox|PC|Despierto)$/, [nm, t] = A.list.find(x => !NO.test(x[0])) || ['', A.any];
+  let fin = t; for (const v of ev) { if (v > lim) break; if (v >= t && !NO.test(nameAt(v))) fin = v; }
+  const mins = Math.round((fin - t) / 60000);
+  return `<div class="ua"><i data-n="${esc(nm || '📱')}"></i><div><small>Antes de dormir</small><b>${esc(nm || 'Celular')}</b></div><time>${ft(t)}${mins >= 1 ? ` – ${ft(fin)}<em>${mins >= 60 ? hMid(fin - t) : mins + ' min'}</em>` : ''}</time></div>`;
 }
 function pack(n, now) {
   const L = lastApps(n, now), seen = new Set();
@@ -528,7 +549,7 @@ function drawLive(now, ns) {
     : (() => { const z = ev.filter(t => t <= now + 1000).pop(), k = z != null && now - z < 600000 ? kindAt(z) : '';
         if (k) return `<b>${k === 'x' ? '🎮 En el Xbox' : '🖥️ En la PC'}.</b> Despierto: no cuenta como sueño`;
         return now + thr <= w.end ? `<b>En pausa.</b> Suéltalo y a ${las(now + thr)} ya cuenta` : '<b>En pausa.</b> Ya casi termina la noche'; })();
-  $('lvBar').innerHTML = n ? bar(n) : '';
+  $('lvBar').innerHTML = n ? bar(n) + ultimaApp(n) : ''; dress($('lvBar'));
   $('lvDial').innerHTML = dial(n, w ? now : 0);
   const stale = !st.loadedAt || (PHONE && now - st.loadedAt > 900000);
   $('lvOld').hidden = !stale;
@@ -623,7 +644,32 @@ function probe(e) {
   tip.textContent = msg;
   const w = tip.offsetWidth / 2; tip.style.left = Math.min(r.width - w, Math.max(w, f * r.width)) + 'px';
   clearTimeout(tipT); tipT = setTimeout(() => { tip.remove(); tr.querySelectorAll('.sel').forEach(q => q.classList.remove('sel')); }, 3500);
+  if (e.type === 'pointerdown' && !n.gap && t >= n.a && t <= Math.min(n.b, Date.now())) corrige(box, n, t);
 }
+/* Corregir: "estuve en el Xbox" o "seguía despierto" desde lo último que se vio hasta donde tocaste */
+let accT = 0;
+function corrige(box, n, t) {
+  t = Math.round(t / 300000) * 300000;
+  let a = n.a; for (const v of n.uses) if (v < t - 60000 && v > a) a = v;
+  for (const b of n.blocks) if (t > b.s && t <= b.e && b.s > a) a = b.s;
+  a = Math.max(a, t - 6 * HOUR);
+  const man = ajustes().find(x => t >= x[0] - 150000 && t <= +x[1] + 150000);
+  let acc = box.querySelector('.acc'); if (!acc) { acc = document.createElement('div'); acc.className = 'acc'; box.insertBefore(acc, box.querySelector('.lg')); }
+  acc.innerHTML = man ? `<button data-q="${man[0]}">✖ Quitar ${man[2] === 'x' ? '🎮' : '📱'} ${ft(man[0])} – ${ft(man[1])}</button>`
+    : t - a < 120000 ? '' : `<button data-k="x" data-a="${a}" data-t="${t}">🎮 Xbox hasta ${ft(t)}</button><button data-k="d" data-a="${a}" data-t="${t}">📱 Despierto hasta ${ft(t)}</button>`;
+  acc.hidden = !acc.innerHTML;
+  clearTimeout(accT); accT = setTimeout(() => { acc.hidden = true; }, 7000);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.acc button'); if (!b) return;
+  let L = ajustes();
+  if (b.dataset.q) L = L.filter(x => String(x[0]) !== b.dataset.q);
+  else L.push([+b.dataset.a, +b.dataset.t, b.dataset.k]);
+  try { localStorage.setItem(AJ, JSON.stringify(L.slice(-200))); } catch (er) {}
+  b.closest('.acc').hidden = true;
+  const now = Date.now(); remember(compute(now), now); save(); render(); if (dayKey && $('day') && $('day').open) fillDay(dayKey);
+  say(b.dataset.q ? 'Quitado' : b.dataset.k === 'x' ? '🎮 Anotado: en el Xbox' : '📱 Anotado: despierto');
+});
 document.addEventListener('pointerdown', probe);
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || e.target.closest && e.target.closest('.tr')) probe(e); });
 

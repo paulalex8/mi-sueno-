@@ -18,7 +18,7 @@
 // Lo que la app le avisa (si las defines): onArranque, onDetener, onLatido (cada s),
 //   onUbicacion({lat, lon, acc, v, rumbo, alt, t}), onPasos({n, d, su, t}), onEvento(tipo, texto), onPagina(x)
 
-var VER = 'm4';
+var VER = 'm5';
 
 function reporta() {
   var e = N.estado() || {};
@@ -98,6 +98,37 @@ function xbRevisa(forzar) {
     N.guardar('xbl-xuid', String(id)); pres(id);
   });
 }
+/* ===== Consola por Alexa (m5): "Alexa, prende consola" / "apaga consola" prenden un interruptor virtual que avisa a ntfy.
+   ntfy solo guarda 12 h; aquí se copia cada 4 min (aunque no abras la app) y se manda a tu PC. Entre "prende" y "apaga" = Xbox prendido. */
+var CO = { t: 0 };
+function coLista() { try { var L = JSON.parse(N.leer('consola') || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
+function coRevisa() {
+  if (Date.now() - CO.t < 4 * 60000) return; CO.t = Date.now();
+  var tema = N.leer('tema');
+  if (!tema) {
+    N.http('GET', 'https://paulalex8.github.io/mi-sueno-/enlace.json?t=' + Date.now(), '', function (s, t) { try { var j = JSON.parse(t); if (j && j.t) { N.guardar('tema', String(j.t)); CO.t = 0; coRevisa(); } } catch (e) {} });
+    return;
+  }
+  N.http('GET', 'https://ntfy.sh/' + tema + '-consola/json?poll=1&since=13h', '', function (s, t) {
+    s = +s; if (s < 200 || s >= 300) return;
+    var L = coLista(), visto = {}, cut = Date.now() / 1000 - 10 * 86400, nuevo = 0;
+    L.forEach(function (x) { visto[x[0] + x[1]] = 1; });
+    String(t).split('\n').forEach(function (l) {
+      try {
+        var m = JSON.parse(l); if (!m || m.event !== 'message') return;
+        var k = /off|apag/i.test(m.message || '') ? 'off' : /on|prend|enciend/i.test(m.message || '') ? 'on' : null;
+        if (k && !visto[m.time + k]) { visto[m.time + k] = 1; L.push([m.time, k]); nuevo++; }
+      } catch (e) {}
+    });
+    if (!nuevo) return;
+    L = L.filter(function (x) { return x[0] > cut; }).sort(function (a, b) { return a[0] - b[0]; });
+    N.guardar('consola', JSON.stringify(L));
+    var o = {}; o['salud-consola'] = [Date.now(), JSON.stringify(L)];
+    N.enviar(JSON.stringify(o), function () {});
+    N.aPagina(JSON.stringify({ consola: L }));
+    N.log('consola: ' + nuevo + ' aviso(s) de Alexa');
+  });
+}
 var geo = null, ultP = [], CL = { uv: null, aq: null, t: 0 };
 function onUbicacion(p) { if (p && isFinite(p.lat)) { geo = p; geo.at = Date.now(); } }
 function onPasos(p) { var t = Date.now(); ultP.push([t, +p.n || 0]); while (ultP.length && ultP[0][0] < t - 5 * 60000) ultP.shift(); }
@@ -148,6 +179,7 @@ function onLatido() {
   try { revisaInforme(); } catch (e) { N.log('informe: ' + e); }
   try { revisaAlertas(); } catch (e) { N.log('alertas: ' + e); }
   try { xbRevisa(false); } catch (e) { N.log('xbox: ' + e); }
+  try { coRevisa(); } catch (e) { N.log('consola: ' + e); }
 }
 
 function onArranque() {
