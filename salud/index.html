@@ -267,6 +267,10 @@ svg.ch text{font-family:Outfit,system-ui;fill:var(--mut);font-size:11px}
 .pws b{font-size:15px;font-weight:900;color:#fff;line-height:1.05}
 .pws i{position:absolute;left:6px;right:6px;bottom:4px;height:3px;border-radius:2px;background:var(--v)}
 .pws.no{background:transparent;border-style:dashed;opacity:.5}
+.pwk[data-w]{cursor:pointer;transition:transform .15s,opacity .2s;-webkit-tap-highlight-color:transparent}.pwk[data-w]:active{transform:scale(.985)}
+.pwk.sel{animation:semAbre .25s ease-out}@keyframes semAbre{from{transform:scale(.97)}}
+.pwk.sel .pwcur i{font-style:normal;margin-left:8px;opacity:.6}
+.pwp.pwn{display:block;text-align:center;font-size:12px;font-weight:800;color:var(--mut);padding:6px 0}
 .pwf{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:6px;margin:4px 2px 0;padding:7px 10px;border-radius:12px;background:#0004;font-size:11px;color:var(--mut);font-weight:700;font-variant-numeric:tabular-nums}
 .pwf>span{display:grid;gap:1px}.pwf>span b{font-size:15px}
 .pwf b{color:var(--ink);font-weight:900}
@@ -973,7 +977,7 @@ function ponAjAbs(k, v) {
   refrescaCaminar(); calendario(); badges();
 }
 /* promedio semana por semana (lunes a domingo) del mes que ves en el calendario, como en Mi sueño */
-let calMes = null, calSel = null;
+let calMes = null, calSel = null, calSem = null; /* calSem: lunes de la semana pasada que picaste (se abre con sus datos como Esta semana) */
 const grupo = t => t === 'Excelente' || t === 'Bueno' ? 0 : t === 'Regular' ? 1 : 2;
 function calendario() {
   const el = $('cal'); if (!el) return;
@@ -1008,7 +1012,18 @@ function calendario() {
       const kv = kd.filter(x => x != null), ksum = kv.reduce((a, x) => a + x, 0), kav = kv.length ? ksum / kv.length : null, kmax = Math.max(1, ...kv);
       if (kav != null) fila += `<div class="pwk2" aria-label="Calorías caminando: ${num(ksum)} en la semana, ${num(kav)} al día"><span class="kt"><b>🔥 ${num(ksum)}</b><small>kcal semana</small></span><span class="kb">${kd.map(x => x == null ? '<i class="v"></i>' : `<i style="height:${Math.max(10, x / kmax * 100).toFixed(0)}%"></i>`).join('')}</span><span class="ka"><b>${num(kav)}</b>al día</span></div>`;
     }
-    const i0 = wk.indexOf(hoy);
+    const i0 = wk.indexOf(hoy), sel = i0 < 0 && !fut && calSem === wk[0];
+    if (sel) {
+      /* semana pasada abierta: el saldo de cada día contra tu meta y lo que quedó a deber (o de más) */
+      /* los días antes de que empezaras a medir no cuentan (salen con –) */
+      const R = '#e0332e', V = '#4eb400', ini = ks[0] || hoy, qs = wk.map(k => k < ini ? null : pasosDe(k, D)), deuda = qs.reduce((a, q) => q == null ? a : a + M - q, 0);
+      if (!wv) fila += '<div class="pwp pwn">😴 Sin pasos</div>';
+      else {
+        let row = qs.map(q => q == null ? '<span><span class="bb"></span>–</span>' : `<span><span class="bb" style="--f:${q >= M ? V : R}"><i style="height:${(Math.min(1, q / M) * 100).toFixed(0)}%"></i></span>${q >= M ? '✓' : '−' + kc(M - q)}</span>`).join('');
+        row += deuda > 0 ? `<span class="dd" style="--f:${R}">🧾<b>${kc(deuda)}</b>debiste</span>` : `<span class="dd" style="--f:${V}">✅<b>+${kc(-deuda)}</b>de más</span>`;
+        fila += `<div class="pwp" aria-label="Saldo de la semana: pasos que faltaron o sobraron cada día">${row}</div>`;
+      }
+    }
     if (i0 >= 0) {
       const ant = wk.slice(0, i0).reduce((a, k) => a + pasosDe(k, D), 0), ph = pasosDe(hoy, D), deuda = i0 * M - ant, tot = ant + ph;
       const R = '#e0332e', V = '#4eb400', P = '#c48bff';
@@ -1022,14 +1037,17 @@ function calendario() {
       row += deuda > 0 ? `<span class="dd" style="--f:${R}">🧾<b>${kc(deuda)}</b>debes</span>` : `<span class="dd" style="--f:${V}">✅<b>+${kc(-deuda)}</b>de más</span>`;
       fila += `<div class="pwp" aria-label="Plan de la semana: pasos que te tocan cada día para cumplir">${row}</div>`;
     }
-    g += `<div class="pwk${fut ? ' fut' : ''}${i0 >= 0 ? ' cur' : ''}" style="--w:${WCOL[w % WCOL.length]}">${i0 >= 0 ? '<span class="pwcur">📍 Esta semana</span>' : ''}${fila}</div>`;
+    const pica = i0 < 0 && !fut ? ` data-w="${wk[0]}" role="button" tabindex="0" aria-expanded="${sel}" aria-label="Semana ${rangoTxt(wk[0], wk[6])}: toca para ${sel ? 'cerrarla' : 'ver sus datos'}"` : '';
+    g += `<div class="pwk${fut ? ' fut' : ''}${i0 >= 0 || sel ? ' cur' : ''}${sel ? ' sel' : ''}" style="--w:${WCOL[w % WCOL.length]}"${pica}>${i0 >= 0 ? '<span class="pwcur">📍 Esta semana</span>' : sel ? `<span class="pwcur">📅 ${rangoTxt(wk[0], wk[6])}<i>✕</i></span>` : ''}${fila}</div>`;
   }
   let h = `<h3>Calendario</h3><div class="tnav"><button data-nav="-1" aria-label="Mes anterior" ${mesAnt >= tope ? '' : 'disabled'}>‹</button><b>${MESES[m - 1]} ${y}</b><button data-nav="1" aria-label="Mes siguiente" ${mesSig <= mesHoy ? '' : 'disabled'}>›</button></div>`;
   h += `<div class="pcal${calMes === mesHoy ? ' cH' : ''}">${g}</div>`;
   h += `<div class="leg" style="margin-top:12px"><span><i style="background:${VUELTA[1]}"></i>Excelente</span><span><i style="background:#4eb400"></i>Bueno</span><span><i style="background:#a6d608"></i>Regular</span><span><i style="background:#f2a900"></i>Malo</span><span><i style="background:#e0332e"></i>Muy malo</span></div>`;
   el.innerHTML = h;
+  const picaSem = t => { const wb = t.closest('.pwk[data-w]'); if (!wb) return false; calSem = calSem === wb.dataset.w ? null : wb.dataset.w; calendario(); return true; };
+  el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.pwk[data-w]')) { e.preventDefault(); picaSem(e.target); } };
   el.onclick = e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const b = e.target.closest('button'); if (!b || b.disabled) { picaSem(e.target); return; }
     if (b.dataset.nav) { const [yy, mm] = calMes.split('-').map(Number); calMes = DK(new Date(yy, mm - 1 + +b.dataset.nav, 1)).slice(0, 7); calendario(); }
     else if (b.dataset.k) abrirDia(b.dataset.k);
   };
