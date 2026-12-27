@@ -517,6 +517,7 @@ function go(t) {
   tab = t; put('salud-tab', t); if (t === 'caminar') { animar = true; selDia = null; semFin = null; editAj = false; }
   if (t === 'clima' || t === 'aire') { PDIA[t] = 0; cliH = null; }
   if (t === 'sol') try { const w = $('v-sol').contentWindow; w.dispatchEvent(new w.Event('mi-hoy')); } catch (e) {}
+  if (t === 'gym' && !$('v-gym').getAttribute('src')) $('v-gym').src = '../gym/?v=' + VSUB;
   for (const [id] of TABS) { $('v-' + id).classList.toggle('on', id === t); $('tabs').querySelector(`[data-t="${id}"]`).classList.toggle('on', id === t); }
   $('tabs').querySelector(`[data-t="${t}"]`).scrollIntoView({ inline: 'nearest', block: 'nearest' });
   draw(t);
@@ -530,7 +531,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ================= lo que manda el atajo "Mi salud": sueño + sol + pasos ================= */
 /* ?v= cambia con cada versión: así Mi sueño y Mi sol se cargan nuevos y no de la memoria del navegador */
-const VSUB = '2026-12-26-alexa';
+const VSUB = '2026-12-27-rapido';
 let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
 {
   const h = location.hash;
@@ -544,7 +545,7 @@ let sSueno = '../?v=' + VSUB, sSol = '../sol/?v=' + VSUB;
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
 }
-$('v-sueno').src = sSueno; $('v-sol').src = sSol; $('v-gym').src = '../gym/?v=' + VSUB;
+$('v-sueno').src = sSueno; $('v-sol').src = sSol; setTimeout(() => { if (!$('v-gym').getAttribute('src')) $('v-gym').src = '../gym/?v=' + VSUB; }, 2500);
 /* Gym (Mi gym) escribe tu peso y lo que comes en las mismas claves: aquí se vuelven a leer para no pisarlo */
 window.addEventListener('storage', e => {
   if (e.key === 'salud-xbl') { xbAMotor(); return; }
@@ -563,6 +564,14 @@ function regEntrega(t) {
   try { if (so) $('v-sol').contentWindow.location.hash = '#s=' + encodeURIComponent(so); } catch (e) {}
 }
 for (const f of ['v-sueno', 'v-sol']) $(f).addEventListener('load', () => setTimeout(() => draw(tab), 1500));
+/* la app del iPhone manda lo nuevo en #h=…: si la página ya estaba abierta, entra sin recargar */
+window.addEventListener('hashchange', () => {
+  const h = location.hash; if (!h.startsWith('#h=')) return;
+  let t = h.slice(3); try { t = decodeURIComponent(t); } catch (e) {}
+  put('salud-llego', Date.now()); regEntrega(t);
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  setTimeout(() => draw(tab), 800);
+});
 
 /* ================= aire y calor (Open-Meteo, donde estás) ================= */
 let aire = null, calor = null, wxAt = 0;
@@ -2422,15 +2431,17 @@ function syPideFoto(ms) {
   if (syFT && syFTa <= a) return;   /* ya hay una pendiente igual o más pronto */
   clearTimeout(syFT); syFTa = a; syFT = setTimeout(() => { syFT = 0; syFoto(); }, a - Date.now());
 }
-async function syFoto() {
+async function syFoto(forzar) {
   if (!SY || !SY.clients.some(c => c.connected)) return; const m = syMeta(), o = {};
+  const huella = syHash(JSON.stringify(m)), fh = get('salud-sync-fh') || {};
+  if (!forzar && fh.h === huella && Date.now() - (fh.at || 0) < 6 * 36e5) return;
   let tam = 0;
   /* la foto lleva todo lo que cambias tú y, de lo que solo crece, lo de las últimas 48 h (lo anterior va por días, abajo) */
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!syOk(k)) continue; const v = syValor(k, localStorage.getItem(k), Date.now() - 48 * 36e5); if (v != null && v.length < 700000) { o[k] = [m[k] || 1, v]; tam += v.length; } }
   /* si es enorme, la ruta y los pasos en vivo se quedan fuera de la foto (igual viajan como cambios) */
   if (tam > 3e6) { delete o['salud-ruta-vivo']; delete o['salud-pasos-vivo']; }
   for (let i = 0; i < 8; i++) {
-    if (await syPublica(SY.canal + '/f/' + SY.yo, { o, foto: 1 }, true) !== -1) return;
+    if (await syPublica(SY.canal + '/f/' + SY.yo, { o, foto: 1 }, true) !== -1) { put('salud-sync-fh', { h: huella, at: Date.now() }); return; }
     const k = Object.keys(o).sort((a, b) => o[b][1].length - o[a][1].length)[0]; if (!k) return; delete o[k];
   }
 }
@@ -2539,7 +2550,7 @@ async function syArranca() {
         if (u.includes('shiftr')) Object.assign(opt, { username: 'public', password: 'public' });
         const c = mqtt.connect(u, opt);
         c.maxB = u.includes('shiftr') ? 60000 : 900000;   /* shiftr corta la conexión con mensajes grandes */
-        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+', canal + '/h/+/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1000); setTimeout(() => syHistoria(false), 8000); } if (tab === 'panel') draw('panel'); });
+        c.on('connect', () => { c.subscribe([canal + '/d', canal + '/f/+', canal + '/h/+/+'], { qos: 1 }); if (syPend.size) syEnvia(); if (!SY.foto) { SY.foto = 1; syPideFoto(1500); setTimeout(() => syHistoria(false), 30000); } if (tab === 'panel') draw('panel'); });
         c.on('message', (t, p) => syRecibe(p));
         c.on('error', () => {});
         SY.clients.push(c);
@@ -2547,7 +2558,17 @@ async function syArranca() {
     });
     /* al cerrar o mandar la app a segundo plano: se manda lo pendiente y la foto al momento */
     const vete = () => { if (!SY) return; SY.ya = 1; syEnvia().finally(() => { SY.ya = 0; }); if (SY.cambio) { SY.cambio = 0; syFoto(); } };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) vete(); else { SY.clients.forEach(c => { if (!c.connected) try { c.reconnect(); } catch (e) {} }); } });
+    let oculto = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { oculto = Date.now(); vete(); return; }
+      const largo = ES_IOS && oculto && Date.now() - oculto > 15000;
+      SY.clients.forEach(c => {
+        try {
+          if (largo && c.connected) { try { c.stream && c.stream.destroy(); } catch (e) {} setTimeout(() => { if (!c.connected && !c.reconnecting) try { c.reconnect(); } catch (e) {} }, 120); }
+          else if (!c.connected) c.reconnect();
+        } catch (e) {}
+      });
+    });
     window.addEventListener('pagehide', vete);
     setInterval(() => { if (SY.cambio) { SY.cambio = 0; syFoto(); } }, 2 * 60000);
     /* cada 5 min revisa qué días cambiaron (lo de hoy viaja al momento; esto es el respaldo del historial) */
@@ -2555,10 +2576,10 @@ async function syArranca() {
   } catch (e) { SY = null; setTimeout(syArranca, 60000); }
 }
 const syEnVivo = () => SY && SY.clients.some(c => c.connected);
-setTimeout(syArranca, 1500);
+setTimeout(syArranca, 400);
 
 /* versión: si en GitHub ya hay una más nueva, la página se recarga sola al volver a la app */
-const VER = '2026-12-26-alexa';
+const VER = '2026-12-27-rapido';
 let verAt = Date.now(), verNueva = false;
 async function revisaVersion() {
   if (Date.now() - verAt < 60000) return; verAt = Date.now();

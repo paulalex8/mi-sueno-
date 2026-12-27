@@ -2,7 +2,7 @@
    Con internet: siempre la versión más nueva (y se guarda una copia).
    Sin internet: la última copia guardada, para que la app abra y funcione igual.
    Clima, aire, mensajes y Xbox van directo a internet; la página guarda sola lo último que bajó. */
-const V = 'v50';
+const V = 'v51';
 const PAG = 'misalud-paginas-' + V, LIB = 'misalud-libs-1', MAPA = 'misalud-mapa-1', DAT = 'misalud-datos-1';
 const QUEDAN = [PAG, LIB, MAPA, DAT];
 const BASE = new URL('./', self.location).pathname; /* /mi-sueno-/ */
@@ -42,20 +42,41 @@ const conTiempo = (p, ms) => new Promise((ok, mal) => { const t = setTimeout(() 
 /* Safari no acepta respuestas redirigidas para abrir una página: se entregan como respuesta normal */
 const limpia = r => r.redirected ? r.blob().then(b => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : r;
 
-async function redPrimero(req, u) {
-  const k = clave(u), c = await caches.open(PAG), pagina = req.mode === 'navigate' || req.destination === 'document' || req.destination === 'iframe';
+/* Páginas y archivos propios: se abren AL INSTANTE desde la copia guardada y por detrás se baja la nueva.
+   - Lo que se pide con "no-store" (la revisión de versión, enlace.json…) va primero a internet.
+   - Lo que trae ?v=… (Mi sueño, Mi sol, scripts) se guarda por versión: si la versión es nueva, se baja; si no, sale de la copia.
+   - Sin internet: la última copia que haya. */
+async function propio(e, req, u) {
+  const c = await caches.open(PAG), forzar = req.cache === 'no-store' || req.cache === 'reload';
+  const v = !forzar && u.searchParams.get('v'), kBase = clave(u), kVer = v ? kBase + '?v=' + v : null;
+  const pagina = req.mode === 'navigate' || req.destination === 'document' || req.destination === 'iframe';
   const red = fetch(u.href, { cache: 'no-store', credentials: 'same-origin' }).then(async r => {
-    if (r.ok) { const r2 = await limpia(r); try { await c.put(k, r2.clone()); } catch (e) {} return r2; }
+    if (r.ok) {
+      const r2 = await limpia(r);
+      try {
+        await c.put(kBase, r2.clone());
+        if (kVer) { await c.put(kVer, r2.clone()); for (const k of await c.keys()) { const x = new URL(k.url); if (x.pathname === u.pathname.replace(/index\.html$/, '') && x.search && x.search !== '?v=' + v) await c.delete(k); } }
+      } catch (er) {}
+      return r2;
+    }
     return r;
   });
+  if (!forzar) {
+    const m = await c.match(kVer || kBase);
+    if (m) { e.waitUntil(red.catch(() => {})); return m; }
+    /* versión que aún no está guardada: se espera poquito a internet; si está lento, sale la copia anterior y la nueva queda para la próxima */
+    if (kVer) {
+      const viejo = await c.match(kBase);
+      if (viejo) { e.waitUntil(red.catch(() => {})); try { const r = await conTiempo(red, 2500); if (r.ok) return r; } catch (er) {} return viejo; }
+    }
+  }
   try {
-    const r = await conTiempo(red, navigator.onLine === false ? 1500 : 6000);
+    const r = await conTiempo(red, navigator.onLine === false ? 1500 : 8000);
     if (r.ok || r.status === 404) return r;
     throw new Error('red ' + r.status);
-  } catch (e) {
-    const m = await c.match(k); if (m) return m;
+  } catch (er) {
+    const m = await c.match(kBase); if (m) return m;
     if (pagina) {
-      /* una página sin copia: la de su carpeta, o la de Mi salud */
       const carpeta = location.origin + u.pathname.replace(/[^/]*$/, '');
       const otra = await c.match(carpeta) || await c.match(location.origin + BASE + 'salud/');
       if (otra) return otra;
@@ -89,7 +110,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin === location.origin) {
     if (!u.pathname.startsWith(BASE) || u.pathname.startsWith(BASE + 'gym/')) return;
-    e.respondWith(redPrimero(req, u));
+    e.respondWith(propio(e, req, u));
   } else if (LIB_HOSTS.has(u.hostname)) {
     e.respondWith(cachePrimero(req, LIB));
   } else if (u.hostname === 'tile.openstreetmap.org') {
