@@ -928,7 +928,7 @@ function tan() {
   $('tsub').innerHTML = cnt[1] + cnt[2] + cnt[3] ? `<b>${cnt[1]}</b> sin broncearte · <b>${cnt[2]}</b> medio · <b>${cnt[3]}</b> mucho` : 'Todavía sin días registrados este mes';
   tDay();
 }
-const SG = { casa: ['#2a6fb3', 'En casa'], sol: ['', 'En la calle, caminando al sol'], quieto: ['#d9ccff', 'En la calle, sin caminar'], nosol: ['#8c7fb8', 'En la calle, sin sol'], auto: ['#8a94a6', 'En auto'], trafico: ['#8a94a6', 'En auto con tráfico'], adentro: ['#b8a4ff', 'Dentro de un edificio'], fuera: ['#b8a4ff', 'Fuera de casa'] };
+const SG = { casa: ['#2a6fb3', 'En casa'], sol: ['#ff2d55', 'En la calle, caminando al sol'], quieto: ['#d9ccff', 'En la calle, sin caminar'], nosol: ['#8c7fb8', 'En la calle, sin sol'], auto: ['#8a94a6', 'En auto'], trafico: ['#8a94a6', 'En auto con tráfico'], adentro: ['#b8a4ff', 'Dentro de un edificio'], fuera: ['#b8a4ff', 'Fuera de casa'] };
 const h12 = t => { const d = new Date(t), h = d.getHours(); return `${h % 12 || 12}:${pad(d.getMinutes())} ${h < 12 ? 'am' : 'pm'}`; };
 function tramos(k) {
   const s0 = k0(k), s1 = s0 + 86400000, now = Date.now(), fin = k === today() ? now : s1;
@@ -987,7 +987,7 @@ function tDay() {
 }
 const RIESGO = u => u < .3 ? 'Sin riesgo' : 'Riesgo ' + cat(u).n.toLowerCase();
 const SHT = { casa: 'En casa', sol: 'Al sol', quieto: 'En la calle', nosol: 'Fuera', auto: 'En auto', trafico: 'Tráfico', adentro: 'Adentro', fuera: 'Fuera' };
-const LEYENDA = `<span><i style="background:#2a6fb3"></i>En casa</span><span><i style="background:linear-gradient(90deg,#4eb400,#f2d500,#f88700)"></i>Calle al sol</span><span><i style="background:#b8a4ff"></i>Fuera sin sol</span><span><i style="background:#8a94a6"></i>En auto</span><span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 3px,transparent 3px 6px)"></i>Sin registro</span>`;
+const LEYENDA = `<span><i style="background:#2a6fb3"></i>En casa</span><span><i style="background:#ff2d55"></i>Calle al sol</span><span><i style="background:#b8a4ff"></i>Fuera sin sol</span><span><i style="background:#8a94a6"></i>En auto</span><span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 3px,transparent 3px 6px)"></i>Sin registro</span>`;
 /* Tu día sobre el UV: cada columna se ilumina con lo que hiciste, la barra de abajo dice dónde estuviste y la curva del UV va encima.
    o.H alto, o.SB alto de la barra, o.f tamaño de letra, o.rich = además dice en cuánto te quemas */
 function Fused(p, svgId, readId, o) {
@@ -1019,7 +1019,7 @@ function Fused(p, svgId, readId, o) {
     for (const z of TT) {
       if (z[0] - c0 >= 300000) cols += `<rect x="${x(c0)}" y="${T}" width="${x(z[0]) - x(c0)}" height="${Pb - T}" fill="url(#${p}hat)"/>`;
       c0 = Math.max(c0, z[1]);
-      const sun = z[2] === 'sol', col = sun ? cat(uvRange(z[0], z[1])).c : SG[z[2]][0], xa = x(z[0]), wd = Math.max(1.5, x(z[1]) - xa);
+      const sun = z[2] === 'sol', col = SG[z[2]][0], xa = x(z[0]), wd = Math.max(1.5, x(z[1]) - xa);
       cols += `<rect x="${xa}" y="${T}" width="${wd}" height="${Pb - T}" fill="${col}" mask="url(#${p}colm)" opacity="${sun ? 1 : .8}"/>`;
       if (sun) cols += `<rect x="${xa}" y="${T}" width="${wd}" height="${Pb - T}" fill="${col}" opacity=".35" filter="url(#${p}gl)"/>`;
       strip += `<rect x="${xa}" y="${Pb - SB}" width="${wd}" height="${SB}" fill="${col}"/>`;
