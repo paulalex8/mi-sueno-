@@ -2,7 +2,7 @@
    Con internet: siempre la versión más nueva (y se guarda una copia).
    Sin internet: la última copia guardada, para que la app abra y funcione igual.
    Clima, aire, mensajes y Xbox van directo a internet; la página guarda sola lo último que bajó. */
-const V = 'v52';
+const V = 'v53';
 const PAG = 'misalud-paginas-' + V, LIB = 'misalud-libs-1', MAPA = 'misalud-mapa-1', DAT = 'misalud-datos-1';
 const QUEDAN = [PAG, LIB, MAPA, DAT];
 const BASE = new URL('./', self.location).pathname; /* /mi-sueno-/ */

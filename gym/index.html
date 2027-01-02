@@ -85,14 +85,14 @@ body.emb{padding-bottom:28px}
 </head>
 <body>
 <main id="app"></main>
-<script src="figuras.js?v=2026-12-22-a"></script>
+<script src="figuras.js?v=2027-01-02-rutina"></script>
 <nav id="tabs"></nav>
 <script>
 'use strict';
 /* ============ Mi gym: rutina de Smart Fit + comida del día + pronóstico ============
    Todo vive en este aparato (localStorage 'gym-v1'). Un resumen cifrado se manda para que
    Claude lo revise (solo Claude tiene la llave para abrirlo). */
-const VER = '2026-12-22-a';
+const VER = '2027-01-02-rutina';
 const TOPIC = 'migym-k7q2xv9d4m8tz3wpa6';
 const K = 'salud-gym';   /* empieza con salud- para que Mi salud lo pase a tu PC */
 const EMB = window.parent !== window;   /* dentro de Mi salud: usa tu peso, tu comida y tus datos de ahí */
@@ -149,11 +149,26 @@ const EX = {
   tric: { n: 'Extensión de tríceps en polea', g: 'Brazo', t: 'kg', p: 2.5, tip: 'Codos pegados al cuerpo.' },
   plank: { n: 'Plancha', g: 'Abdomen', t: 'seg', p: 5, tip: 'Cuerpo en línea recta, aprieta glúteo y abdomen.' },
   dead: { n: 'Dead bug (bicho muerto)', g: 'Abdomen', t: 'rep', p: 0, tip: 'Espalda baja pegada al piso todo el tiempo. Repeticiones por lado.' },
-  vac: { n: 'Vacío abdominal', g: 'Cintura', t: 'seg', p: 5, tip: 'Saca todo el aire y mete el ombligo hacia la columna. Es lo que más ayuda a ver la cintura más chica.' },
+  vac: { n: 'Vacío abdominal', g: 'Cintura', t: 'seg', p: 5, tip: 'Saca todo el aire y mete el ombligo hacia la columna. Sale mejor en la mañana, en ayunas.' },
+  hipm: { n: 'Hip thrust ligero o puente en máquina', g: 'Glúteo', t: 'kg', p: 5, tip: 'Menos peso que el lunes y más repeticiones. Pausa 1 s arriba.' },
+  jalc: { n: 'Jalón con agarre cerrado', g: 'Espalda', t: 'kg', p: 5, tip: 'Codos pegados al cuerpo, baja hasta el pecho sin echarte para atrás.' },
+  inc: { n: 'Press inclinado con mancuernas', g: 'Pecho', t: 'kg', p: 2, tip: 'Peso de cada mancuerna. Banca a 30°, baja lento hasta el pecho.' },
+  paj: { n: 'Pájaros (hombro posterior)', g: 'Hombro', t: 'kg', p: 1, tip: 'Torso al frente y espalda recta. Abre los brazos sin balancearte.' },
   rodi: { n: 'Elevación de rodillas (en paralelas)', g: 'Abdomen', t: 'rep', p: 0, tip: 'Sube rodillas al pecho sin columpiarte.' }
 };
-/* Sesiones: [ejercicio, series, repeticiones]. A y B se alternan cada 4 semanas. */
+/* Rutina de enero 2027 (la que Paul pidió): 4 días, cintura + hombro + glúteo. Lun G1, Mar T1, Jue G2, Vie T2.
+   Vale para cualquier perfil guardado antes de ella; en cuanto guarda sus Datos, mandan los días que él elija.
+   No se escribe nada al abrir: la sincronía iPhone ⇄ PC es "gana lo último" y pisaría lo del otro aparato. */
+const RUT = '2027-01', RUT0 = '2027-01-04', RDIAS = [1, 2, 4, 5];
+const CINT = [['plank', 3, '30s'], ['dead', 3, '10'], ['vac', 5, '20s']];
+const LARGO = new Set(['hip', 'pmr', 'bulg', 'pren', 'smsq', 'jal', 'jalc', 'phom', 'inc', 'hipm']);   /* descanso de 2 min; los demás, 1 min */
+const fijo = l => { const x = [...l, ...CINT]; return { A: x, B: x }; };
+/* Sesiones: [ejercicio, series, repeticiones]. A y B se alternan cada 4 semanas (la rutina de 2027 es fija: sube el peso). */
 const SES = {
+  G1: { n: 'Glúteo', ...fijo([['hip', 4, '8-12'], ['pmr', 3, '8-10'], ['bulg', 3, '10'], ['abd', 3, '15-20']]) },
+  T1: { n: 'Hombro y espalda', ...fijo([['jal', 4, '8-12'], ['phom', 3, '8-10'], ['elev', 4, '12-20'], ['remo', 3, '10-12'], ['face', 3, '15']]) },
+  G2: { n: 'Glúteo y pierna', ...fijo([['pren', 4, '10-12'], ['hipm', 3, '12-15'], ['curlf', 3, '10-12'], ['pat', 3, '15']]) },
+  T2: { n: 'Hombro, espalda y pecho', ...fijo([['elev', 4, '12-20'], ['jalc', 3, '10-12'], ['inc', 3, '8-12'], ['paj', 3, '15']]) },
   GL: { n: 'Glúteo y pierna', A: [['hip', 4, '8-12'], ['smsq', 3, '8-12'], ['abd', 3, '15-20'], ['pat', 3, '12-15'], ['vac', 4, '20s']],
         B: [['hip', 4, '10-12'], ['bulg', 3, '8-12'], ['pren', 3, '10-15'], ['abd', 3, '15-20'], ['vac', 4, '20s']] },
   TS: { n: 'Torso', A: [['jal', 3, '10-12'], ['remo', 3, '10-12'], ['pech', 3, '10-12'], ['elev', 3, '12-15'], ['face', 3, '15'], ['plank', 3, '30s']],
@@ -173,7 +188,7 @@ const SES = {
   CA: { n: 'Cardio y cintura', A: [['plank', 3, '30s'], ['dead', 3, '10'], ['rodi', 3, '10'], ['vac', 5, '20s']],
         B: [['plank', 3, '30s'], ['dead', 3, '10'], ['rodi', 3, '10'], ['vac', 5, '20s']] }
 };
-const split = n => n <= 3 ? ['FA', 'FB', 'FC'] : n === 4 ? ['GL', 'TS', 'PI', 'GC'] : n === 5 ? ['GL', 'TS', 'PI', 'HB', 'GC'] : ['GL', 'TS', 'PI', 'HB', 'GC', 'CA'];
+const split = n => n <= 3 ? ['FA', 'FB', 'FC'] : n === 4 ? ['G1', 'T1', 'G2', 'T2'] : n === 5 ? ['G1', 'T1', 'G2', 'T2', 'CA'] : ['G1', 'T1', 'G2', 'T2', 'GC', 'CA'];
 
 /* ================= COMIDA (porciones de casa en México) ================= */
 const AL = { // kcal y proteína por porción
@@ -226,7 +241,7 @@ const MENU = {
 const PROT_EXTRA = [['Proteína extra: atún', [['atun', 1]]], ['Proteína extra: yogur griego', [['yog', 1]]], ['Proteína extra: cottage', [['cott', 1]]], ['Proteína extra: claras', [['clara', 4]]], ['Proteína extra: pollo', [['pollo', 1]]]];
 
 /* ================= PLAN (sano) ================= */
-const P = () => S.perfil;
+const P = () => S.perfil && S.perfil.rut !== RUT ? { ...S.perfil, dias: [...RDIAS] } : S.perfil;
 function pesoAct() { const e = pesosArr(); return e.length ? e[e.length - 1][1] : P().peso0; }
 function pesosArr() {
   const o = { ...(S.pesos || {}) };
@@ -250,6 +265,7 @@ function plan() {
   return { w, h, imc, TW, metaImc, tdee, kcal, prot, modo, piso, ritmoPlan };
 }
 const semanaN = k => Math.max(0, Math.floor(diffD(P().inicio, k) / 7));
+const semRut = k => k < RUT0 || P().inicio > RUT0 ? semanaN(k) : Math.floor(diffD(RUT0, k) / 7);   /* la rutina nueva empieza en su semana 1 */
 
 /* --- ¿qué entreno toca? --- */
 const esGym = k => (P().dias || []).includes(PD(k).getDay());
@@ -267,7 +283,7 @@ function sesionDe(k) {
   return sp[n % sp.length];
 }
 function ejerciciosDe(k, ses) {
-  const sem = semanaN(k), varB = Math.floor(sem / 4) % 2 === 1, ligera = sem % 4 === 3;
+  const sem = semRut(k), varB = Math.floor(sem / 4) % 2 === 1, ligera = sem % 4 === 3;
   return (SES[ses][varB ? 'B' : 'A']).map(([id, se, re]) => ({ id, se: Math.max(2, se - (ligera ? 1 : 0)), re }));
 }
 const cardioMin = k => { const pl = plan(); return pl.modo === 'bajar' ? Math.min(30, 15 + 2 * semanaN(k)) : pl.modo === 'recomp' ? 15 : 10; };
@@ -442,7 +458,7 @@ function vOnboard() {
   <button class="btn" data-a="guardaPerfil">Armar mi plan</button></div>`;
 }
 function formPerfil(p) {
-  const dias = p.dias || [1, 2, 3, 4, 5];
+  const dias = p.dias || [...RDIAS];
   return `<label>Sexo<div class="row">${[['h', 'Hombre'], ['m', 'Mujer']].map(([v, n]) => `<button class="pill ${(p.sexo || 'h') === v ? 'on' : ''}" data-a="fSexo" data-v="${v}">${n}</button>`).join('')}</div></label>
   <div class="g2"><label>Edad<input id="fEdad" type="number" inputmode="numeric" value="${esc(p.edad || '')}" placeholder="años"></label>
   <label>Estatura (cm)<input id="fEst" type="number" inputmode="numeric" value="${esc(p.est || '')}" placeholder="ej. 172"></label>
@@ -455,7 +471,7 @@ function formPerfil(p) {
 function leeForm(base) {
   const p = { ...base };
   p.edad = +$('fEdad').value; p.est = +$('fEst').value; p.peso0 = +$('fPeso').value; p.cint0 = +$('fCint').value || null; p.noTxt = $('fNoTxt').value.trim();
-  p.sexo = p.sexo || 'h'; p.dias = p.dias || [1, 2, 3, 4, 5]; p.no = p.no || [];
+  p.sexo = p.sexo || 'h'; p.dias = p.dias || [...RDIAS]; p.no = p.no || []; p.rut = RUT;
   return p;
 }
 const valida = p => !(p.edad >= 14 && p.edad <= 90) ? 'Pon tu edad.' : !(p.est >= 130 && p.est <= 220) ? 'Pon tu estatura en centímetros.' : !(p.peso0 >= 35 && p.peso0 <= 250) ? 'Pon tu peso en kilos.' : !p.dias.length ? 'Elige al menos un día de gym.' : '';
@@ -494,7 +510,7 @@ function cardPron(pr, corto) {
 
 function vEnt() {
   const t = today(), k = diaE || t, d = verDia(k), ses = sesionDe(k), fut = k > t;
-  let h = `<div class="nav"><button data-a="diaE" data-v="-1">‹</button><div style="text-align:center"><b>${k === t ? 'Hoy' : fF(k)}</b><br><span class="mut sm">Semana ${semanaN(k) + 1}${semanaN(k) % 4 === 3 ? ' · ligera' : ''}</span></div><button data-a="diaE" data-v="1">›</button></div>`;
+  let h = `<div class="nav"><button data-a="diaE" data-v="-1">‹</button><div style="text-align:center"><b>${k === t ? 'Hoy' : fF(k)}</b><br><span class="mut sm">Semana ${semRut(k) + 1}${semRut(k) % 4 === 3 ? ' · ligera' : ''}</span></div><button data-a="diaE" data-v="1">›</button></div>`;
   if (!ses) {
     h += `<h1>Descanso</h1><div class="card"><p>Hoy no te toca gym. Camina para tu meta de pasos y haz:</p><div class="it"><span>Vacío abdominal</span><small>4 × 20 s</small></div><div class="it"><span>Estiramiento de cadera y espalda</span><small>10 min</small></div>
     ${fut ? '' : `<button class="btn ${d.e.desc ? 'ok' : 'sec'}" style="margin-top:12px" data-a="desc" data-k="${k}">${d.e.desc ? '✓ Hecho' : 'Ya lo hice'}</button>`}</div>`;
@@ -502,14 +518,14 @@ function vEnt() {
     return h;
   }
   const exs = ejerciciosDe(k, ses);
-  h += `<h1>${esc(SES[ses].n)}</h1><p class="mut" style="margin-bottom:12px">${exs.length} ejercicios · descansa 60-90 s entre series · después ${cardioMin(k)} min de caminadora</p>`;
+  h += `<h1>${esc(SES[ses].n)}</h1><p class="mut" style="margin-bottom:12px">${exs.length} ejercicios · calienta 5 min · después ${cardioMin(k)} min de caminadora</p>`;
   for (const x of exs) {
     const e = EX[x.id], st = (d.e.ex || {})[x.id] || {}, sug = cargaSug(x.id, x.re), v = st.v != null ? st.v : sug.v, ser = st.s || [];
     const nh = ser.filter(Boolean).length;
     h += `<div class="card ${st.r ? 'done' : ''}"><div class="row sp"><h3>${esc(e.n)}</h3><span class="chip">${e.g}</span></div>
-    <p class="mut sm" style="margin-top:2px">${x.se} series × ${e.t === 'kg' ? x.re + ' repeticiones' : e.t === 'seg' ? v + ' segundos' : v + ' repeticiones'}</p>${figura(x.id)}`;
+    <p class="mut sm" style="margin-top:2px">${x.se} series × ${e.t === 'kg' ? x.re + ' repeticiones' : e.t === 'seg' ? v + ' segundos' : v + ' repeticiones'} · ⏱ ${LARGO.has(x.id) ? 2 : 1} min</p>${figura(x.id)}`;
     if (e.t === 'kg') h += `<div class="kg" style="margin-top:8px"><button data-a="kg" data-id="${x.id}" data-k="${k}" data-v="-1">−</button><input type="number" inputmode="decimal" step="0.5" data-a="kgIn" data-id="${x.id}" data-k="${k}" value="${v == null ? '' : v}" placeholder="kg"><button data-a="kg" data-id="${x.id}" data-k="${k}" data-v="1">+</button><span class="mut sm">kg</span></div>
-      ${v == null ? '<p class="tip">Primera vez: un peso que muevas bien.</p>' : ''}`;
+      ${v == null ? '<p class="tip">Primera vez: poco peso, que te sobren 3 o más repeticiones.</p>' : ''}`;
     if (!fut) h += `<div class="ser">${Array.from({ length: x.se }, (_, i) => `<button class="${ser[i] ? 'on' : ''}" data-a="serie" data-id="${x.id}" data-k="${k}" data-i="${i}" data-n="${x.se}" data-re="${x.re}">${i + 1}</button>`).join('')}</div>
       ${nh || st.r ? `<div class="rate"><span class="mut sm" style="align-self:center">¿Cómo se sintió?</span>${[['f', 'Fácil'], ['b', 'Bien'], ['p', 'Pesado']].map(([r, n]) => `<button class="${st.r === r ? 'on' : ''}" data-a="rate" data-id="${x.id}" data-k="${k}" data-v="${r}">${n}</button>`).join('')}</div>` : ''}`;
     h += `<p class="tip">${esc(e.tip)}</p></div>`;
@@ -646,7 +662,7 @@ document.addEventListener('click', ev => {
   const keepForm = () => { const o = formObj(); for (const [f, el] of [['edad', 'fEdad'], ['est', 'fEst'], ['peso0', 'fPeso'], ['cint0', 'fCint'], ['noTxt', 'fNoTxt']]) if ($(el)) o[f] = el === 'fNoTxt' ? $(el).value : +$(el).value || ''; };
   switch (a) {
     case 'fSexo': keepForm(); formObj().sexo = v; render(); break;
-    case 'fDia': { keepForm(); const o = formObj(), d = +v; o.dias = o.dias || [1, 2, 3, 4, 5]; o.dias = o.dias.includes(d) ? o.dias.filter(x => x !== d) : [...o.dias, d].sort(); render(); break; }
+    case 'fDia': { keepForm(); const o = formObj(), d = +v; o.dias = o.dias || [...RDIAS]; o.dias = o.dias.includes(d) ? o.dias.filter(x => x !== d) : [...o.dias, d].sort(); render(); break; }
     case 'fNo': { keepForm(); const o = formObj(); o.no = o.no || []; o.no = o.no.includes(v) ? o.no.filter(x => x !== v) : [...o.no, v]; render(); break; }
     case 'guardaPerfil': { const p = leeForm(S.borr || {}), e = valida(p); if (e) return alert(e);
       const ya = deSalud().peso0 === r1(p.peso0); p.metaImc = 20.5; p.inicio = today(); S.perfil = p; S.pesos = ya ? {} : { [today()]: p.peso0 }; if (p.cint0) S.cint = { [today()]: p.cint0 }; delete S.borr; aSalud(p, ya ? null : p.peso0); save(); envia(true); render(); break; }
